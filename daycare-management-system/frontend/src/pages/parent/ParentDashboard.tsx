@@ -6,6 +6,7 @@ import {
   type ChildReport,
   type ChildAttendanceRecord,
 } from '@/services/parentService';
+import { MyCheckinQR } from '@/components/checkin/MyCheckinQR';
 
 const MOOD_EMOJI: Record<string, string> = {
   happy: '😊', energetic: '⚡', neutral: '😐', tired: '😴', sad: '😢', cranky: '😤',
@@ -135,6 +136,8 @@ export const ParentDashboard: React.FC = () => {
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm">{error}</div>
         )}
+
+        <MyCheckinQR />
 
         {loading ? (
           <div className="flex items-center justify-center py-20">

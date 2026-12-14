@@ -2,8 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { parentsService, ParentCreate, ParentUpdate } from '@/services/parentsService';
 import type { Parent } from '@/types';
+import { useAuth } from '@/context/AuthContext';
+import { checkinCodeService } from '@/services/checkinCodeService';
 
 export const ParentsPage: React.FC = () => {
+  const { user } = useAuth();
+  const [qrNotice, setQrNotice] = useState('');
+
+  // Issue a new kiosk QR code (e.g. lost phone); the old one stops working.
+  const handleResetQr = async (parent: Parent) => {
+    if (!window.confirm(`Reset the check-in QR code for ${parent.first_name} ${parent.last_name}? Their old code will stop working.`)) return;
+    try {
+      await checkinCodeService.rotate(parent.id);
+      setQrNotice(`New QR code issued for ${parent.first_name}. They will see it in the parent portal.`);
+    } catch {
+      setQrNotice('Could not reset the QR code. Try again.');
+    }
+  };
   const [parents, setParents] = useState<Parent[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -166,6 +181,12 @@ export const ParentsPage: React.FC = () => {
 
   return (
     <AdminLayout>
+      {qrNotice && (
+        <div role="status" className="mb-4 p-3 bg-blue-50 border border-blue-200 text-blue-800 rounded-lg text-sm flex justify-between">
+          <span>{qrNotice}</span>
+          <button type="button" onClick={() => setQrNotice('')} className="ml-4 text-blue-600">Dismiss</button>
+        </div>
+      )}
       <div className="mb-6">
         <div className="flex items-center justify-between">
           <div>
@@ -287,6 +308,14 @@ export const ParentsPage: React.FC = () => {
                       >
                         Edit
                       </button>
+                      {user?.role === 'admin' && (
+                        <button
+                          onClick={() => handleResetQr(parent)}
+                          className="text-gray-600 hover:text-gray-900 mr-4"
+                        >
+                          Reset QR
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDeleteParent(parent)}
                         className="text-red-600 hover:text-red-900"

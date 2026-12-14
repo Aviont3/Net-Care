@@ -20,6 +20,7 @@ from app.api.v1.endpoints import (
     enrollment,
     calendar,
     cacfp,
+    checkin_codes,
 )
 
 api_router = APIRouter()
@@ -42,3 +43,4 @@ api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent 
 api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"])
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"])
 api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"])
+api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])
