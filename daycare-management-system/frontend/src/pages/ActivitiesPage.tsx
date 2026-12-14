@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
+import { QuickLogBar } from '@/components/activities/QuickLogBar';
+import { useAuth } from '@/context/AuthContext';
 import { childrenService } from '@/services/childrenService';
 import { activityService, type Activity, type ActivityCreate } from '@/services/activityService';
 import type { Child } from '@/types';
@@ -56,6 +58,7 @@ const EMPTY_FORM: ActivityCreate = {
 };
 
 export const ActivitiesPage: React.FC = () => {
+  const { user } = useAuth();
   const [children, setChildren] = useState<Child[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -207,9 +210,17 @@ export const ActivitiesPage: React.FC = () => {
         <p className="mt-1 text-gray-600">Log meals, naps, diaper changes, and play for today.</p>
       </div>
 
+      <QuickLogBar
+        children={children}
+        selectedChildId={form.child_id}
+        onSelectChild={id => setForm(f => ({ ...f, child_id: id }))}
+        onLogged={fetchActivities}
+        isAdmin={user?.role === 'admin'}
+      />
+
       {/* Log Activity Form */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Log Activity</h2>
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Log Activity (full form)</h2>
 
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>

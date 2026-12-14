@@ -76,3 +76,28 @@ class TestClaimRoutes:
         csv = client.get(f"{BASE}/claims/export/csv", params={"year": 2026, "month": 11}, headers=admin_headers)
         assert csv.status_code == 200
         assert csv.text.splitlines()[0].startswith("Site Name,Claim Month")
+
+
+class TestReconciliation:
+    def test_breakfast_and_lunch_for_one_present_child_is_valid(self, client, db, admin_headers, test_admin, test_child):
+        from datetime import time
+        from app.models.daily_operations import Attendance
+        day = date(2026, 11, 3)
+        db.add(Attendance(child_id=test_child.id, attendance_date=day, check_in_time=time(8, 0),
+                          check_in_by_name="Parent", recorded_by=test_admin.id))
+        for meal, hour in (("breakfast", 8), ("lunch", 12)):
+            db.add(Activity(child_id=test_child.id, activity_date=day, activity_time=datetime(2026, 11, 3, hour),
+                            activity_type="meal", meal_type=meal, cacfp_compliant=True,
+                            activity_name=meal.title(), logged_by=test_admin.id))
+        db.commit()
+        r = client.get(f"{BASE}/claims/reconciliation", params={"year": 2026, "month": 11}, headers=admin_headers)
+        assert r.status_code == 200
+        body = r.json()
+        assert body["days_checked"] == 1
+        assert body["results"][0]["meal_count"] == 1
+        assert body["all_valid"] is True
+
+    def test_more_lunches_than_children_present_is_flagged(self, client, db, admin_headers, test_admin, test_child):
+        _seed(db, test_child, test_admin, lunches=1)  # lunch on Nov 1, nobody checked in
+        r = client.get(f"{BASE}/claims/reconciliation", params={"year": 2026, "month": 11}, headers=admin_headers)
+        assert r.json()["all_valid"] is False

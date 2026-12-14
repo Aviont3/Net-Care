@@ -18,7 +18,7 @@ from app.models.child import Child, Parent, ChildParent
 API = settings.API_V1_PREFIX
 
 # Routes a parent token is allowed to reach (everything else is staff-only).
-PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/")
+PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/", f"{API}/checkin-codes/me")
 
 
 def _token_headers(email: str) -> dict:
@@ -102,6 +102,12 @@ def _fill_path(path: str) -> str:
 
 STAFF_ROUTES = _staff_routes()
 
+# Routers that check the role in the handler (not at router level) validate the
+# body first, so they need a well-formed body to reach the role check.
+VALID_BODIES = {
+    f"{API}/checkin-codes/scan": {"code": "NETCARE:abcdefghijkl"},
+}
+
 
 def test_staff_route_inventory_is_not_empty():
     # Guards against the parametrized test below silently checking nothing.
@@ -111,7 +117,8 @@ def test_staff_route_inventory_is_not_empty():
 @pytest.mark.parametrize("method,path", STAFF_ROUTES, ids=[f"{m} {p}" for m, p in STAFF_ROUTES])
 def test_parent_token_gets_403_on_every_staff_endpoint(client, families, method, path):
     headers = _token_headers(families["parent_user"].email)
-    response = client.request(method, _fill_path(path), headers=headers, json={})
+    body = VALID_BODIES.get(path, {})
+    response = client.request(method, _fill_path(path), headers=headers, json=body)
     assert response.status_code == 403, f"{method} {path} returned {response.status_code}"
 
 
@@ -217,3 +224,19 @@ def test_admin_register_rejects_non_staff_roles(client, admin_headers, role):
         },
     )
     assert response.status_code == 422
+
+
+# ---------- QR check-in code (mixed parent/staff router) ----------
+
+def test_parent_gets_own_checkin_code_not_same_email_family(client, db, families):
+    families["parent_b"].email = families["parent_user"].email
+    db.commit()
+    headers = _token_headers(families["parent_user"].email)
+    response = client.get(f"{API}/checkin-codes/me", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["parent_id"] != str(families["parent_b"].id)
+
+
+def test_staff_cannot_fetch_parent_checkin_code(client, families):
+    headers = _token_headers(families["staff_user"].email)
+    assert client.get(f"{API}/checkin-codes/me", headers=headers).status_code == 403

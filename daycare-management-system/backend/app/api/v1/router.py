@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     parents,
     attendance,
     activities,
+    activity_presets,
     emergency_contacts,
     authorized_pickup,
     compliance,
@@ -20,6 +21,7 @@ from app.api.v1.endpoints import (
     enrollment,
     calendar,
     cacfp,
+    checkin_codes,
 )
 
 api_router = APIRouter()
@@ -36,6 +38,7 @@ api_router.include_router(children.router, prefix="/children", tags=["Children"]
 api_router.include_router(parents.router, prefix="/parents", tags=["Parents"], dependencies=STAFF_ONLY)
 api_router.include_router(attendance.router, prefix="/attendance", tags=["Attendance"], dependencies=STAFF_ONLY)
 api_router.include_router(activities.router, prefix="/activities", tags=["Activities"], dependencies=STAFF_ONLY)
+api_router.include_router(activity_presets.router, prefix="/activity-presets", tags=["Activity Presets"], dependencies=STAFF_ONLY)
 api_router.include_router(emergency_contacts.router, prefix="/emergency-contacts", tags=["Emergency Contacts"], dependencies=STAFF_ONLY)
 api_router.include_router(authorized_pickup.router, prefix="/authorized-pickup", tags=["Authorized Pickup"], dependencies=STAFF_ONLY)
 api_router.include_router(compliance.router, prefix="/compliance", tags=["DCFS Compliance"], dependencies=STAFF_ONLY)
@@ -47,3 +50,5 @@ api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent 
 api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"], dependencies=STAFF_ONLY)
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
 api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], dependencies=STAFF_ONLY)
+# Mixed router: /me is parent-only, /scan and rotate check staff in the handler.
+api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])

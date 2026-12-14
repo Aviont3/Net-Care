@@ -57,6 +57,7 @@ class Parent(BaseModel):
     email = Column(String(255), index=True)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
     invite_code = Column(String(64), unique=True, nullable=True, index=True)
+    checkin_code = Column(String(64), unique=True, nullable=True, index=True)  # QR check-in (#34)
     phone_primary = Column(String(20), nullable=False, index=True)
     phone_secondary = Column(String(20))
     address_street = Column(String(255))
