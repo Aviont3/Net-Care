@@ -4,7 +4,6 @@
 # no payment provider, card or bank details are involved.
 
 from datetime import date
-from decimal import Decimal
 from typing import List, Optional
 from uuid import UUID
 
@@ -13,10 +12,15 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.database import get_db
-from app.models.billing import Invoice, TuitionPlan
+from app.models.billing import Invoice, Payment, TuitionPlan
 from app.models.child import Child, Parent
 from app.models.user import User
 from app.schemas.billing import (
+    FamilyBalance,
+    PaymentCreate,
+    PaymentResponse,
+    PaymentVoidRequest,
+    ReceiptResponse,
     InvoiceGenerateRequest,
     InvoiceGenerateSummary,
     InvoiceResponse,
@@ -26,6 +30,11 @@ from app.schemas.billing import (
     TuitionPlanUpdate,
 )
 from app.services.billing import (
+    PaymentError,
+    balance_due,
+    family_balances,
+    record_payment,
+    void_payment,
     INVOICE_STATUSES,
     MAX_PERIOD_DAYS,
     generate_invoices,
@@ -70,10 +79,11 @@ def _invoice_response(invoice: Invoice) -> InvoiceResponse:
         subtotal=money(invoice.subtotal),
         total=total,
         amount_paid=paid,
-        balance_due=Decimal("0.00") if invoice.status == "void" else money(total - paid),
+        balance_due=balance_due(invoice),
         notes=invoice.notes,
         created_at=invoice.created_at,
         line_items=list(invoice.line_items),
+        payments=list(invoice.payments),
     )
 
 
@@ -285,3 +295,124 @@ async def void_invoice(
     db.commit()
     db.refresh(invoice)
     return _invoice_response(invoice)
+
+
+# ============================================
+# PAYMENTS (recorded by hand; nothing is charged)
+# ============================================
+
+@router.post(
+    "/invoices/{invoice_id}/payments",
+    response_model=PaymentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_payment(
+    invoice_id: UUID,
+    data: PaymentCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Record cash, a check or other money already received for an invoice.
+    The invoice is marked paid once nothing is left owing.
+    """
+    _require_admin(current_user)
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    try:
+        return record_payment(
+            db,
+            invoice,
+            amount=data.amount,
+            method=data.method,
+            paid_on=data.paid_on or date.today(),
+            reference=(data.reference or "").strip() or None,
+            notes=data.notes,
+            recorded_by=current_user.id,
+        )
+    except PaymentError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@router.get("/payments", response_model=List[PaymentResponse])
+async def list_payments(
+    parent_id: Optional[UUID] = None,
+    start_date: Optional[date] = None,
+    end_date: Optional[date] = None,
+    include_void: bool = False,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Payment history, newest first, optionally for one family or date range."""
+    _require_admin(current_user)
+    query = db.query(Payment)
+    if parent_id:
+        query = query.filter(Payment.parent_id == parent_id)
+    if start_date:
+        query = query.filter(Payment.paid_on >= start_date)
+    if end_date:
+        query = query.filter(Payment.paid_on <= end_date)
+    if not include_void:
+        query = query.filter(Payment.is_void.is_(False))
+    return query.order_by(Payment.paid_on.desc(), Payment.receipt_number.desc()).all()
+
+
+@router.post("/payments/{payment_id}/void", response_model=PaymentResponse)
+async def cancel_payment(
+    payment_id: UUID,
+    data: PaymentVoidRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Undo a payment entered by mistake. The invoice owes that amount again."""
+    _require_admin(current_user)
+    payment = db.query(Payment).filter(Payment.id == payment_id).first()
+    if not payment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
+    try:
+        return void_payment(db, payment, (data.reason or "").strip() or None)
+    except PaymentError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+@router.get("/payments/{payment_id}/receipt", response_model=ReceiptResponse)
+async def payment_receipt(
+    payment_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Everything a printed receipt needs for one payment."""
+    _require_admin(current_user)
+    payment = db.query(Payment).filter(Payment.id == payment_id).first()
+    if not payment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
+    invoice = payment.invoice
+    parent = payment.parent
+    recorder = payment.recorder
+    return ReceiptResponse(
+        receipt_number=payment.receipt_number,
+        family_name=f"{parent.first_name} {parent.last_name}" if parent else "Family",
+        invoice_number=invoice.invoice_number,
+        period_start=invoice.period_start,
+        period_end=invoice.period_end,
+        amount=money(payment.amount),
+        method=payment.method,
+        reference=payment.reference,
+        paid_on=payment.paid_on,
+        is_void=payment.is_void,
+        invoice_total=money(invoice.total),
+        total_paid_to_date=money(invoice.amount_paid or 0),
+        balance_remaining=balance_due(invoice),
+        recorded_by=f"{recorder.first_name} {recorder.last_name}" if recorder else None,
+    )
+
+
+@router.get("/balances", response_model=List[FamilyBalance])
+async def list_family_balances(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Families who still owe money, largest balance first."""
+    _require_admin(current_user)
+    return family_balances(db)

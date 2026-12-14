@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 Frequency = Literal["weekly", "biweekly", "monthly"]
+PaymentMethod = Literal["cash", "check", "money_order", "other"]
 
 
 class TuitionPlanCreate(BaseModel):
@@ -131,6 +132,7 @@ class InvoiceResponse(BaseModel):
     notes: Optional[str] = None
     created_at: datetime
     line_items: List[InvoiceLineItemResponse] = []
+    payments: List["PaymentResponse"] = []
 
 
 class InvoiceVoidRequest(BaseModel):
@@ -140,3 +142,61 @@ class InvoiceVoidRequest(BaseModel):
     @classmethod
     def strip_reason(cls, value):
         return value.strip() if value else value
+
+
+class PaymentCreate(BaseModel):
+    amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    method: PaymentMethod
+    paid_on: Optional[date] = None
+    reference: Optional[str] = Field(default=None, max_length=64)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+
+class PaymentResponse(BaseModel):
+    id: UUID
+    invoice_id: UUID
+    parent_id: UUID
+    receipt_number: str
+    amount: Decimal
+    method: str
+    paid_on: date
+    reference: Optional[str] = None
+    notes: Optional[str] = None
+    is_void: bool
+    void_reason: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PaymentVoidRequest(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class ReceiptResponse(BaseModel):
+    receipt_number: str
+    family_name: str
+    invoice_number: str
+    period_start: date
+    period_end: date
+    amount: Decimal
+    method: str
+    reference: Optional[str] = None
+    paid_on: date
+    is_void: bool
+    invoice_total: Decimal
+    total_paid_to_date: Decimal
+    balance_remaining: Decimal
+    recorded_by: Optional[str] = None
+
+
+class FamilyBalance(BaseModel):
+    parent_id: UUID
+    family: str
+    balance_due: Decimal
+    open_invoices: int
+    oldest_due_date: date
+
+
+InvoiceResponse.model_rebuild()

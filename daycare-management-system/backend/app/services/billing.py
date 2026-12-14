@@ -11,11 +11,12 @@ from typing import Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.billing import Invoice, InvoiceLineItem, TuitionPlan
+from app.models.billing import Invoice, InvoiceLineItem, Payment, TuitionPlan
 from app.models.child import Child, ChildParent, Parent
 
 FREQUENCIES = ("weekly", "biweekly", "monthly")
 INVOICE_STATUSES = ("open", "paid", "void")
+PAYMENT_METHODS = ("cash", "check", "money_order", "other")
 MAX_PERIOD_DAYS = 62
 
 CENT = Decimal("0.01")
@@ -232,3 +233,110 @@ def generate_invoices(
         "children_without_parent": sorted(no_parent),
         "total_billed": str(money(sum((Decimal(s["total"]) for s in created), Decimal("0")))),
     }
+
+
+# ============================================
+# PAYMENTS (recorded by hand; nothing is charged)
+# ============================================
+
+class PaymentError(ValueError):
+    """A payment can't be recorded or voided as asked."""
+
+
+def balance_due(invoice: Invoice) -> Decimal:
+    if invoice.status == "void":
+        return Decimal("0.00")
+    return money(money(invoice.total) - money(invoice.amount_paid or 0))
+
+
+def next_receipt_number(db: Session, paid_on: date) -> str:
+    """RCPT-YYYYMM-NNNN, counting up within the month the money came in."""
+    prefix = f"RCPT-{paid_on:%Y%m}-"
+    highest = 0
+    for (number,) in db.query(Payment.receipt_number).filter(Payment.receipt_number.like(f"{prefix}%")).all():
+        try:
+            highest = max(highest, int(number[len(prefix):]))
+        except ValueError:
+            continue
+    return f"{prefix}{highest + 1:04d}"
+
+
+def refresh_invoice_payments(invoice: Invoice) -> None:
+    """Recount amount_paid from live payments and set paid/open to match."""
+    paid = sum((money(p.amount) for p in invoice.payments if not p.is_void), Decimal("0.00"))
+    invoice.amount_paid = money(paid)
+    if invoice.status == "void":
+        return
+    invoice.status = "paid" if paid >= money(invoice.total) else "open"
+
+
+def record_payment(
+    db: Session,
+    invoice: Invoice,
+    amount,
+    method: str,
+    paid_on: date,
+    reference: Optional[str] = None,
+    notes: Optional[str] = None,
+    recorded_by=None,
+) -> Payment:
+    """Record money received against an invoice. Overpaying is refused."""
+    if invoice.status == "void":
+        raise PaymentError("This invoice is void, so it can't take payments")
+    if method not in PAYMENT_METHODS:
+        raise PaymentError(f"method must be one of: {', '.join(PAYMENT_METHODS)}")
+    amount = money(amount)
+    if amount <= 0:
+        raise PaymentError("amount must be more than zero")
+    owed = balance_due(invoice)
+    if amount > owed:
+        raise PaymentError(f"That's more than the {owed} still owed on this invoice")
+
+    payment = Payment(
+        invoice_id=invoice.id,
+        parent_id=invoice.parent_id,
+        receipt_number=next_receipt_number(db, paid_on),
+        amount=amount,
+        method=method,
+        paid_on=paid_on,
+        reference=reference,
+        notes=notes,
+        recorded_by=recorded_by,
+    )
+    invoice.payments.append(payment)
+    refresh_invoice_payments(invoice)
+    db.commit()
+    db.refresh(payment)
+    return payment
+
+
+def void_payment(db: Session, payment: Payment, reason: Optional[str] = None) -> Payment:
+    """Undo a payment recorded by mistake. The invoice owes that amount again."""
+    if payment.is_void:
+        raise PaymentError("This payment is already void")
+    payment.is_void = True
+    payment.void_reason = reason
+    refresh_invoice_payments(payment.invoice)
+    db.commit()
+    db.refresh(payment)
+    return payment
+
+
+def family_balances(db: Session) -> List[Dict]:
+    """What each family still owes across all open invoices, largest first."""
+    rows: Dict = {}
+    for invoice in db.query(Invoice).filter(Invoice.status == "open").all():
+        owed = balance_due(invoice)
+        if owed <= 0:
+            continue
+        entry = rows.setdefault(invoice.parent_id, {
+            "parent_id": invoice.parent_id,
+            "family": f"{invoice.parent.first_name} {invoice.parent.last_name}" if invoice.parent else "Family",
+            "balance_due": Decimal("0.00"),
+            "open_invoices": 0,
+            "oldest_due_date": invoice.due_date,
+        })
+        entry["balance_due"] = money(entry["balance_due"] + owed)
+        entry["open_invoices"] += 1
+        entry["oldest_due_date"] = min(entry["oldest_due_date"], invoice.due_date)
+    return sorted(rows.values(), key=lambda r: (-r["balance_due"], r["family"]))

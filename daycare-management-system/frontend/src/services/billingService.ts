@@ -43,6 +43,48 @@ export interface InvoiceLineItem {
   amount: string;
 }
 
+export type PaymentMethod = 'cash' | 'check' | 'money_order' | 'other';
+
+export interface Payment {
+  id: string;
+  invoice_id: string;
+  parent_id: string;
+  receipt_number: string;
+  amount: string;
+  method: PaymentMethod;
+  paid_on: string;
+  reference?: string | null;
+  notes?: string | null;
+  is_void: boolean;
+  void_reason?: string | null;
+  created_at: string;
+}
+
+export interface Receipt {
+  receipt_number: string;
+  family_name: string;
+  invoice_number: string;
+  period_start: string;
+  period_end: string;
+  amount: string;
+  method: PaymentMethod;
+  reference?: string | null;
+  paid_on: string;
+  is_void: boolean;
+  invoice_total: string;
+  total_paid_to_date: string;
+  balance_remaining: string;
+  recorded_by?: string | null;
+}
+
+export interface FamilyBalance {
+  parent_id: string;
+  family: string;
+  balance_due: string;
+  open_invoices: number;
+  oldest_due_date: string;
+}
+
 export interface Invoice {
   id: string;
   parent_id: string;
@@ -60,6 +102,7 @@ export interface Invoice {
   notes?: string | null;
   created_at: string;
   line_items: InvoiceLineItem[];
+  payments: Payment[];
 }
 
 export interface GenerateSummary {
@@ -107,6 +150,31 @@ export const billingService = {
 
   async listInvoices(params: { status?: InvoiceStatus; period_start?: string } = {}): Promise<Invoice[]> {
     const { data } = await api.get<Invoice[]>(`${BASE}/invoices`, { params });
+    return data;
+  },
+
+  async recordPayment(invoiceId: string, payment: { amount: string; method: PaymentMethod; paid_on?: string; reference?: string; notes?: string }): Promise<Payment> {
+    const { data } = await api.post<Payment>(`${BASE}/invoices/${invoiceId}/payments`, {
+      ...payment,
+      paid_on: payment.paid_on || undefined,
+      reference: payment.reference || undefined,
+      notes: payment.notes || undefined,
+    });
+    return data;
+  },
+
+  async voidPayment(id: string, reason?: string): Promise<Payment> {
+    const { data } = await api.post<Payment>(`${BASE}/payments/${id}/void`, { reason: reason || undefined });
+    return data;
+  },
+
+  async getReceipt(paymentId: string): Promise<Receipt> {
+    const { data } = await api.get<Receipt>(`${BASE}/payments/${paymentId}/receipt`);
+    return data;
+  },
+
+  async listBalances(): Promise<FamilyBalance[]> {
+    const { data } = await api.get<FamilyBalance[]>(`${BASE}/balances`);
     return data;
   },
 

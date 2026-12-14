@@ -70,6 +70,12 @@ class Invoice(BaseModel):
         cascade="all, delete-orphan",
         order_by="InvoiceLineItem.sort_order",
     )
+    payments = relationship(
+        "Payment",
+        back_populates="invoice",
+        cascade="all, delete-orphan",
+        order_by="Payment.paid_on",
+    )
 
     def __repr__(self):
         return f"<Invoice {self.invoice_number} {self.total} {self.status}>"
@@ -95,3 +101,34 @@ class InvoiceLineItem(BaseModel):
 
     def __repr__(self):
         return f"<InvoiceLineItem {self.description} {self.amount}>"
+
+
+class Payment(BaseModel):
+    """
+    A payment a family made toward an invoice, recorded by hand (cash, check,
+    money order and the like). This only records money already received;
+    it never charges anyone.
+    """
+    __tablename__ = "payments"
+    __table_args__ = (
+        UniqueConstraint("receipt_number", name="uq_payments_receipt_number"),
+    )
+
+    invoice_id = Column(UUID(as_uuid=True), ForeignKey("invoices.id"), nullable=False, index=True)
+    parent_id = Column(UUID(as_uuid=True), ForeignKey("parents.id"), nullable=False, index=True)
+    receipt_number = Column(String(32), nullable=False)
+    amount = Column(Numeric(10, 2), nullable=False)
+    method = Column(String(20), nullable=False)  # cash, check, money_order, other
+    paid_on = Column(Date, nullable=False, index=True)
+    reference = Column(String(64))  # e.g. check number
+    notes = Column(Text)
+    is_void = Column(Boolean, default=False, nullable=False, index=True)
+    void_reason = Column(String(500))
+    recorded_by = Column(UUID(as_uuid=True), ForeignKey("users.id"))
+
+    invoice = relationship("Invoice", back_populates="payments")
+    parent = relationship("Parent")
+    recorder = relationship("User", foreign_keys=[recorded_by])
+
+    def __repr__(self):
+        return f"<Payment {self.receipt_number} {self.amount}>"

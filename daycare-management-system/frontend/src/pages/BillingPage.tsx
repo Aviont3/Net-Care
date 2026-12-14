@@ -3,8 +3,11 @@ import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
 import {
   billingService,
+  type FamilyBalance,
   type Frequency,
   type GenerateSummary,
+  type PaymentMethod,
+  type Receipt,
   type Invoice,
   type InvoiceStatus,
   type TuitionPlan,
@@ -16,6 +19,7 @@ import type { Child } from '@/types';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const FREQUENCY_LABEL: Record<Frequency, string> = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' };
+const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'Cash', check: 'Check', money_order: 'Money order', other: 'Other' };
 const STATUS_BADGE: Record<InvoiceStatus, string> = {
   open: 'bg-yellow-100 text-yellow-800',
   paid: 'bg-green-100 text-green-700',
@@ -41,6 +45,8 @@ const perMonth = (p: TuitionPlan) => {
   return amount;
 };
 
+const emptyPayment = { amount: '', method: 'cash' as PaymentMethod, paid_on: todayIso(), reference: '' };
+
 const emptyPlan = { child_id: '', amount: '', frequency: 'weekly' as Frequency, start_date: todayIso(), end_date: '', name: 'Tuition' };
 
 export const BillingPage: React.FC = () => {
@@ -55,6 +61,9 @@ export const BillingPage: React.FC = () => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [preview, setPreview] = useState<GenerateSummary | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [balances, setBalances] = useState<FamilyBalance[]>([]);
+  const [payment, setPayment] = useState(emptyPayment);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
 
   const [form, setForm] = useState(emptyPlan);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -70,11 +79,13 @@ export const BillingPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const [planList, invoiceList, childList] = await Promise.all([
+      const [planList, invoiceList, childList, balanceList] = await Promise.all([
         billingService.listPlans(),
         billingService.listInvoices({ period_start: periodStart }),
         childrenService.getChildren({ is_active: true, page_size: 200 }),
+        billingService.listBalances(),
       ]);
+      setBalances(balanceList);
       setPlans(planList);
       setInvoices(invoiceList);
       setChildren(childList.children);
@@ -150,6 +161,30 @@ export const BillingPage: React.FC = () => {
     if (reason === null) return;
     return run(() => billingService.voidInvoice(inv.id, reason), `${inv.invoice_number} voided. You can bill that family again for this month.`);
   };
+
+  const openInvoice = (inv: Invoice) => {
+    setExpanded(expanded === inv.id ? null : inv.id);
+    setPayment({ ...emptyPayment, amount: inv.balance_due });
+  };
+
+  const handleRecordPayment = (inv: Invoice) => (e: React.FormEvent) => {
+    e.preventDefault();
+    return run(async () => {
+      const saved = await billingService.recordPayment(inv.id, payment);
+      setReceipt(await billingService.getReceipt(saved.id));
+      setPayment(emptyPayment);
+      return saved;
+    }, saved => `Payment of ${money(saved.amount)} recorded for ${inv.family_name ?? 'this family'} (receipt ${saved.receipt_number}).`);
+  };
+
+  const handleUndoPayment = (paymentId: string, label: string) => {
+    const reason = window.prompt(`Undo payment ${label}? The family will owe that amount again. You can add a reason.`, '');
+    if (reason === null) return;
+    return run(() => billingService.voidPayment(paymentId, reason), `Payment ${label} undone.`);
+  };
+
+  const showReceipt = (paymentId: string) =>
+    run(async () => setReceipt(await billingService.getReceipt(paymentId)), '');
 
   const handleSavePlan = (e: React.FormEvent) => {
     e.preventDefault();
@@ -241,13 +276,16 @@ export const BillingPage: React.FC = () => {
                 {invoices.map(inv => (
                   <li key={inv.id} className="py-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button type="button" onClick={() => setExpanded(expanded === inv.id ? null : inv.id)} className="text-left">
+                      <button type="button" onClick={() => openInvoice(inv)} className="text-left">
                         <p className="font-medium text-gray-900">{inv.family_name ?? 'Family'}</p>
                         <p className="text-xs text-gray-500">{inv.invoice_number} · due {shortDate(inv.due_date)}</p>
                       </button>
                       <div className="flex items-center gap-3">
                         <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_BADGE[inv.status]}`}>{inv.status}</span>
                         <span className="tabular-nums font-semibold">{money(inv.total)}</span>
+                        {inv.status === 'open' && Number(inv.amount_paid) > 0 && (
+                          <span className="text-xs text-gray-500 tabular-nums">{money(inv.balance_due)} left</span>
+                        )}
                         {inv.status === 'open' && Number(inv.amount_paid) === 0 && (
                           <button type="button" onClick={() => handleVoid(inv)} disabled={busy}
                             className="text-xs text-red-600 hover:underline disabled:opacity-50">Void</button>
@@ -268,6 +306,55 @@ export const BillingPage: React.FC = () => {
                           <tfoot><tr><td colSpan={2} className="pt-2 text-xs text-gray-500 whitespace-pre-line">{inv.notes}</td></tr></tfoot>
                         )}
                       </table>
+                    )}
+                    {expanded === inv.id && inv.payments.length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-xs font-medium uppercase tracking-wide text-gray-500 mb-1">Payments</p>
+                        <ul className="space-y-1 text-sm">
+                          {inv.payments.map(p => (
+                            <li key={p.id} className={`flex flex-wrap items-center justify-between gap-2 ${p.is_void ? 'text-gray-400 line-through' : ''}`}>
+                              <span>
+                                {shortDate(p.paid_on)} · {METHOD_LABEL[p.method]}{p.reference ? ` #${p.reference}` : ''} · {p.receipt_number}
+                              </span>
+                              <span className="flex items-center gap-3">
+                                <span className="tabular-nums">{money(p.amount)}</span>
+                                {!p.is_void && (
+                                  <>
+                                    <button type="button" onClick={() => showReceipt(p.id)} disabled={busy}
+                                      className="text-xs text-primary-600 hover:underline disabled:opacity-50">Receipt</button>
+                                    <button type="button" onClick={() => handleUndoPayment(p.id, p.receipt_number)} disabled={busy}
+                                      className="text-xs text-red-600 hover:underline disabled:opacity-50">Undo</button>
+                                  </>
+                                )}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {expanded === inv.id && inv.status === 'open' && (
+                      <form onSubmit={handleRecordPayment(inv)} className="mt-3 rounded-lg bg-gray-50 p-3 text-sm">
+                        <p className="font-medium text-gray-900 mb-2">Record a payment received</p>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          <input aria-label="Amount" type="number" min="0.01" step="0.01" max={inv.balance_due} required
+                            value={payment.amount} onChange={e => setPayment({ ...payment, amount: e.target.value })}
+                            className="rounded-lg border-gray-300 text-sm" placeholder="Amount" />
+                          <select aria-label="Method" value={payment.method}
+                            onChange={e => setPayment({ ...payment, method: e.target.value as PaymentMethod })}
+                            className="rounded-lg border-gray-300 text-sm">
+                            {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map(m => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
+                          </select>
+                          <input aria-label="Date received" type="date" required value={payment.paid_on}
+                            onChange={e => setPayment({ ...payment, paid_on: e.target.value })} className="rounded-lg border-gray-300 text-sm" />
+                          <input aria-label="Check or reference number" maxLength={64} value={payment.reference}
+                            onChange={e => setPayment({ ...payment, reference: e.target.value })}
+                            className="rounded-lg border-gray-300 text-sm" placeholder="Check #" />
+                        </div>
+                        <button type="submit" disabled={busy}
+                          className="mt-2 px-3 py-1.5 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 disabled:opacity-50">
+                          Save payment
+                        </button>
+                      </form>
                     )}
                   </li>
                 ))}
@@ -290,6 +377,23 @@ export const BillingPage: React.FC = () => {
                 Create invoices
               </button>
             </div>
+
+            {balances.length > 0 && (
+              <div className="mt-6 border-t pt-4">
+                <h3 className="text-sm font-semibold text-gray-900 mb-2">Families who still owe (all months)</h3>
+                <ul className="space-y-1 text-sm">
+                  {balances.map(b => (
+                    <li key={b.parent_id} className="flex justify-between gap-2">
+                      <span>
+                        {b.family}
+                        <span className="text-xs text-gray-500"> · {b.open_invoices} open · oldest due {shortDate(b.oldest_due_date)}</span>
+                      </span>
+                      <span className="tabular-nums font-medium">{money(b.balance_due)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {preview && (
               <div className="mt-4 text-sm">
@@ -399,6 +503,39 @@ export const BillingPage: React.FC = () => {
               </div>
             </form>
           </section>
+        </div>
+      )}
+      {receipt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-label="Payment receipt">
+          <style>{'@media print { body * { visibility: hidden; } #billing-receipt, #billing-receipt * { visibility: visible; } #billing-receipt { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; } }'}</style>
+          <div id="billing-receipt" className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl text-sm">
+            <h2 className="text-lg font-bold text-gray-900">Payment receipt</h2>
+            <p className="text-gray-500">{receipt.receipt_number}{receipt.is_void ? ' · VOID' : ''}</p>
+            <dl className="mt-4 space-y-1">
+              {[
+                ['Family', receipt.family_name],
+                ['Date received', shortDate(receipt.paid_on)],
+                ['Paid by', `${METHOD_LABEL[receipt.method]}${receipt.reference ? ` #${receipt.reference}` : ''}`],
+                ['For invoice', `${receipt.invoice_number} (${shortDate(receipt.period_start)} to ${shortDate(receipt.period_end)})`],
+                ['Amount received', money(receipt.amount)],
+                ['Invoice total', money(receipt.invoice_total)],
+                ['Paid to date', money(receipt.total_paid_to_date)],
+                ['Balance left', money(receipt.balance_remaining)],
+                ...(receipt.recorded_by ? [['Recorded by', receipt.recorded_by]] : []),
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4">
+                  <dt className="text-gray-500">{label}</dt>
+                  <dd className="text-right font-medium text-gray-900">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-6 flex gap-2 print:hidden">
+              <button type="button" onClick={() => window.print()}
+                className="px-4 py-2 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700">Print</button>
+              <button type="button" onClick={() => setReceipt(null)}
+                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">Close</button>
+            </div>
+          </div>
         </div>
       )}
     </AdminLayout>
