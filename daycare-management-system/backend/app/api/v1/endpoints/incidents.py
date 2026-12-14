@@ -2,10 +2,14 @@
 # ============================================
 # DCFS Form 337 - Incident and Accident Reports
 
+import csv
+import io
+from collections import Counter
 from datetime import date, time
 from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -325,6 +329,22 @@ async def get_incident_statistics(
 
     all_reports = query.all()
 
+    # Trends for safety review: when, where on the body, and which months
+    # incidents cluster in. Keys are only present when there is data.
+    stats_trends = {
+        "by_month": dict(sorted(Counter(r.incident_date.strftime("%Y-%m") for r in all_reports).items())),
+        "by_weekday": _ordered_counts(
+            (r.incident_date.strftime("%A") for r in all_reports), _WEEKDAYS
+        ),
+        "by_time_of_day": _ordered_counts(
+            (_time_of_day(r.incident_time) for r in all_reports), _TIME_BUCKETS
+        ),
+        "by_body_part": dict(Counter(
+            (r.body_part_affected or "").strip().lower() for r in all_reports
+            if r.body_part_affected and r.body_part_affected.strip()
+        ).most_common()),
+    }
+
     # Calculate statistics
     stats = {
         "total_incidents": len(all_reports),
@@ -339,6 +359,7 @@ async def get_incident_statistics(
             "pending": 0
         },
         "injuries": 0,
+        "trends": stats_trends,
         "date_range": {
             "start": start_date.isoformat() if start_date else None,
             "end": end_date.isoformat() if end_date else None
@@ -370,6 +391,123 @@ async def get_incident_statistics(
             stats["injuries"] += 1
 
     return stats
+
+
+_WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+_TIME_BUCKETS = ["Morning (before 11am)", "Midday (11am-2pm)", "Afternoon (2pm-5pm)", "Evening (5pm and later)"]
+
+
+def _time_of_day(t: Optional[time]) -> str:
+    if t is None or t.hour < 11:
+        return _TIME_BUCKETS[0]
+    if t.hour < 14:
+        return _TIME_BUCKETS[1]
+    if t.hour < 17:
+        return _TIME_BUCKETS[2]
+    return _TIME_BUCKETS[3]
+
+
+def _ordered_counts(values, order: List[str]) -> dict:
+    counts = Counter(values)
+    return {k: counts[k] for k in order if counts[k]}
+
+
+def _csv_safe(value) -> str:
+    """
+    Plain text for a CSV cell. Free-text fields are typed by staff, so a
+    leading =, +, - or @ is escaped to stop spreadsheet apps running it as
+    a formula when an inspector opens the file.
+    """
+    if value is None:
+        return ""
+    text = str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
+_EXPORT_COLUMNS = [
+    "Report ID", "Incident Date", "Incident Time", "Child", "Incident Type",
+    "Body Part Affected", "Description", "Circumstances", "Injury Description",
+    "Action Taken", "Witnesses", "Reported By", "Staff Signed At",
+    "Parent Notified", "Parent Notified At", "Parent Notification Method",
+    "DCFS Notification Required", "DCFS Notified At",
+]
+
+
+@router.get("/export/csv")
+async def export_incident_reports_csv(
+    start_date: Optional[date] = Query(None, description="First incident date to include"),
+    end_date: Optional[date] = Query(None, description="Last incident date to include"),
+    incident_type: Optional[str] = Query(None, description="Only this incident type"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Export incident reports as CSV for a licensing inspection (DCFS Form 337
+    fields plus notification status), oldest first.
+    """
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="start_date must be on or before end_date"
+        )
+
+    query = db.query(IncidentReport)
+    if start_date:
+        query = query.filter(IncidentReport.incident_date >= start_date)
+    if end_date:
+        query = query.filter(IncidentReport.incident_date <= end_date)
+    if incident_type:
+        query = query.filter(IncidentReport.incident_type == incident_type)
+    reports = query.order_by(IncidentReport.incident_date, IncidentReport.incident_time).all()
+
+    child_ids = {r.child_id for r in reports}
+    user_ids = {r.reported_by for r in reports}
+    children = {c.id: c for c in db.query(Child).filter(Child.id.in_(child_ids)).all()} if child_ids else {}
+    users = {u.id: u for u in db.query(User).filter(User.id.in_(user_ids)).all()} if user_ids else {}
+
+    def full_name(person) -> str:
+        return f"{person.first_name} {person.last_name}" if person else ""
+
+    def stamp(dt) -> str:
+        return dt.isoformat(sep=" ", timespec="minutes") if dt else ""
+
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=_EXPORT_COLUMNS)
+    writer.writeheader()
+    for r in reports:
+        row = {
+            "Report ID": str(r.id),
+            "Incident Date": r.incident_date.isoformat(),
+            "Incident Time": r.incident_time.strftime("%H:%M") if r.incident_time else "",
+            "Child": full_name(children.get(r.child_id)),
+            "Incident Type": r.incident_type,
+            "Body Part Affected": r.body_part_affected,
+            "Description": r.description,
+            "Circumstances": r.circumstances,
+            "Injury Description": r.injury_description,
+            "Action Taken": r.action_taken,
+            "Witnesses": r.witnesses,
+            "Reported By": full_name(users.get(r.reported_by)),
+            "Staff Signed At": stamp(r.staff_signed_at),
+            "Parent Notified": "Yes" if r.parent_notified else "No",
+            "Parent Notified At": stamp(r.parent_notified_at),
+            "Parent Notification Method": r.parent_notification_method,
+            "DCFS Notification Required": "Yes" if r.dcfs_notification_required else "No",
+            "DCFS Notified At": stamp(r.dcfs_notified_at),
+        }
+        writer.writerow({k: _csv_safe(v) for k, v in row.items()})
+
+    label_start = start_date.isoformat() if start_date else "all"
+    label_end = end_date.isoformat() if end_date else date.today().isoformat()
+    filename = f"Incident_Reports_{label_start}_to_{label_end}.csv"
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.patch("/{report_id}/notify-parent", response_model=IncidentReportResponse)
