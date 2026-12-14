@@ -1,0 +1,208 @@
+"""Email service for the enrollment CRM (issue #43).
+
+Sends templated emails through one provider and logs every attempt in
+`email_logs`. Two backends:
+
+  - console (default): writes the email to the app log, sends nothing.
+  - sendgrid: sends through SendGrid using SENDGRID_API_KEY.
+
+Templates live in the `email_templates` table so directors can edit the
+wording. Defaults are seeded on first use. Placeholders look like
+{{parent_first_name}}; values are inserted as plain text.
+"""
+
+import logging
+import re
+from dataclasses import dataclass
+from typing import Dict, Optional
+
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.models.enrollment_crm import EmailLog, EmailTemplate
+
+logger = logging.getLogger(__name__)
+
+# key -> (display name, subject, body, allowed placeholders)
+EMAIL_TEMPLATE_DEFAULTS: Dict[str, dict] = {
+    "inquiry_received": {
+        "name": "Inquiry received",
+        "subject": "Thanks for your interest in {{center_name}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "Thank you for reaching out about care for {{child_first_name}}. "
+            "We received your inquiry and will contact you within two business days "
+            "to answer questions and set up a tour.\n\n"
+            "You can check your status any time here: {{status_link}}\n\n"
+            "{{center_name}}\n{{center_phone}}"
+        ),
+        "placeholders": ["parent_first_name", "child_first_name", "status_link", "center_name", "center_phone"],
+    },
+    "tour_reminder": {
+        "name": "Tour reminder",
+        "subject": "Your tour at {{center_name}} is tomorrow",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "This is a reminder that your tour is scheduled for {{tour_time}}. "
+            "Please call us at {{center_phone}} if you need to reschedule.\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_first_name", "tour_time", "center_name", "center_phone"],
+    },
+    "waitlist_added": {
+        "name": "Added to waitlist",
+        "subject": "{{child_first_name}} is on the {{center_name}} waitlist",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "{{child_first_name}} has been added to our waitlist for the {{age_group}} group. "
+            "We will email you as soon as a spot opens.\n\n"
+            "See your place in line: {{status_link}}\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_first_name", "child_first_name", "age_group", "status_link", "center_name"],
+    },
+    "waitlist_checkin": {
+        "name": "Monthly waitlist check-in",
+        "subject": "Are you still interested in a spot at {{center_name}}?",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "{{child_first_name}} is still on our waitlist. If your plans have changed, "
+            "you can update your details or leave the waitlist here: {{status_link}}\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_first_name", "child_first_name", "status_link", "center_name"],
+    },
+    "spot_offered": {
+        "name": "Spot offered",
+        "subject": "A spot has opened for {{child_first_name}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "Good news: a spot in our {{age_group}} group is available for {{child_first_name}}. "
+            "Please accept or decline by {{offer_expires}}: {{status_link}}\n\n"
+            "{{center_name}}\n{{center_phone}}"
+        ),
+        "placeholders": ["parent_first_name", "child_first_name", "age_group", "offer_expires", "status_link", "center_name", "center_phone"],
+    },
+    "offer_expiring": {
+        "name": "Offer expiring",
+        "subject": "Reminder: your spot offer expires {{offer_expires}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "The spot we offered for {{child_first_name}} is held until {{offer_expires}}. "
+            "Please let us know your decision: {{status_link}}\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_first_name", "child_first_name", "offer_expires", "status_link", "center_name"],
+    },
+    "welcome_enrolled": {
+        "name": "Welcome, enrolled",
+        "subject": "Welcome to {{center_name}}!",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "We are excited to welcome {{child_first_name}}, starting {{start_date}}. "
+            "You will receive a separate invitation to the parent portal.\n\n"
+            "{{center_name}}\n{{center_phone}}"
+        ),
+        "placeholders": ["parent_first_name", "child_first_name", "start_date", "center_name", "center_phone"],
+    },
+}
+
+_PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
+_HEADER_UNSAFE = re.compile(r"[\r\n]+")
+
+
+@dataclass
+class RenderedEmail:
+    subject: str
+    body: str
+
+
+@dataclass
+class SendResult:
+    status: str  # sent, logged, failed, skipped
+    log_id: Optional[str] = None
+    error: Optional[str] = None
+
+
+def unknown_placeholders(text: str, key: str) -> list:
+    """Placeholders in `text` that the template `key` does not support."""
+    allowed = set(EMAIL_TEMPLATE_DEFAULTS[key]["placeholders"])
+    return sorted({m.group(1) for m in _PLACEHOLDER.finditer(text)} - allowed)
+
+
+def render(text: str, context: Dict[str, object]) -> str:
+    """Replace {{name}} with context values. Missing values become empty strings."""
+    return _PLACEHOLDER.sub(lambda m: str(context.get(m.group(1), "") or ""), text)
+
+
+def center_context() -> Dict[str, str]:
+    return {"center_name": settings.DAYCARE_NAME, "center_phone": settings.DAYCARE_PHONE}
+
+
+def ensure_default_templates(db: Session) -> None:
+    """Seed any default template that is missing. Existing edits are kept."""
+    existing = {k for (k,) in db.query(EmailTemplate.key).all()}
+    added = False
+    for key, d in EMAIL_TEMPLATE_DEFAULTS.items():
+        if key not in existing:
+            db.add(EmailTemplate(key=key, name=d["name"], subject=d["subject"], body=d["body"]))
+            added = True
+    if added:
+        db.commit()
+
+
+def render_template(db: Session, key: str, context: Dict[str, object]) -> Optional[RenderedEmail]:
+    """Render a stored template. Returns None if the key is unknown or the template is turned off."""
+    if key not in EMAIL_TEMPLATE_DEFAULTS:
+        raise ValueError(f"Unknown email template: {key}")
+    ensure_default_templates(db)
+    tpl = db.query(EmailTemplate).filter(EmailTemplate.key == key).first()
+    if tpl is None or not tpl.is_active:
+        return None
+    ctx = {**center_context(), **context}
+    subject = _HEADER_UNSAFE.sub(" ", render(tpl.subject, ctx)).strip()
+    return RenderedEmail(subject=subject, body=render(tpl.body, ctx))
+
+
+def _send_sendgrid(to_email: str, email: RenderedEmail) -> Optional[str]:
+    from sendgrid import SendGridAPIClient
+    from sendgrid.helpers.mail import Mail
+
+    message = Mail(
+        from_email=(settings.SENDGRID_FROM_EMAIL, settings.SENDGRID_FROM_NAME),
+        to_emails=to_email,
+        subject=email.subject,
+        plain_text_content=email.body,
+    )
+    response = SendGridAPIClient(settings.SENDGRID_API_KEY).send(message)
+    if response.status_code >= 300:
+        raise RuntimeError(f"SendGrid returned {response.status_code}")
+    headers = getattr(response, "headers", None) or {}
+    return headers.get("X-Message-Id")
+
+
+def send_email(db: Session, to_email: str, key: str, context: Dict[str, object]) -> SendResult:
+    """
+    Render template `key` and send it to `to_email`. Never raises on delivery
+    errors: the failure is logged in email_logs and returned, so a bad email
+    address never breaks the pipeline action that triggered it.
+    """
+    email = render_template(db, key, context)
+    if email is None:
+        return SendResult(status="skipped")
+
+    backend = (settings.EMAIL_BACKEND or "console").lower()
+    log = EmailLog(to_email=to_email, template_key=key, subject=email.subject, backend=backend, status="failed")
+    try:
+        if backend == "sendgrid":
+            log.provider_message_id = _send_sendgrid(to_email, email)
+            log.status = "sent"
+        else:
+            logger.info("[email:console] to=%s template=%s subject=%s", to_email, key, email.subject)
+            log.status = "logged"
+    except Exception as exc:  # delivery problems are recorded, not raised
+        logger.warning("Email %s to %s failed: %s", key, to_email, exc)
+        log.error = str(exc)[:1000]
+    db.add(log)
+    db.commit()
+    return SendResult(status=log.status, log_id=str(log.id), error=log.error)

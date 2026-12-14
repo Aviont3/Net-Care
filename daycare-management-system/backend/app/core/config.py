@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     SENDGRID_API_KEY: str
     SENDGRID_FROM_EMAIL: str = "noreply@nettasbounce.com"
     SENDGRID_FROM_NAME: str = "Netta's Bounce Around Daycare"
+    # "console" logs emails instead of sending them (default, safe for dev/test).
+    # Set to "sendgrid" in production once SENDGRID_API_KEY is real.
+    EMAIL_BACKEND: str = "console"
     
     # Twilio SMS (Optional but recommended for emergency alerts)
     TWILIO_ACCOUNT_SID: str = ""

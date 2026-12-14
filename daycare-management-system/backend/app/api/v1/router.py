@@ -22,6 +22,8 @@ from app.api.v1.endpoints import (
     calendar,
     cacfp,
     checkin_codes,
+    age_groups,
+    email_templates,
 )
 
 api_router = APIRouter()
@@ -49,6 +51,8 @@ api_router.include_router(reports.router, prefix="/reports", tags=["Daily Report
 api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"], dependencies=STAFF_ONLY)
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
+api_router.include_router(age_groups.router, prefix="/age-groups", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
+api_router.include_router(email_templates.router, prefix="/email-templates", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
 api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], dependencies=STAFF_ONLY)
 # Mixed router: /me is parent-only, /scan and rotate check staff in the handler.
 api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])
