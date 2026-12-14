@@ -74,6 +74,15 @@ export interface CredentialCheckSummary {
   open_credential_alerts: number;
 }
 
+export interface ImmunizationCheckSummary {
+  checked_on: string;
+  children_checked: number;
+  alerts_created: number;
+  alerts_updated: number;
+  alerts_resolved: number;
+  open_immunization_alerts: number;
+}
+
 export const complianceService = {
   async getImmunizations(params?: { child_id?: string; is_verified?: boolean }) {
     const r = await api.get<ImmunizationRecord[]>('/api/v1/compliance/immunizations/', { params });
@@ -97,6 +106,10 @@ export const complianceService = {
   },
   async runCredentialCheck() {
     const r = await api.post<CredentialCheckSummary>('/api/v1/compliance/alerts/credential-check');
+    return r.data;
+  },
+  async runImmunizationCheck() {
+    const r = await api.post<ImmunizationCheckSummary>('/api/v1/compliance/alerts/immunization-check');
     return r.data;
   },
   async getEnrollmentForms(params?: { is_complete?: boolean }) {

@@ -71,7 +71,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 export const CompliancePage: React.FC = () => {
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTabState] = useState<Tab>('overview');
   const [children, setChildren] = useState<Child[]>([]);
   const [immunizations, setImmunizations] = useState<ImmunizationRecord[]>([]);
   const [credentials, setCredentials] = useState<StaffCredential[]>([]);
@@ -80,6 +80,7 @@ export const CompliancePage: React.FC = () => {
   const [clearance, setClearance] = useState<StaffClearance[]>([]);
   const [checking, setChecking] = useState(false);
   const [checkMessage, setCheckMessage] = useState('');
+  const setTab = (t: Tab) => { setTabState(t); setCheckMessage(''); };
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const [loading, setLoading] = useState(true);
@@ -153,6 +154,23 @@ export const CompliancePage: React.FC = () => {
       );
     } catch {
       setCheckMessage('The credential check failed. Please try again.');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const handleRunImmunizationCheck = async () => {
+    setChecking(true);
+    setCheckMessage('');
+    try {
+      const summary = await complianceService.runImmunizationCheck();
+      setAlerts(await complianceService.getAlerts({ is_resolved: false }));
+      setCheckMessage(
+        `Checked ${summary.children_checked} children: ${summary.alerts_created} new, ` +
+        `${summary.alerts_updated} updated, ${summary.alerts_resolved} resolved alerts.`
+      );
+    } catch {
+      setCheckMessage('The immunization check failed. Please try again.');
     } finally {
       setChecking(false);
     }
@@ -280,6 +298,12 @@ export const CompliancePage: React.FC = () => {
               <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
                 <h2 className="font-semibold text-gray-900">Immunization Records ({filteredImmun.length})</h2>
                 <div className="flex gap-2 flex-wrap">
+                  {isAdmin && (
+                    <button onClick={handleRunImmunizationCheck} disabled={checking}
+                      className="px-3 py-1.5 text-sm font-medium rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50">
+                      {checking ? 'Checking…' : 'Run expiration check'}
+                    </button>
+                  )}
                   <select value={filterImmunChild} onChange={e => setFilterImmunChild(e.target.value)}
                     className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                     <option value="">All children</option>
@@ -294,6 +318,7 @@ export const CompliancePage: React.FC = () => {
                   </select>
                 </div>
               </div>
+              {checkMessage && <div className="px-6 py-2 text-sm text-gray-700 bg-gray-50 border-b border-gray-100">{checkMessage}</div>}
               {filteredImmun.length === 0 ? (
                 <div className="p-12 text-center text-gray-500">No records found.</div>
               ) : (
