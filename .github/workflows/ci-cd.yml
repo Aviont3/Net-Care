@@ -50,6 +50,8 @@ jobs:
             ${{ env.BACKEND_DIR }}/requirements-dev.txt
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Ignore the committed dev .env (CI uses only the env above)
+        run: rm -f .env
       - name: Security tests (access control + OWASP Top 10)
         run: python -m pytest tests/security -q
       - name: Full test suite
@@ -89,6 +91,8 @@ jobs:
           cache-dependency-path: ${{ env.BACKEND_DIR }}/requirements.txt
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Ignore the committed dev .env (CI uses only the env above)
+        run: rm -f .env
       - name: Upgrade a fresh database to head
         run: alembic upgrade head
       - name: Downgrade to base and upgrade again (round trip)
