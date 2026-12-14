@@ -43,6 +43,37 @@ export interface ComplianceAlert {
   resolved_at?: string;
 }
 
+export type ClearanceStatus = 'cleared' | 'expiring' | 'action_needed' | 'not_cleared';
+
+export interface ExpiringCredential {
+  credential_id: string;
+  credential_type: string;
+  expiration_date: string;
+  days_until_expiration: number;
+  window: 30 | 60 | 90;
+}
+
+export interface StaffClearance {
+  user_id: string;
+  user_name: string;
+  role: string;
+  clearance: ClearanceStatus;
+  missing_required: string[];
+  expired: string[];
+  expiring: ExpiringCredential[];
+  next_expiration_date: string | null;
+}
+
+export interface CredentialCheckSummary {
+  checked_on: string;
+  staff_checked: number;
+  expired_flags_updated: number;
+  alerts_created: number;
+  alerts_updated: number;
+  alerts_resolved: number;
+  open_credential_alerts: number;
+}
+
 export const complianceService = {
   async getImmunizations(params?: { child_id?: string; is_verified?: boolean }) {
     const r = await api.get<ImmunizationRecord[]>('/api/v1/compliance/immunizations/', { params });
@@ -58,6 +89,14 @@ export const complianceService = {
   },
   async verifyCredential(id: string) {
     const r = await api.patch<StaffCredential>(`/api/v1/compliance/staff-credentials/${id}/verify`);
+    return r.data;
+  },
+  async getStaffClearance() {
+    const r = await api.get<StaffClearance[]>('/api/v1/compliance/staff-credentials/clearance');
+    return r.data;
+  },
+  async runCredentialCheck() {
+    const r = await api.post<CredentialCheckSummary>('/api/v1/compliance/alerts/credential-check');
     return r.data;
   },
   async getEnrollmentForms(params?: { is_complete?: boolean }) {
