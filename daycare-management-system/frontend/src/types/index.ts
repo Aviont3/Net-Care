@@ -160,6 +160,8 @@ export interface Parent {
   address_city?: string;
   address_state?: string;
   address_zip?: string;
+  employer?: string;
+  is_primary_contact?: boolean;
   created_at: string;
   updated_at: string;
 }

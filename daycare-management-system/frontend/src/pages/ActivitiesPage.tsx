@@ -1,7 +1,5 @@
-
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-
+import React, { useState, useEffect } from 'react';
+import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
 import { activityService, type Activity, type ActivityCreate } from '@/services/activityService';
 import type { Child } from '@/types';
@@ -69,6 +67,8 @@ export const ActivitiesPage: React.FC = () => {
   const [lastCompliance, setLastCompliance] = useState<{ compliant: boolean; notes: string } | null>(null);
   const [filterType, setFilterType] = useState('');
   const [filterChild, setFilterChild] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   // Map child_id -> name for display
   const childName = (id: string) => {

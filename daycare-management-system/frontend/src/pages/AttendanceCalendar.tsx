@@ -225,7 +225,7 @@ export const AttendanceCalendar: React.FC = () => {
               <tbody className="bg-white divide-y divide-gray-200">
                 {children.map(child => {
                   const totalPresent = weekDays.filter(day => {
-                    const attendance = child.weekAttendance.get(day.dateString);
+                    const attendance = child.weekAttendance.get(day.dateString) ?? null;
                     return attendance && attendance.check_out_time;
                   }).length;
 
@@ -246,7 +246,7 @@ export const AttendanceCalendar: React.FC = () => {
                         </div>
                       </td>
                       {weekDays.map(day => {
-                        const attendance = child.weekAttendance.get(day.dateString);
+                        const attendance = child.weekAttendance.get(day.dateString) ?? null;
                         return (
                           <td key={day.dateString} className="px-6 py-4 whitespace-nowrap text-center">
                             <div className="flex flex-col items-center">

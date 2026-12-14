@@ -135,20 +135,21 @@ export const AdminDashboard: React.FC = () => {
         <h2 className="text-xl font-bold text-gray-900 mb-4">Quick Actions</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {quickActions.map(action => {
-            const Component = action.onClick ? 'button' : Link;
-            const props = action.onClick
-              ? { onClick: action.onClick, type: 'button' as const }
-              : { to: action.link };
-            return (
-              <Component key={action.title} {...props}
-                className="group relative bg-white rounded-xl shadow-sm p-6 border border-gray-100 hover:shadow-lg transition-all overflow-hidden text-left w-full">
+            const className = "group relative bg-white rounded-xl shadow-sm p-6 border border-gray-100 hover:shadow-lg transition-all overflow-hidden text-left w-full";
+            const content = (
+              <>
                 <div className={`absolute inset-0 bg-gradient-to-br ${action.color} opacity-0 group-hover:opacity-5 transition-opacity`} />
                 <div className="relative">
                   <div className={`inline-flex p-3 rounded-lg bg-gradient-to-br ${action.color} text-white mb-4`}>{action.icon}</div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-1">{action.title}</h3>
                   <p className="text-sm text-gray-600">{action.description}</p>
                 </div>
-              </Component>
+              </>
+            );
+            return action.onClick ? (
+              <button key={action.title} type="button" onClick={action.onClick} className={className}>{content}</button>
+            ) : (
+              <Link key={action.title} to={action.link ?? '#'} className={className}>{content}</Link>
             );
           })}
         </div>
