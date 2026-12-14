@@ -314,4 +314,47 @@ class SubsidySummary(BaseModel):
     ending_soon: List[SubsidyEndingSoon]
 
 
+# ============================================
+# Parent view (read-only)
+# ============================================
+
+class ParentInvoiceLine(BaseModel):
+    item_type: str
+    description: str
+    service_date: Optional[date] = None
+    amount: Decimal
+
+
+class ParentPayment(BaseModel):
+    id: UUID
+    receipt_number: str
+    amount: Decimal
+    method: str
+    paid_on: date
+    reference: Optional[str] = None
+
+
+class ParentInvoice(BaseModel):
+    id: UUID
+    invoice_number: str
+    period_start: date
+    period_end: date
+    issue_date: date
+    due_date: date
+    status: str
+    total: Decimal
+    amount_paid: Decimal
+    balance_due: Decimal
+    line_items: List[ParentInvoiceLine] = []
+    payments: List[ParentPayment] = []
+
+
+class ParentBillingOverview(BaseModel):
+    balance_due: Decimal
+    open_invoice_count: int
+    next_due_date: Optional[date] = None
+    overdue: bool
+    invoices: List[ParentInvoice] = []
+
+
 InvoiceResponse.model_rebuild()
