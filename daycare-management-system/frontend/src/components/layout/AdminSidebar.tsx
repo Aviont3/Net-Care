@@ -123,6 +123,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       roles: ['admin']
     },
     {
+      name: 'CACFP Claims',
+      path: '/cacfp',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3v-6m-3 6v-1M6 21h12a2 2 0 002-2V5a2 2 0 00-2-2H6a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+      ),
+      roles: ['admin', 'staff']
+    },
+    {
       name: 'Reports',
       path: '/reports',
       icon: (
