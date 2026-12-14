@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { childrenService } from '@/services/childrenService';
 import { attendanceService } from '@/services/attendanceService';
+import { QRCheckIn } from '@/components/checkin/QRCheckIn';
 
 interface Child {
   id: string;
@@ -23,9 +24,10 @@ export const CheckInKiosk: React.FC = () => {
   const [selectedChild, setSelectedChild] = useState<Child | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
+  const [showScanner, setShowScanner] = useState(false);
+
   // Fetch children and today's attendance
-  useEffect(() => {
-    const fetchData = async () => {
+  const fetchData = async () => {
       try {
         // Fetch both children and today's attendance in parallel
         const [childrenResponse, attendanceRecords] = await Promise.all([
@@ -57,8 +59,9 @@ export const CheckInKiosk: React.FC = () => {
       } finally {
         setLoading(false);
       }
-    };
+  };
 
+  useEffect(() => {
     fetchData();
   }, []);
 
@@ -167,7 +170,16 @@ export const CheckInKiosk: React.FC = () => {
             </button>
           </div>
 
-          {/* Search Bar */}
+          {/* QR scan: fastest path for families with the parent portal */}
+          <button
+            type="button"
+            onClick={() => setShowScanner(true)}
+            className="mt-4 w-full py-4 rounded-xl bg-primary-600 text-white text-xl font-semibold shadow hover:bg-primary-700"
+          >
+            Scan QR code
+          </button>
+
+          {/* Search Bar (manual fallback) */}
           <div className="mt-4">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -353,6 +365,7 @@ export const CheckInKiosk: React.FC = () => {
           </div>
         </div>
       )}
+      {showScanner && <QRCheckIn onClose={() => setShowScanner(false)} onChanged={fetchData} />}
     </div>
   );
 };
