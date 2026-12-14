@@ -172,7 +172,7 @@ def reconciliation_check(db: Session, year: int, month: int) -> dict:
             "results": [
                 {
                     "date": "YYYY-MM-DD",
-                    "meal_count": int,
+                    "meal_count": int,   # largest single meal service that day
                     "attendance_count": int,
                     "valid": bool,       # meal_count <= attendance_count
                 },
@@ -199,15 +199,18 @@ def reconciliation_check(db: Session, year: int, month: int) -> dict:
 
     results = []
     for day in sorted(sample_days):
-        meal_count = (
-            db.query(func.count(Activity.id))
+        # Each meal service is checked on its own: a center may serve breakfast,
+        # lunch and a snack to the same child, so the bound is per meal type.
+        per_meal = (
+            db.query(Activity.meal_type, func.count(Activity.id))
             .filter(
                 Activity.activity_type == "meal",
                 Activity.activity_date == day,
             )
-            .scalar()
-            or 0
+            .group_by(Activity.meal_type)
+            .all()
         )
+        meal_count = max((count for _, count in per_meal), default=0)
 
         attendance_count = (
             db.query(func.count(Attendance.id))
@@ -218,8 +221,8 @@ def reconciliation_check(db: Session, year: int, month: int) -> dict:
 
         results.append(
             {
-                "date":             day.isoformat(),
-                "meal_count":       meal_count,
+                "date":             str(day),  # date on Postgres, ISO string on SQLite
+                "meal_count":       meal_count,  # largest single meal service that day
                 "attendance_count": attendance_count,
                 "valid":            meal_count <= attendance_count,
             }

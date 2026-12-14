@@ -14,6 +14,7 @@ import { MedicationsPage } from '@/pages/MedicationsPage';
 import { CalendarPage } from '@/pages/CalendarPage';
 import { ParentDashboard } from '@/pages/parent/ParentDashboard';
 import { CompliancePage } from '@/pages/CompliancePage';
+import { CACFPClaimsPage } from '@/pages/CACFPClaimsPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
@@ -105,6 +106,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="admin">
                 <CompliancePage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/cacfp"
+            element={
+              <ProtectedRoute>
+                <CACFPClaimsPage />
               </ProtectedRoute>
             }
           />
