@@ -24,11 +24,18 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     Note: For multi-process production, replace with Redis-backed limiter.
     """
 
+    # Shared across instances so tests (and future admin tooling) can reset it.
+    requests: dict = defaultdict(list)
+
     def __init__(self, app, requests_per_minute: int = 100, login_requests_per_minute: int = 5):
         super().__init__(app)
         self.requests_per_minute = requests_per_minute
         self.login_requests_per_minute = login_requests_per_minute
-        self.requests: dict = defaultdict(list)
+
+    @classmethod
+    def reset(cls) -> None:
+        """Clear all recorded request timestamps."""
+        cls.requests.clear()
 
     async def dispatch(self, request: Request, call_next):
         client_ip = request.client.host if request.client else "unknown"

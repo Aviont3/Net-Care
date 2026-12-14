@@ -254,6 +254,22 @@ async def list_claims(
     )
 
 
+@router.get("/claims/reconciliation", response_model=ReconciliationCheckResponse)
+async def run_reconciliation(
+    year: int = Query(..., ge=2020, le=2099, description="Claim year"),
+    month: int = Query(..., ge=1, le=12, description="Claim month (1-12)"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Run the 5-day reconciliation check for a claim period.
+    Verifies that meal counts do not exceed attendance on sampled days.
+    CACFP requires this as part of monthly claim validation.
+    """
+    result = reconciliation_check(db, year, month)
+    return result
+
+
 @router.get("/claims/{claim_id}", response_model=CACFPClaimResponse)
 async def get_claim(
     claim_id: UUID,
@@ -377,22 +393,6 @@ async def export_claim_csv(
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
-
-
-@router.get("/claims/reconciliation", response_model=ReconciliationCheckResponse)
-async def run_reconciliation(
-    year: int = Query(..., ge=2020, le=2099, description="Claim year"),
-    month: int = Query(..., ge=1, le=12, description="Claim month (1-12)"),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Run the 5-day reconciliation check for a claim period.
-    Verifies that meal counts do not exceed attendance on sampled days.
-    CACFP requires this as part of monthly claim validation.
-    """
-    result = reconciliation_check(db, year, month)
-    return result
 
 
 # ============================================
