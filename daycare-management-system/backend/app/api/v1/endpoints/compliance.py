@@ -25,6 +25,11 @@ from app.schemas.compliance import (
     StaffCredentialResponse,
 )
 from app.core.security import get_current_user
+from app.services.credential_compliance import (
+    generate_credential_alerts,
+    refresh_expired_flags,
+    staff_clearance,
+)
 
 router = APIRouter()
 
@@ -422,8 +427,10 @@ async def create_staff_credential(
     if credential_data.expiration_date and credential_data.expiration_date < date.today():
         is_expired = True
 
+    # is_expired is derived from expiration_date, never taken from the client
+    # (passing both used to raise "multiple values for keyword argument").
     new_credential = StaffCredential(
-        **credential_data.model_dump(),
+        **credential_data.model_dump(exclude={"is_expired"}),
         is_expired=is_expired
     )
 
@@ -457,6 +464,22 @@ async def get_user_credentials(
         .all()
 
     return credentials
+
+
+@router.get("/staff-credentials/clearance", response_model=List[dict])
+async def get_staff_clearance(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Clearance status for every active staff member.
+
+    A staff member whose background check is missing or expired is
+    "not_cleared" until a renewed one is added. Other required credentials
+    that are missing or expired give "action_needed"; anything inside the
+    90/60/30-day windows gives "expiring".
+    """
+    return staff_clearance(db)
 
 
 @router.get("/staff-credentials/{credential_id}", response_model=StaffCredentialResponse)
@@ -499,6 +522,9 @@ async def update_staff_credential(
 
     # Update only provided fields
     update_data = credential_data.model_dump(exclude_unset=True)
+
+    # is_expired is derived from expiration_date, so a client value is ignored
+    update_data.pop('is_expired', None)
 
     # Re-check expiration if expiration_date is updated
     if 'expiration_date' in update_data:
@@ -596,6 +622,9 @@ async def get_expired_credentials(
     Get all expired staff credentials.
     CRITICAL for DCFS compliance - staff with expired credentials cannot work.
     """
+    # The flag is otherwise only set on create/update, so it goes stale.
+    refresh_expired_flags(db)
+
     credentials = db.query(StaffCredential)\
         .filter(StaffCredential.is_expired == True)\
         .order_by(StaffCredential.expiration_date.desc())\
@@ -711,6 +740,25 @@ async def get_alerts(
     if severity:
         q = q.filter(ComplianceAlert.severity == severity)
     return q.order_by(ComplianceAlert.due_date.asc().nullslast()).limit(200).all()
+
+
+@router.post("/alerts/credential-check")
+async def run_credential_check(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Refresh staff credential alerts: 90/60/30-day expiration warnings,
+    expired and missing required credentials. Alerts for credentials that
+    were renewed are resolved automatically. Safe to run daily.
+    Admin only.
+    """
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators can run the credential check"
+        )
+    return generate_credential_alerts(db)
 
 
 @router.patch("/alerts/{alert_id}/resolve")

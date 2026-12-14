@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
+import { useAuth } from '@/context/AuthContext';
 import {
   complianceService,
   type ImmunizationRecord,
   type StaffCredential,
   type EnrollmentForm,
   type ComplianceAlert,
+  type StaffClearance,
+  type ClearanceStatus,
 } from '@/services/complianceService';
 import type { Child } from '@/types';
 
@@ -31,7 +34,8 @@ function credentialStatus(c: StaffCredential): 'expired' | 'expiring' | 'current
   if (c.is_expired) return 'expired';
   if (!c.expiration_date) return 'current';
   const diff = (new Date(c.expiration_date).getTime() - Date.now()) / 86400000;
-  if (diff <= 30) return 'expiring';
+  if (diff < 0) return 'expired';
+  if (diff <= 90) return 'expiring';
   return 'current';
 }
 
@@ -40,6 +44,23 @@ const STATUS_BADGE: Record<string, string> = {
   expiring: 'bg-yellow-100 text-yellow-700',
   expired:  'bg-red-100 text-red-700',
 };
+
+const CLEARANCE_BADGE: Record<ClearanceStatus, { label: string; style: string }> = {
+  cleared:       { label: 'Cleared',          style: 'bg-green-100 text-green-700' },
+  expiring:      { label: 'Expiring soon',    style: 'bg-yellow-100 text-yellow-700' },
+  action_needed: { label: 'Action needed',    style: 'bg-orange-100 text-orange-700' },
+  not_cleared:   { label: 'Not cleared',      style: 'bg-red-100 text-red-700' },
+};
+
+const CLEARANCE_ORDER: ClearanceStatus[] = ['not_cleared', 'action_needed', 'expiring', 'cleared'];
+
+function clearanceIssues(s: StaffClearance): string {
+  const parts: string[] = [];
+  if (s.missing_required.length) parts.push(`Missing: ${s.missing_required.join(', ')}`);
+  if (s.expired.length) parts.push(`Expired: ${s.expired.join(', ')}`);
+  for (const e of s.expiring) parts.push(`${e.credential_type} expires in ${e.days_until_expiration} days`);
+  return parts.length ? parts.join(' · ') : 'All required credentials current';
+}
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'overview',      label: 'Overview' },
@@ -56,6 +77,11 @@ export const CompliancePage: React.FC = () => {
   const [credentials, setCredentials] = useState<StaffCredential[]>([]);
   const [forms, setForms] = useState<EnrollmentForm[]>([]);
   const [alerts, setAlerts] = useState<ComplianceAlert[]>([]);
+  const [clearance, setClearance] = useState<StaffClearance[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [checkMessage, setCheckMessage] = useState('');
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -73,18 +99,20 @@ export const CompliancePage: React.FC = () => {
   useEffect(() => {
     const init = async () => {
       try {
-        const [childRes, immRes, credRes, formRes, alertRes] = await Promise.all([
+        const [childRes, immRes, credRes, formRes, alertRes, clearRes] = await Promise.all([
           childrenService.getChildren({ is_active: true, page_size: 200 }),
           complianceService.getImmunizations(),
           complianceService.getCredentials(),
           complianceService.getEnrollmentForms(),
           complianceService.getAlerts({ is_resolved: false }),
+          complianceService.getStaffClearance(),
         ]);
         setChildren(childRes.children);
         setImmunizations(immRes);
         setCredentials(credRes);
         setForms(formRes);
         setAlerts(alertRes);
+        setClearance(clearRes);
       } catch { setError('Failed to load compliance data.'); }
       finally { setLoading(false); }
     };
@@ -105,6 +133,37 @@ export const CompliancePage: React.FC = () => {
     const updated = await complianceService.resolveAlert(id);
     setAlerts(prev => prev.map(a => a.id === id ? updated : a));
   };
+
+  const handleRunCredentialCheck = async () => {
+    setChecking(true);
+    setCheckMessage('');
+    try {
+      const summary = await complianceService.runCredentialCheck();
+      const [credRes, clearRes, alertRes] = await Promise.all([
+        complianceService.getCredentials(),
+        complianceService.getStaffClearance(),
+        complianceService.getAlerts({ is_resolved: false }),
+      ]);
+      setCredentials(credRes);
+      setClearance(clearRes);
+      setAlerts(alertRes);
+      setCheckMessage(
+        `Checked ${summary.staff_checked} staff: ${summary.alerts_created} new, ` +
+        `${summary.alerts_updated} updated, ${summary.alerts_resolved} resolved alerts.`
+      );
+    } catch {
+      setCheckMessage('The credential check failed. Please try again.');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const staffName = (id: string) => clearance.find(s => s.user_id === id)?.user_name ?? `${id.slice(0, 8)}…`;
+  const sortedClearance = [...clearance].sort(
+    (a, b) => CLEARANCE_ORDER.indexOf(a.clearance) - CLEARANCE_ORDER.indexOf(b.clearance)
+      || a.user_name.localeCompare(b.user_name)
+  );
+  const notCleared = clearance.filter(s => s.clearance === 'not_cleared').length;
 
   const refreshAlerts = useCallback(async () => {
     const is_resolved = filterAlertResolved === 'all' ? undefined : filterAlertResolved === 'resolved';
@@ -168,7 +227,7 @@ export const CompliancePage: React.FC = () => {
         <>
           {/* ── OVERVIEW ── */}
           {tab === 'overview' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               {[
                 {
                   label: 'Immunization Compliance',
@@ -183,6 +242,13 @@ export const CompliancePage: React.FC = () => {
                   sub: `${credExpired} expired · ${credExpiring} expiring`,
                   color: credExpired > 0 ? 'border-red-200 bg-red-50' : credExpiring > 0 ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50',
                   textColor: credExpired > 0 ? 'text-red-700' : credExpiring > 0 ? 'text-yellow-700' : 'text-green-700',
+                },
+                {
+                  label: 'Staff Cleared to Work',
+                  value: `${clearance.length - notCleared} / ${clearance.length}`,
+                  sub: `${notCleared} missing or expired background check`,
+                  color: notCleared > 0 ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50',
+                  textColor: notCleared > 0 ? 'text-red-700' : 'text-green-700',
                 },
                 {
                   label: 'Enrollment Forms',
@@ -273,6 +339,42 @@ export const CompliancePage: React.FC = () => {
 
           {/* ── STAFF CREDENTIALS ── */}
           {tab === 'credentials' && (
+            <div className="space-y-6">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+              <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="font-semibold text-gray-900">Staff Clearance</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">Background check, CPR and First Aid are required. Alerts start 90, 60 and 30 days before expiry.</p>
+                </div>
+                {isAdmin && (
+                  <button onClick={handleRunCredentialCheck} disabled={checking}
+                    className="px-3 py-1.5 text-sm font-medium rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50">
+                    {checking ? 'Checking…' : 'Run expiration check'}
+                  </button>
+                )}
+              </div>
+              {checkMessage && <div className="px-6 py-2 text-sm text-gray-700 bg-gray-50 border-b border-gray-100">{checkMessage}</div>}
+              {sortedClearance.length === 0 ? (
+                <div className="p-8 text-center text-gray-500">No active staff found.</div>
+              ) : (
+                <ul className="divide-y divide-gray-100">
+                  {sortedClearance.map(s => (
+                    <li key={s.user_id} className="px-6 py-3 flex items-start gap-3">
+                      <span className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${CLEARANCE_BADGE[s.clearance].style}`}>
+                        {CLEARANCE_BADGE[s.clearance].label}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900">{s.user_name}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">{clearanceIssues(s)}</p>
+                      </div>
+                      {s.next_expiration_date && (
+                        <span className="shrink-0 text-xs text-gray-500">Next expiry {s.next_expiration_date}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="bg-white rounded-xl shadow-sm border border-gray-100">
               <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
                 <h2 className="font-semibold text-gray-900">Staff Credentials ({filteredCreds.length})</h2>
@@ -280,7 +382,7 @@ export const CompliancePage: React.FC = () => {
                   className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                   <option value="">All statuses</option>
                   <option value="current">Current</option>
-                  <option value="expiring">Expiring (30 days)</option>
+                  <option value="expiring">Expiring (90 days)</option>
                   <option value="expired">Expired</option>
                 </select>
               </div>
@@ -299,7 +401,7 @@ export const CompliancePage: React.FC = () => {
                         const st = credentialStatus(c);
                         return (
                           <tr key={c.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 font-medium text-gray-900 text-xs text-gray-500">{c.user_id.slice(0, 8)}…</td>
+                            <td className="px-4 py-3 font-medium text-gray-900">{staffName(c.user_id)}</td>
                             <td className="px-4 py-3 text-gray-700">{c.credential_type}</td>
                             <td className="px-4 py-3 text-gray-600">{c.issue_date}</td>
                             <td className="px-4 py-3 text-gray-600">{c.expiration_date ?? '—'}</td>
@@ -324,6 +426,7 @@ export const CompliancePage: React.FC = () => {
                   </table>
                 </div>
               )}
+            </div>
             </div>
           )}
 
