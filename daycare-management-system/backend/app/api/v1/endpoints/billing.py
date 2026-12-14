@@ -16,6 +16,10 @@ from app.models.billing import Invoice, Payment, TuitionPlan
 from app.models.child import Child, Parent
 from app.models.user import User
 from app.schemas.billing import (
+    BillingSettingsResponse,
+    BillingSettingsUpdate,
+    LateFeeRequest,
+    LateFeeSummary,
     FamilyBalance,
     PaymentCreate,
     PaymentResponse,
@@ -31,6 +35,9 @@ from app.schemas.billing import (
 )
 from app.services.billing import (
     PaymentError,
+    apply_late_fees,
+    get_settings,
+    waive_late_fee,
     balance_due,
     family_balances,
     record_payment,
@@ -214,6 +221,48 @@ async def generate_period_invoices(
         created_by=current_user.id,
         dry_run=data.dry_run,
     )
+
+
+@router.get("/settings", response_model=BillingSettingsResponse)
+async def read_billing_settings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Late fee and sibling discount rules. Both start turned off."""
+    _require_admin(current_user)
+    return get_settings(db)
+
+
+@router.put("/settings", response_model=BillingSettingsResponse)
+async def update_billing_settings(
+    data: BillingSettingsUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Change the billing rules. Invoices already issued are not changed."""
+    _require_admin(current_user)
+    settings_row = get_settings(db)
+    for field, value in data.model_dump(exclude_unset=True).items():
+        if value is None:
+            continue
+        setattr(settings_row, field, money(value) if field in ("late_fee_amount", "sibling_discount_percent") else value)
+    db.commit()
+    db.refresh(settings_row)
+    return settings_row
+
+
+@router.post("/invoices/late-fees", response_model=LateFeeSummary)
+async def charge_late_fees(
+    data: LateFeeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Add the late fee once to each open invoice still owing after its due
+    date plus the grace days. Use dry_run to see who would be charged.
+    """
+    _require_admin(current_user)
+    return apply_late_fees(db, as_of=data.as_of or date.today(), dry_run=data.dry_run)
 
 
 @router.get("/invoices", response_model=List[InvoiceResponse])
@@ -416,3 +465,20 @@ async def list_family_balances(
     """Families who still owe money, largest balance first."""
     _require_admin(current_user)
     return family_balances(db)
+
+
+@router.delete("/invoices/{invoice_id}/late-fee", response_model=InvoiceResponse)
+async def remove_late_fee(
+    invoice_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Waive the late fee on an invoice."""
+    _require_admin(current_user)
+    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    if not invoice:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    try:
+        return _invoice_response(waive_late_fee(db, invoice))
+    except PaymentError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))

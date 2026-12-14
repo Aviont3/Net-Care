@@ -132,3 +132,17 @@ class Payment(BaseModel):
 
     def __repr__(self):
         return f"<Payment {self.receipt_number} {self.amount}>"
+
+
+class BillingSettings(BaseModel):
+    """
+    The daycare's billing rules. One row. Late fees and the sibling discount
+    are both off until an admin turns them on and sets the amounts.
+    """
+    __tablename__ = "billing_settings"
+
+    late_fee_enabled = Column(Boolean, default=False, nullable=False)
+    late_fee_amount = Column(Numeric(10, 2), default=0, nullable=False)
+    late_fee_grace_days = Column(Integer, default=5, nullable=False)
+    sibling_discount_enabled = Column(Boolean, default=False, nullable=False)
+    sibling_discount_percent = Column(Numeric(5, 2), default=0, nullable=False)

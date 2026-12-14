@@ -80,6 +80,7 @@ class InvoiceGenerateFamily(BaseModel):
     family: str
     parent_id: str
     line_count: int
+    discount: Decimal = Decimal("0.00")
     total: Decimal
     invoice_id: Optional[str] = None
     invoice_number: Optional[str] = None
@@ -197,6 +198,46 @@ class FamilyBalance(BaseModel):
     balance_due: Decimal
     open_invoices: int
     oldest_due_date: date
+
+
+class BillingSettingsResponse(BaseModel):
+    late_fee_enabled: bool
+    late_fee_amount: Decimal
+    late_fee_grace_days: int
+    sibling_discount_enabled: bool
+    sibling_discount_percent: Decimal
+
+    class Config:
+        from_attributes = True
+
+
+class BillingSettingsUpdate(BaseModel):
+    late_fee_enabled: Optional[bool] = None
+    late_fee_amount: Optional[Decimal] = Field(default=None, ge=0, le=1000, max_digits=10, decimal_places=2)
+    late_fee_grace_days: Optional[int] = Field(default=None, ge=0, le=60)
+    sibling_discount_enabled: Optional[bool] = None
+    sibling_discount_percent: Optional[Decimal] = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
+
+
+class LateFeeRequest(BaseModel):
+    as_of: Optional[date] = None
+    dry_run: bool = False
+
+
+class LateFeeCharge(BaseModel):
+    invoice_id: str
+    invoice_number: str
+    family: str
+    balance_before: Decimal
+
+
+class LateFeeSummary(BaseModel):
+    as_of: date
+    dry_run: bool
+    enabled: bool
+    fee_amount: Decimal
+    charged: List[LateFeeCharge]
+    total_fees: Decimal = Decimal("0.00")
 
 
 InvoiceResponse.model_rebuild()

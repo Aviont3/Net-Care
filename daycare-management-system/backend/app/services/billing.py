@@ -11,7 +11,7 @@ from typing import Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.billing import Invoice, InvoiceLineItem, Payment, TuitionPlan
+from app.models.billing import BillingSettings, Invoice, InvoiceLineItem, Payment, TuitionPlan
 from app.models.child import Child, ChildParent, Parent
 
 FREQUENCIES = ("weekly", "biweekly", "monthly")
@@ -114,9 +114,55 @@ def _line_description(plan: TuitionPlan, child: Child, when: date) -> str:
 
 
 def recalculate_totals(invoice: Invoice) -> None:
-    subtotal = sum((money(item.amount) for item in invoice.line_items), Decimal("0.00"))
-    invoice.subtotal = money(subtotal)
-    invoice.total = money(subtotal)
+    """subtotal is tuition only; total adds fees and takes off discounts."""
+    tuition = sum((money(i.amount) for i in invoice.line_items if i.item_type == "tuition"), Decimal("0.00"))
+    everything = sum((money(i.amount) for i in invoice.line_items), Decimal("0.00"))
+    invoice.subtotal = money(tuition)
+    invoice.total = money(max(everything, Decimal("0.00")))
+
+
+def get_settings(db: Session) -> BillingSettings:
+    """The single settings row, created with everything turned off if missing."""
+    settings_row = db.query(BillingSettings).first()
+    if settings_row is None:
+        settings_row = BillingSettings(
+            late_fee_enabled=False,
+            late_fee_amount=Decimal("0.00"),
+            late_fee_grace_days=5,
+            sibling_discount_enabled=False,
+            sibling_discount_percent=Decimal("0.00"),
+        )
+        db.add(settings_row)
+        db.commit()
+        db.refresh(settings_row)
+    return settings_row
+
+
+def sibling_discounts(charges, percent: Decimal):
+    """
+    Discount lines for a family's charges in one period.
+
+    The child with the most tuition in the period pays in full; every other
+    child gets `percent` off their tuition for the period. Ties go to the
+    child whose name sorts first. Returns (child, plan_ids, amount) tuples
+    with amount negative.
+    """
+    by_child: Dict = {}
+    for _, child, plan in charges:
+        entry = by_child.setdefault(child.id, {"child": child, "total": Decimal("0.00")})
+        entry["total"] += money(plan.amount)
+    if len(by_child) < 2 or percent <= 0:
+        return []
+    ordered = sorted(
+        by_child.values(),
+        key=lambda e: (-e["total"], e["child"].last_name, e["child"].first_name),
+    )
+    lines = []
+    for entry in ordered[1:]:
+        amount = money(entry["total"] * percent / Decimal("100"))
+        if amount > 0:
+            lines.append((entry["child"], -amount))
+    return lines
 
 
 def generate_invoices(
@@ -136,6 +182,13 @@ def generate_invoices(
     invoice for exactly this period is skipped, never billed twice.
     With dry_run the totals are worked out and nothing is saved.
     """
+    settings_row = get_settings(db)
+    discount_percent = (
+        money(settings_row.sibling_discount_percent)
+        if settings_row.sibling_discount_enabled
+        else Decimal("0.00")
+    )
+
     plans = (
         db.query(TuitionPlan)
         .join(Child, Child.id == TuitionPlan.child_id)
@@ -180,11 +233,16 @@ def generate_invoices(
             continue
 
         charges.sort(key=lambda c: (c[0], c[1].last_name, c[1].first_name))
-        total = money(sum((money(plan.amount) for _, _, plan in charges), Decimal("0")))
+        discounts = sibling_discounts(charges, discount_percent)
+        total = money(
+            sum((money(plan.amount) for _, _, plan in charges), Decimal("0"))
+            + sum((amount for _, amount in discounts), Decimal("0"))
+        )
         summary = {
             "family": family,
             "parent_id": str(parent_id),
             "line_count": len(charges),
+            "discount": str(money(-sum((a for _, a in discounts), Decimal("0")))),
             "total": str(total),
         }
         if not dry_run:
@@ -211,6 +269,21 @@ def generate_invoices(
                         unit_amount=money(plan.amount),
                         amount=money(plan.amount),
                         sort_order=order,
+                    )
+                )
+            for offset, (child, amount) in enumerate(discounts, start=len(charges)):
+                invoice.line_items.append(
+                    InvoiceLineItem(
+                        child_id=child.id,
+                        item_type="discount",
+                        description=(
+                            f"Sibling discount ({discount_percent.normalize():f}%) for "
+                            f"{child.first_name} {child.last_name}"
+                        ),
+                        quantity=1,
+                        unit_amount=amount,
+                        amount=amount,
+                        sort_order=offset,
                     )
                 )
             recalculate_totals(invoice)
@@ -340,3 +413,88 @@ def family_balances(db: Session) -> List[Dict]:
         entry["open_invoices"] += 1
         entry["oldest_due_date"] = min(entry["oldest_due_date"], invoice.due_date)
     return sorted(rows.values(), key=lambda r: (-r["balance_due"], r["family"]))
+
+
+# ============================================
+# LATE FEES
+# ============================================
+
+def late_fee_cutoff(invoice: Invoice, grace_days: int) -> date:
+    """The last day an invoice can be paid before a late fee applies."""
+    return invoice.due_date + timedelta(days=grace_days)
+
+
+def apply_late_fees(db: Session, as_of: date, dry_run: bool = False) -> Dict:
+    """
+    Add the configured late fee, once, to every open invoice with money still
+    owed after its due date plus the grace days. Does nothing while late fees
+    are turned off in billing settings.
+    """
+    settings_row = get_settings(db)
+    fee = money(settings_row.late_fee_amount)
+    grace = int(settings_row.late_fee_grace_days or 0)
+    result = {
+        "as_of": as_of,
+        "dry_run": dry_run,
+        "enabled": bool(settings_row.late_fee_enabled) and fee > 0,
+        "fee_amount": str(fee),
+        "charged": [],
+    }
+    if not result["enabled"]:
+        return result
+
+    for invoice in db.query(Invoice).filter(Invoice.status == "open").order_by(Invoice.invoice_number).all():
+        if balance_due(invoice) <= 0:
+            continue
+        cutoff = late_fee_cutoff(invoice, grace)
+        if as_of <= cutoff:
+            continue
+        if any(item.item_type == "fee" and not item.child_id and item.description.startswith("Late fee")
+               for item in invoice.line_items):
+            continue
+        family = f"{invoice.parent.first_name} {invoice.parent.last_name}" if invoice.parent else "Family"
+        result["charged"].append({
+            "invoice_id": str(invoice.id),
+            "invoice_number": invoice.invoice_number,
+            "family": family,
+            "balance_before": str(balance_due(invoice)),
+        })
+        if dry_run:
+            continue
+        invoice.line_items.append(
+            InvoiceLineItem(
+                item_type="fee",
+                description=f"Late fee (not paid by {cutoff:%b} {cutoff.day})",
+                service_date=as_of,
+                quantity=1,
+                unit_amount=fee,
+                amount=fee,
+                sort_order=len(invoice.line_items),
+            )
+        )
+        recalculate_totals(invoice)
+        refresh_invoice_payments(invoice)
+
+    if not dry_run:
+        db.commit()
+    result["total_fees"] = str(money(fee * len(result["charged"])))
+    return result
+
+
+def waive_late_fee(db: Session, invoice: Invoice) -> Invoice:
+    """Remove the late fee from an invoice."""
+    fees = [i for i in invoice.line_items if i.item_type == "fee" and i.description.startswith("Late fee")]
+    if not fees:
+        raise PaymentError("This invoice has no late fee")
+    if invoice.status == "void":
+        raise PaymentError("This invoice is void")
+    fee_total = sum((money(i.amount) for i in fees), Decimal("0.00"))
+    if money(invoice.amount_paid or 0) > money(invoice.total) - fee_total:
+        raise PaymentError("Payments already cover part of this late fee; undo that payment first")
+    for item in fees:
+        invoice.line_items.remove(item)
+    recalculate_totals(invoice)
+    refresh_invoice_payments(invoice)
+    db.commit()
+    db.refresh(invoice)
+    return invoice

@@ -3,6 +3,7 @@ import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
 import {
   billingService,
+  type BillingSettings,
   type FamilyBalance,
   type Frequency,
   type GenerateSummary,
@@ -26,8 +27,11 @@ const STATUS_BADGE: Record<InvoiceStatus, string> = {
   void: 'bg-gray-100 text-gray-500',
 };
 
-const money = (v: number | string | null | undefined) =>
-  `$${Number(v ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const money = (v: number | string | null | undefined) => {
+  const n = Number(v ?? 0);
+  const text = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${n < 0 ? '-' : ''}$${text}`;
+};
 
 const shortDate = (iso: string) =>
   new Date(iso + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -64,6 +68,7 @@ export const BillingPage: React.FC = () => {
   const [balances, setBalances] = useState<FamilyBalance[]>([]);
   const [payment, setPayment] = useState(emptyPayment);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [rules, setRules] = useState<BillingSettings | null>(null);
 
   const [form, setForm] = useState(emptyPlan);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -85,6 +90,7 @@ export const BillingPage: React.FC = () => {
         childrenService.getChildren({ is_active: true, page_size: 200 }),
         billingService.listBalances(),
       ]);
+      setRules(await billingService.getSettings());
       setBalances(balanceList);
       setPlans(planList);
       setInvoices(invoiceList);
@@ -175,6 +181,43 @@ export const BillingPage: React.FC = () => {
       setPayment(emptyPayment);
       return saved;
     }, saved => `Payment of ${money(saved.amount)} recorded for ${inv.family_name ?? 'this family'} (receipt ${saved.receipt_number}).`);
+  };
+
+  const handleLateFees = async () => {
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      const preview = await billingService.applyLateFees(true);
+      if (!preview.enabled) {
+        setError('Late fees are turned off. Turn them on under Tuition plans, in Billing rules.');
+        return;
+      }
+      if (preview.charged.length === 0) {
+        setSuccess('No invoices are overdue past the grace days.');
+        return;
+      }
+      const names = preview.charged.map(c => c.family).join(', ');
+      if (!window.confirm(`Add a ${money(preview.fee_amount)} late fee for ${names}?`)) return;
+      const result = await billingService.applyLateFees(false);
+      setSuccess(`Late fee added to ${result.charged.length} invoice${result.charged.length === 1 ? '' : 's'}.`);
+      await load();
+    } catch (e: any) {
+      setError(e?.response?.data?.detail ?? 'Could not add late fees.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleWaive = (inv: Invoice) => {
+    if (!window.confirm(`Waive the late fee on ${inv.invoice_number}?`)) return;
+    return run(() => billingService.waiveLateFee(inv.id), 'Late fee waived.');
+  };
+
+  const saveRules = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rules) return;
+    return run(() => billingService.updateSettings(rules), 'Billing rules saved. Invoices already issued are not changed.');
   };
 
   const handleUndoPayment = (paymentId: string, label: string) => {
@@ -297,7 +340,13 @@ export const BillingPage: React.FC = () => {
                         <tbody>
                           {inv.line_items.map(li => (
                             <tr key={li.id} className="border-t">
-                              <td className="py-1.5 text-gray-700">{li.description}</td>
+                              <td className={`py-1.5 ${li.item_type === 'discount' ? 'text-green-700' : li.item_type === 'fee' ? 'text-red-700' : 'text-gray-700'}`}>
+                                {li.description}
+                                {li.item_type === 'fee' && li.description.startsWith('Late fee') && inv.status === 'open' && (
+                                  <button type="button" onClick={() => handleWaive(inv)} disabled={busy}
+                                    className="ml-2 text-xs text-primary-600 hover:underline disabled:opacity-50">Waive</button>
+                                )}
+                              </td>
                               <td className="py-1.5 text-right tabular-nums">{money(li.amount)}</td>
                             </tr>
                           ))}
@@ -377,6 +426,12 @@ export const BillingPage: React.FC = () => {
                 Create invoices
               </button>
             </div>
+            {rules?.late_fee_enabled && (
+              <button type="button" onClick={handleLateFees} disabled={busy}
+                className="mt-3 text-sm text-red-700 hover:underline disabled:opacity-50">
+                Add late fees to overdue invoices ({money(rules.late_fee_amount)} after {rules.late_fee_grace_days} grace day{rules.late_fee_grace_days === 1 ? '' : 's'})
+              </button>
+            )}
 
             {balances.length > 0 && (
               <div className="mt-6 border-t pt-4">
@@ -401,7 +456,10 @@ export const BillingPage: React.FC = () => {
                 <ul className="mt-2 space-y-1">
                   {preview.created.map(f => (
                     <li key={f.parent_id} className="flex justify-between">
-                      <span>{f.family} ({f.line_count} charge{f.line_count === 1 ? '' : 's'})</span>
+                      <span>
+                        {f.family} ({f.line_count} charge{f.line_count === 1 ? '' : 's'})
+                        {Number(f.discount ?? 0) > 0 && <span className="text-green-700"> · sibling discount {money(f.discount)}</span>}
+                      </span>
                       <span className="tabular-nums">{money(f.total)}</span>
                     </li>
                   ))}
@@ -502,6 +560,48 @@ export const BillingPage: React.FC = () => {
                 )}
               </div>
             </form>
+
+            {rules && (
+              <form onSubmit={saveRules} className="mt-6 border-t pt-4 space-y-3 text-sm">
+                <h3 className="font-semibold text-gray-900">Billing rules</h3>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={rules.sibling_discount_enabled}
+                    onChange={e => setRules({ ...rules, sibling_discount_enabled: e.target.checked })} />
+                  Sibling discount
+                </label>
+                {rules.sibling_discount_enabled && (
+                  <div>
+                    <label htmlFor="sibling-percent" className="block text-gray-700 mb-1">Percent off each extra child</label>
+                    <input id="sibling-percent" type="number" min="0" max="100" step="0.5" value={rules.sibling_discount_percent}
+                      onChange={e => setRules({ ...rules, sibling_discount_percent: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+                    <p className="mt-1 text-xs text-gray-500">The child with the most tuition pays in full. Brothers and sisters get this much off.</p>
+                  </div>
+                )}
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={rules.late_fee_enabled}
+                    onChange={e => setRules({ ...rules, late_fee_enabled: e.target.checked })} />
+                  Late fees
+                </label>
+                {rules.late_fee_enabled && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label htmlFor="late-fee" className="block text-gray-700 mb-1">Fee ($)</label>
+                      <input id="late-fee" type="number" min="0" step="0.01" value={rules.late_fee_amount}
+                        onChange={e => setRules({ ...rules, late_fee_amount: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+                    </div>
+                    <div>
+                      <label htmlFor="grace-days" className="block text-gray-700 mb-1">Grace days</label>
+                      <input id="grace-days" type="number" min="0" max="60" value={rules.late_fee_grace_days}
+                        onChange={e => setRules({ ...rules, late_fee_grace_days: Number(e.target.value) })} className="w-full rounded-lg border-gray-300 text-sm" />
+                    </div>
+                  </div>
+                )}
+                <button type="submit" disabled={busy}
+                  className="px-4 py-2 rounded-lg border border-primary-600 text-primary-700 font-medium hover:bg-primary-50 disabled:opacity-50">
+                  Save rules
+                </button>
+              </form>
+            )}
           </section>
         </div>
       )}

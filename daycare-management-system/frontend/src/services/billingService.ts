@@ -109,10 +109,27 @@ export interface GenerateSummary {
   period_start: string;
   period_end: string;
   dry_run: boolean;
-  created: { family: string; parent_id: string; line_count: number; total: string; invoice_id?: string | null; invoice_number?: string | null }[];
+  created: { family: string; parent_id: string; line_count: number; discount?: string; total: string; invoice_id?: string | null; invoice_number?: string | null }[];
   skipped_existing: { family: string; invoice_number: string }[];
   children_without_parent: string[];
   total_billed: string;
+}
+
+export interface BillingSettings {
+  late_fee_enabled: boolean;
+  late_fee_amount: string;
+  late_fee_grace_days: number;
+  sibling_discount_enabled: boolean;
+  sibling_discount_percent: string;
+}
+
+export interface LateFeeSummary {
+  as_of: string;
+  dry_run: boolean;
+  enabled: boolean;
+  fee_amount: string;
+  charged: { invoice_id: string; invoice_number: string; family: string; balance_before: string }[];
+  total_fees: string;
 }
 
 const BASE = '/api/v1/billing';
@@ -175,6 +192,26 @@ export const billingService = {
 
   async listBalances(): Promise<FamilyBalance[]> {
     const { data } = await api.get<FamilyBalance[]>(`${BASE}/balances`);
+    return data;
+  },
+
+  async getSettings(): Promise<BillingSettings> {
+    const { data } = await api.get<BillingSettings>(`${BASE}/settings`);
+    return data;
+  },
+
+  async updateSettings(changes: Partial<BillingSettings>): Promise<BillingSettings> {
+    const { data } = await api.put<BillingSettings>(`${BASE}/settings`, changes);
+    return data;
+  },
+
+  async applyLateFees(dryRun: boolean): Promise<LateFeeSummary> {
+    const { data } = await api.post<LateFeeSummary>(`${BASE}/invoices/late-fees`, { dry_run: dryRun });
+    return data;
+  },
+
+  async waiveLateFee(invoiceId: string): Promise<Invoice> {
+    const { data } = await api.delete<Invoice>(`${BASE}/invoices/${invoiceId}/late-fee`);
     return data;
   },
 
