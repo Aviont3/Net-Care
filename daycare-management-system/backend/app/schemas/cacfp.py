@@ -170,3 +170,29 @@ class ReconciliationCheckResponse(BaseModel):
     days_checked: int
     all_valid: bool
     results: List[ReconciliationDayResult]
+
+
+# ============================================
+# CLAIM READINESS SCHEMA
+# ============================================
+
+class ReadinessCheck(BaseModel):
+    key: str
+    label: str
+    status: str          # pass, warn, fail
+    detail: str
+    count: int = 0       # exact number of problem records
+    items: List[dict] = []  # up to 25 examples to fix
+
+
+class ClaimReadinessResponse(BaseModel):
+    claim_year: int
+    claim_month: int
+    month_in_progress: bool
+    ready: bool
+    failing: int
+    warnings: int
+    claim_status: Optional[str] = None
+    estimated_reimbursement: float
+    claimable_meals: int
+    checks: List[ReadinessCheck]

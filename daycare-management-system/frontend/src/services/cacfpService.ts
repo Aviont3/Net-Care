@@ -45,6 +45,28 @@ export interface ReconciliationResult {
   results: { date: string; meal_count: number; attendance_count: number; valid: boolean }[];
 }
 
+export interface ReadinessCheck {
+  key: string;
+  label: string;
+  status: 'pass' | 'warn' | 'fail';
+  detail: string;
+  count: number;
+  items: Record<string, string | number>[];
+}
+
+export interface ClaimReadiness {
+  claim_year: number;
+  claim_month: number;
+  month_in_progress: boolean;
+  ready: boolean;
+  failing: number;
+  warnings: number;
+  claim_status: string | null;
+  estimated_reimbursement: number;
+  claimable_meals: number;
+  checks: ReadinessCheck[];
+}
+
 const BASE = '/api/v1/cacfp/claims';
 
 export const cacfpService = {
@@ -66,6 +88,10 @@ export const cacfpService = {
   },
   async reconcile(year: number, month: number) {
     const r = await api.get<ReconciliationResult>(`${BASE}/reconciliation`, { params: { year, month } });
+    return r.data;
+  },
+  async readiness(year: number, month: number) {
+    const r = await api.get<ClaimReadiness>(`${BASE}/readiness`, { params: { year, month } });
     return r.data;
   },
   /** Downloads the WINS CSV through the authenticated client and saves it. */

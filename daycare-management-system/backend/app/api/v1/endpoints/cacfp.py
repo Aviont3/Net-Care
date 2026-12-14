@@ -24,10 +24,12 @@ from app.schemas.cacfp import (
     MealBreakdownItem,
     CACFPAuditLogResponse,
     ReconciliationCheckResponse,
+    ClaimReadinessResponse,
 )
 from app.core.security import get_current_user
 from app.services.cacfp_claims import calculate_monthly_claim, reconciliation_check
 from app.services.cacfp_audit import log_audit
+from app.services.cacfp_readiness import claim_readiness
 
 router = APIRouter()
 
@@ -268,6 +270,21 @@ async def run_reconciliation(
     """
     result = reconciliation_check(db, year, month)
     return result
+
+
+@router.get("/claims/readiness", response_model=ClaimReadinessResponse)
+async def get_claim_readiness(
+    year: int = Query(..., ge=2020, le=2099, description="Claim year"),
+    month: int = Query(..., ge=1, le=12, description="Claim month (1-12)"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Claim-ready checklist for a month, plus the estimated reimbursement.
+    Read-only. Every check lists the records to fix so the claim can be
+    filed without corrections from the sponsor or state.
+    """
+    return claim_readiness(db, year, month)
 
 
 @router.get("/claims/{claim_id}", response_model=CACFPClaimResponse)

@@ -6,7 +6,9 @@ import {
   type Claim,
   type ClaimCalculation,
   type ReconciliationResult,
+  type ClaimReadiness,
 } from '@/services/cacfpService';
+import { ClaimReadinessChecklist } from '@/components/cacfp/ClaimReadinessChecklist';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MEAL_LABELS: Record<string, string> = { breakfast: 'Breakfast', lunch: 'Lunch', supper: 'Supper', snack: 'Snack' };
@@ -34,6 +36,7 @@ export const CACFPClaimsPage: React.FC = () => {
   const [{ year, month }, setPeriod] = useState(defaultPeriod);
   const [preview, setPreview] = useState<ClaimCalculation | null>(null);
   const [recon, setRecon] = useState<ReconciliationResult | null>(null);
+  const [readiness, setReadiness] = useState<ClaimReadiness | null>(null);
   const [claims, setClaims] = useState<Claim[]>([]);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(true);
@@ -47,13 +50,15 @@ export const CACFPClaimsPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const [calc, rec, list] = await Promise.all([
+      const [calc, rec, list, ready] = await Promise.all([
         cacfpService.calculate(year, month),
         cacfpService.reconcile(year, month),
         cacfpService.listClaims(year),
+        cacfpService.readiness(year, month),
       ]);
       setPreview(calc);
       setRecon(rec);
+      setReadiness(ready);
       setClaims(list);
       setNotes(list.find(c => c.claim_month === month)?.notes ?? '');
     } catch {
@@ -97,6 +102,7 @@ export const CACFPClaimsPage: React.FC = () => {
 
   const handleSubmit = () => {
     if (!savedClaim) return;
+    if (readiness && readiness.failing > 0 && !window.confirm(`The claim-ready checklist has ${readiness.failing} item(s) to fix. Submit anyway?`)) return;
     if (recon && !recon.all_valid && !window.confirm('Reconciliation found days with more meals than children present. Submit anyway?')) return;
     return run(() => cacfpService.submit(savedClaim.id), 'Claim marked as submitted.');
   };
@@ -139,6 +145,12 @@ export const CACFPClaimsPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {!loading && readiness && (
+        <div className="mb-6">
+          <ClaimReadinessChecklist readiness={readiness} />
+        </div>
+      )}
 
       {loading ? (
         <div className="p-12 text-center text-gray-500">Calculating claim…</div>
