@@ -96,9 +96,12 @@ def decode_access_token(token: str) -> Optional[dict]:
     """
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        return payload
     except JWTError:
         return None
+    # A long-lived refresh token must not work as an access token.
+    if payload.get("type") == "refresh":
+        return None
+    return payload
 
 
 async def get_current_user(
@@ -152,3 +155,39 @@ async def get_current_user(
 
     logger.debug("Authentication successful for: %s", email)
     return user
+
+
+# ============================================
+# Role-based access control
+# ============================================
+# Deny by default: only roles listed here may use staff endpoints.
+# Parents reach their own data only through /parent/* (parent_portal.py).
+STAFF_ROLES = ("admin", "staff")
+
+
+async def require_staff(current_user=Depends(get_current_user)):
+    """
+    Allow only staff or admin users. Parent (or any unknown role) tokens get 403.
+
+    Applied at router level in app/api/v1/router.py to every router except
+    /auth and /parent, so a new staff endpoint is protected without extra code.
+    """
+    if current_user.role not in STAFF_ROLES:
+        logger.warning(
+            "Role '%s' denied access to staff-only endpoint", current_user.role
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Staff or admin access required",
+        )
+    return current_user
+
+
+async def require_parent(current_user=Depends(get_current_user)):
+    """Allow only parent users (used by the /parent portal)."""
+    if current_user.role != "parent":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Parent access only",
+        )
+    return current_user

@@ -13,14 +13,43 @@ from app.models.daily_operations import Attendance
 router = APIRouter()
 
 
+def _get_parent_records(db: Session, current_user: User):
+    """
+    Resolve the parent user to their Parent record(s).
+
+    Ownership is by the account link (Parent.user_id), set when the parent
+    activates their invite code. Parent.email is not unique, so matching on it
+    could hand one family's records to another; it is used only as a fallback
+    for legacy accounts created before user_id existed, and only when exactly
+    one unlinked Parent record has that email.
+    """
+    linked = db.query(Parent).filter(Parent.user_id == current_user.id).all()
+    if linked:
+        return linked
+    legacy = (
+        db.query(Parent)
+        .filter(Parent.email == current_user.email, Parent.user_id.is_(None))
+        .all()
+    )
+    if len(legacy) == 1:
+        return legacy
+    return []
+
+
 def _get_parent_children(db: Session, current_user: User):
-    """Resolve current user → Parent record → linked Child rows."""
+    """Resolve current user -> Parent record(s) -> linked, active Child rows."""
     if current_user.role != "parent":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Parent access only")
-    parent = db.query(Parent).filter(Parent.email == current_user.email).first()
-    if not parent:
+    parents = _get_parent_records(db, current_user)
+    if not parents:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No parent profile found for this account")
-    child_ids = [cp.child_id for cp in db.query(ChildParent).filter(ChildParent.parent_id == parent.id).all()]
+    parent_ids = [p.id for p in parents]
+    child_ids = [
+        cp.child_id
+        for cp in db.query(ChildParent).filter(ChildParent.parent_id.in_(parent_ids)).all()
+    ]
+    if not child_ids:
+        return []
     return db.query(Child).filter(Child.id.in_(child_ids), Child.is_active == True).all()
 
 
