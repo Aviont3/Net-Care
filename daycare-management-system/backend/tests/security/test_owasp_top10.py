@@ -220,13 +220,15 @@ class TestAuthenticationFailures:
 
     def test_rate_limiting_on_login(self, client: TestClient, test_user):
         """Login endpoint is rate-limited to prevent brute force."""
-        # Make 6 rapid login attempts (limit is 5/min)
-        for i in range(6):
+        # main.py sets the login limit (30/min since Sprint 2). Keep trying
+        # until it trips; it must trip well before 50 attempts.
+        for i in range(50):
             response = client.post(
                 f"{settings.API_V1_PREFIX}/auth/login",
                 json={"email": "brute@force.com", "password": f"attempt{i}"}
             )
-        # The 6th attempt should be rate-limited
+            if response.status_code == 429:
+                break
         assert response.status_code == 429
         assert "Retry-After" in response.headers
 

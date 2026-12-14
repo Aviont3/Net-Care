@@ -72,7 +72,7 @@ class TestParentsEndpoints:
     def test_search_parents_by_name(self, client, auth_headers, test_parent):
         """Test searching parents by name"""
         response = client.get(
-            f"{settings.API_V1_PREFIX}/parents/search?query=Jane",
+            f"{settings.API_V1_PREFIX}/parents/?search=Jane",
             headers=auth_headers
         )
         assert response.status_code == status.HTTP_200_OK
@@ -83,7 +83,7 @@ class TestParentsEndpoints:
     def test_search_parents_by_email(self, client, auth_headers, test_parent):
         """Test searching parents by email"""
         response = client.get(
-            f"{settings.API_V1_PREFIX}/parents/search?query=jane.johnson",
+            f"{settings.API_V1_PREFIX}/parents/?search=jane.johnson",
             headers=auth_headers
         )
         assert response.status_code == status.HTTP_200_OK
@@ -93,7 +93,7 @@ class TestParentsEndpoints:
     def test_get_parent_children(self, client, auth_headers, test_child_with_parent, test_parent):
         """Test getting all children for a parent"""
         response = client.get(
-            f"{settings.API_V1_PREFIX}/parents/{test_parent.id}/children",
+            f"{settings.API_V1_PREFIX}/parents/relationships/parent/{test_parent.id}",
             headers=auth_headers
         )
         assert response.status_code == status.HTTP_200_OK

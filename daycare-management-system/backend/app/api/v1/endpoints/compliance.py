@@ -422,8 +422,9 @@ async def create_staff_credential(
     if credential_data.expiration_date and credential_data.expiration_date < date.today():
         is_expired = True
 
+    # is_expired is computed here, so drop any client-supplied value
     new_credential = StaffCredential(
-        **credential_data.model_dump(),
+        **credential_data.model_dump(exclude={"is_expired"}),
         is_expired=is_expired
     )
 

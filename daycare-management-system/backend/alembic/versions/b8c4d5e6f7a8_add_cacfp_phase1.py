@@ -36,8 +36,7 @@ def upgrade() -> None:
             postgresql.UUID(as_uuid=True),
             sa.ForeignKey('children.id'),
             nullable=False,
-            index=True,
-        ),
+        ),  # indexed explicitly below; index=True here created it twice
         sa.Column('eligibility_tier', sa.String(20), nullable=False),
         sa.Column('determination_date', sa.Date(), nullable=False),
         sa.Column('expiration_date', sa.Date(), nullable=False),
