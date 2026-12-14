@@ -27,6 +27,7 @@ from app.schemas.compliance import (
 from app.core.security import get_current_user
 from app.services.credential_compliance import (
     generate_credential_alerts,
+    generate_immunization_alerts,
     refresh_expired_flags,
     staff_clearance,
 )
@@ -759,6 +760,25 @@ async def run_credential_check(
             detail="Only administrators can run the credential check"
         )
     return generate_credential_alerts(db)
+
+
+@router.post("/alerts/immunization-check")
+async def run_immunization_check(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Refresh children's immunization alerts: 90/60/30-day expiration warnings
+    and expired records. Alerts resolve automatically once a newer dose is
+    recorded or the child is no longer enrolled. Safe to run daily.
+    Admin only.
+    """
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrators can run the immunization check"
+        )
+    return generate_immunization_alerts(db)
 
 
 @router.patch("/alerts/{alert_id}/resolve")

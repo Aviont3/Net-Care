@@ -306,3 +306,113 @@ def generate_credential_alerts(db: Session, today: Optional[date] = None) -> dic
         "alerts_resolved": resolved,
         "open_credential_alerts": len(wanted),
     }
+
+
+# ============================================
+# CHILD IMMUNIZATIONS
+# ============================================
+
+ALERT_IMMUNIZATION_EXPIRING = "expiring_immunization"
+ALERT_IMMUNIZATION_EXPIRED = "expired_immunization"
+IMMUNIZATION_ALERT_TYPES = (ALERT_IMMUNIZATION_EXPIRING, ALERT_IMMUNIZATION_EXPIRED)
+
+
+def _latest_immunizations(records) -> Dict[Tuple, "ImmunizationRecord"]:
+    """Newest record per (child_id, vaccine name); a later dose supersedes an older one."""
+    latest = {}
+    for rec in records:
+        key = (rec.child_id, rec.vaccine_name.strip().lower())
+        rank = (rec.expiration_date or date.max, rec.administration_date or date.min)
+        if key not in latest:
+            latest[key] = rec
+            continue
+        cur = latest[key]
+        if rank > (cur.expiration_date or date.max, cur.administration_date or date.min):
+            latest[key] = rec
+    return latest
+
+
+def generate_immunization_alerts(db: Session, today: Optional[date] = None) -> dict:
+    """
+    Same lifecycle as generate_credential_alerts, for active children's
+    immunization records: 90/60/30-day warnings, a critical alert once a
+    record has lapsed, and auto-resolve when a newer dose is recorded or the
+    child is no longer enrolled.
+    """
+    from app.models.child import Child
+    from app.models.compliance import ImmunizationRecord
+
+    today = today or date.today()
+    children = {c.id: c for c in db.query(Child).filter(Child.is_active == True).all()}  # noqa: E712
+    records = (
+        db.query(ImmunizationRecord)
+        .filter(ImmunizationRecord.child_id.in_(list(children)))
+        .all()
+        if children else []
+    )
+
+    wanted: Dict[str, dict] = {}
+    for (child_id, _), rec in _latest_immunizations(records).items():
+        exp = rec.expiration_date
+        if exp is None:
+            continue
+        days = (exp - today).days
+        child = children[child_id]
+        name = f"{child.first_name} {child.last_name}"
+        if days < 0:
+            alert_type, severity = ALERT_IMMUNIZATION_EXPIRED, "critical"
+            desc = f"{name}'s {rec.vaccine_name} immunization record expired on {exp.isoformat()}"
+        else:
+            window = warning_window(days)
+            if window is None:
+                continue
+            alert_type, severity = ALERT_IMMUNIZATION_EXPIRING, WINDOW_SEVERITY[window]
+            desc = f"{name}'s {rec.vaccine_name} immunization record expires on {exp.isoformat()} ({days} days)"
+        wanted[f"{alert_type}:{rec.id}"] = {
+            "alert_type": alert_type,
+            "entity_type": "immunization_record",
+            "entity_id": rec.id,
+            "description": desc,
+            "due_date": exp,
+            "severity": severity,
+        }
+
+    open_alerts = (
+        db.query(ComplianceAlert)
+        .filter(
+            ComplianceAlert.alert_type.in_(IMMUNIZATION_ALERT_TYPES),
+            ComplianceAlert.is_resolved == False,  # noqa: E712
+        )
+        .all()
+    )
+    existing = {f"{a.alert_type}:{a.entity_id}": a for a in open_alerts}
+
+    created = updated = resolved = 0
+    for key, fields in wanted.items():
+        alert = existing.pop(key, None)
+        if alert is None:
+            db.add(ComplianceAlert(**fields, is_resolved=False))
+            created += 1
+        elif (alert.severity, alert.description, alert.due_date) != (
+            fields["severity"], fields["description"], fields["due_date"]
+        ):
+            alert.severity = fields["severity"]
+            alert.description = fields["description"]
+            alert.due_date = fields["due_date"]
+            updated += 1
+
+    now = datetime.utcnow()
+    for alert in existing.values():
+        alert.is_resolved = True
+        alert.resolved_at = now
+        resolved += 1
+
+    db.commit()
+    return {
+        "checked_on": today.isoformat(),
+        "children_checked": len(children),
+        "alerts_created": created,
+        "alerts_updated": updated,
+        "alerts_resolved": resolved,
+        "open_immunization_alerts": len(wanted),
+    }
