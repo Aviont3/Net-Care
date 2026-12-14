@@ -1,7 +1,7 @@
 """add age_groups, email_templates and email_logs (enrollment CRM #43, PR 1)
 
-Revision ID: a5c6d7e8f9b0
-Revises: f4b5c6d7e8a9
+Revision ID: c9d0e1f2a3b4
+Revises: a5c6d7e8f9b0
 Create Date: 2026-12-14 19:00:00.000000
 
 Default email templates are seeded by the API on first use.
@@ -11,8 +11,8 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision: str = 'a5c6d7e8f9b0'
-down_revision: Union[str, None] = 'f4b5c6d7e8a9'
+revision: str = 'c9d0e1f2a3b4'
+down_revision: Union[str, None] = 'a5c6d7e8f9b0'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
