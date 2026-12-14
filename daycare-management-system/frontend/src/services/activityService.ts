@@ -54,3 +54,35 @@ export const activityService = {
     return response.data;
   },
 };
+
+export interface ActivityPreset {
+  id: string;
+  label: string;
+  activity_type: string;
+  activity_name: string;
+  description?: string | null;
+  duration_minutes?: number | null;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export type ActivityPresetInput = Pick<ActivityPreset, 'label' | 'activity_type' | 'activity_name'> &
+  Partial<Pick<ActivityPreset, 'description' | 'duration_minutes' | 'sort_order' | 'is_active'>>;
+
+export const presetService = {
+  async list(includeInactive = false) {
+    const r = await api.get<ActivityPreset[]>('/api/v1/activity-presets/', { params: { include_inactive: includeInactive } });
+    return r.data;
+  },
+  async create(data: ActivityPresetInput) {
+    const r = await api.post<ActivityPreset>('/api/v1/activity-presets/', data);
+    return r.data;
+  },
+  async update(id: string, data: Partial<ActivityPresetInput>) {
+    const r = await api.put<ActivityPreset>(`/api/v1/activity-presets/${id}`, data);
+    return r.data;
+  },
+  async hide(id: string) {
+    await api.delete(`/api/v1/activity-presets/${id}`);
+  },
+};

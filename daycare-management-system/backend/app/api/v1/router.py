@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     parents,
     attendance,
     activities,
+    activity_presets,
     emergency_contacts,
     authorized_pickup,
     compliance,
@@ -29,6 +30,7 @@ api_router.include_router(children.router, prefix="/children", tags=["Children"]
 api_router.include_router(parents.router, prefix="/parents", tags=["Parents"])
 api_router.include_router(attendance.router, prefix="/attendance", tags=["Attendance"])
 api_router.include_router(activities.router, prefix="/activities", tags=["Activities"])
+api_router.include_router(activity_presets.router, prefix="/activity-presets", tags=["Activity Presets"])
 api_router.include_router(emergency_contacts.router, prefix="/emergency-contacts", tags=["Emergency Contacts"])
 api_router.include_router(authorized_pickup.router, prefix="/authorized-pickup", tags=["Authorized Pickup"])
 api_router.include_router(compliance.router, prefix="/compliance", tags=["DCFS Compliance"])
