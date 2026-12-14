@@ -6,6 +6,7 @@ import { AddEditChildModal } from '@/components/children/AddEditChildModal';
 import { dashboardService, type DashboardSummary } from '@/services/dashboardService';
 import { activityService, type Activity } from '@/services/activityService';
 import { MiniCalendar } from '@/components/dashboard/MiniCalendar';
+import { CacfpEstimateCard } from '@/components/dashboard/CacfpEstimateCard';
 
 export const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -128,6 +129,11 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
         ))}
+      </div>
+
+      {/* CACFP: money coming in from the food program */}
+      <div className="mb-8">
+        <CacfpEstimateCard />
       </div>
 
       {/* Quick Actions */}
