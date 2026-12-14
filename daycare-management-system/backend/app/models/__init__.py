@@ -46,6 +46,9 @@ from app.models.communication import (
 # Compliance Monitoring Models
 from app.models.compliance_monitoring import ComplianceAlert
 
+# Billing Models (#40)
+from app.models.billing import TuitionPlan, Invoice, InvoiceLineItem
+
 __all__ = [
     "BaseModel",
     "User",
@@ -75,4 +78,8 @@ __all__ = [
     "Announcement",
     # Compliance Monitoring
     "ComplianceAlert",
+    # Billing
+    "TuitionPlan",
+    "Invoice",
+    "InvoiceLineItem",
 ]

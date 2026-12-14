@@ -1,0 +1,142 @@
+# Billing Schemas (#40)
+# ============================================
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import List, Literal, Optional
+from uuid import UUID
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+Frequency = Literal["weekly", "biweekly", "monthly"]
+
+
+class TuitionPlanCreate(BaseModel):
+    child_id: UUID
+    name: str = Field(default="Tuition", min_length=1, max_length=100)
+    amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    frequency: Frequency
+    start_date: date
+    end_date: Optional[date] = None
+    notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.end_date and self.end_date < self.start_date:
+            raise ValueError("end_date can't be before start_date")
+        return self
+
+
+class TuitionPlanUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    amount: Optional[Decimal] = Field(default=None, gt=0, max_digits=10, decimal_places=2)
+    frequency: Optional[Frequency] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    is_active: Optional[bool] = None
+    notes: Optional[str] = None
+
+
+class TuitionPlanResponse(BaseModel):
+    id: UUID
+    child_id: UUID
+    child_name: Optional[str] = None
+    name: str
+    amount: Decimal
+    frequency: str
+    start_date: date
+    end_date: Optional[date] = None
+    is_active: bool
+    notes: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class InvoiceGenerateRequest(BaseModel):
+    """Bill a period. Give year and month, or period_start and period_end."""
+    year: Optional[int] = Field(default=None, ge=2000, le=2100)
+    month: Optional[int] = Field(default=None, ge=1, le=12)
+    period_start: Optional[date] = None
+    period_end: Optional[date] = None
+    due_date: Optional[date] = None
+    dry_run: bool = False
+
+    @model_validator(mode="after")
+    def check_period(self):
+        by_month = self.year is not None or self.month is not None
+        by_range = self.period_start is not None or self.period_end is not None
+        if by_month == by_range:
+            raise ValueError("Give either year and month, or period_start and period_end")
+        if by_month and (self.year is None or self.month is None):
+            raise ValueError("Give both year and month")
+        if by_range and (self.period_start is None or self.period_end is None):
+            raise ValueError("Give both period_start and period_end")
+        return self
+
+
+class InvoiceGenerateFamily(BaseModel):
+    family: str
+    parent_id: str
+    line_count: int
+    total: Decimal
+    invoice_id: Optional[str] = None
+    invoice_number: Optional[str] = None
+
+
+class InvoiceGenerateSkipped(BaseModel):
+    family: str
+    invoice_number: str
+
+
+class InvoiceGenerateSummary(BaseModel):
+    period_start: date
+    period_end: date
+    dry_run: bool
+    created: List[InvoiceGenerateFamily]
+    skipped_existing: List[InvoiceGenerateSkipped]
+    children_without_parent: List[str]
+    total_billed: Decimal
+
+
+class InvoiceLineItemResponse(BaseModel):
+    id: UUID
+    child_id: Optional[UUID] = None
+    tuition_plan_id: Optional[UUID] = None
+    item_type: str
+    description: str
+    service_date: Optional[date] = None
+    quantity: int
+    unit_amount: Decimal
+    amount: Decimal
+
+    class Config:
+        from_attributes = True
+
+
+class InvoiceResponse(BaseModel):
+    id: UUID
+    parent_id: UUID
+    family_name: Optional[str] = None
+    invoice_number: str
+    period_start: date
+    period_end: date
+    issue_date: date
+    due_date: date
+    status: str
+    subtotal: Decimal
+    total: Decimal
+    amount_paid: Decimal
+    balance_due: Decimal
+    notes: Optional[str] = None
+    created_at: datetime
+    line_items: List[InvoiceLineItemResponse] = []
+
+
+class InvoiceVoidRequest(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def strip_reason(cls, value):
+        return value.strip() if value else value
