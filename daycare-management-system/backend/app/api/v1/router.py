@@ -22,6 +22,7 @@ from app.api.v1.endpoints import (
     calendar,
     cacfp,
     data_export,
+    family_import,
     checkin_codes,
 )
 
@@ -52,5 +53,6 @@ api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enroll
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
 api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], dependencies=STAFF_ONLY)
 api_router.include_router(data_export.router, prefix="/data-export", tags=["Data Export"], dependencies=STAFF_ONLY)
+api_router.include_router(family_import.router, prefix="/imports", tags=["Family Import"], dependencies=STAFF_ONLY)
 # Mixed router: /me is parent-only, /scan and rotate check staff in the handler.
 api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])

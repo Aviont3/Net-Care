@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { dataExportService } from '@/services/dataExportService';
+import { FamilyImportCard } from '@/components/settings/FamilyImportCard';
 
 export const SettingsPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
@@ -41,6 +42,10 @@ export const SettingsPage: React.FC = () => {
           {busy ? 'Preparing export…' : 'Export all data'}
         </button>
       </section>
+
+      <div className="mt-6">
+        <FamilyImportCard />
+      </div>
     </AdminLayout>
   );
 };
