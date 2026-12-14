@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
-import { incidentService, type IncidentReport, type IncidentReportCreate } from '@/services/incidentService';
+import {
+  incidentService,
+  type IncidentReport,
+  type IncidentReportCreate,
+  type IncidentTrends,
+} from '@/services/incidentService';
 import type { Child } from '@/types';
 
 const INCIDENT_TYPES = ['injury', 'illness', 'behavioral', 'accident', 'other'] as const;
@@ -18,6 +23,15 @@ const SEVERITY_COLORS: Record<string, string> = {
 };
 
 const today = new Date().toISOString().split('T')[0];
+const startOfYear = `${today.slice(0, 4)}-01-01`;
+
+/** Largest bucket in a count map, e.g. "Afternoon (2pm-5pm) (4)". */
+function topOf(counts: Record<string, number>): string {
+  const entries = Object.entries(counts);
+  if (entries.length === 0) return '—';
+  const [key, n] = entries.reduce((best, cur) => (cur[1] > best[1] ? cur : best));
+  return `${key.charAt(0).toUpperCase()}${key.slice(1)} (${n})`;
+}
 const nowTime = new Date().toTimeString().slice(0, 5);
 
 const EMPTY_FORM: IncidentReportCreate = {
@@ -37,6 +51,11 @@ export const IncidentsPage: React.FC = () => {
   const [form, setForm] = useState<IncidentReportCreate>(EMPTY_FORM);
   const [filterType, setFilterType] = useState('');
   const [notifyingId, setNotifyingId] = useState<string | null>(null);
+  const [exportStart, setExportStart] = useState(startOfYear);
+  const [exportEnd, setExportEnd] = useState(today);
+  const [exporting, setExporting] = useState(false);
+  const [trends, setTrends] = useState<IncidentTrends | null>(null);
+  const [trendTotal, setTrendTotal] = useState(0);
 
   const childName = (id: string) => {
     const c = children.find(ch => ch.id === id);
@@ -66,6 +85,28 @@ export const IncidentsPage: React.FC = () => {
   }, []);
 
   useEffect(() => { if (!loading) fetchIncidents(); }, [filterType]);
+
+  const rangeInvalid = !!exportStart && !!exportEnd && exportStart > exportEnd;
+
+  useEffect(() => {
+    if (rangeInvalid) return;
+    incidentService.getStatistics({ start_date: exportStart || undefined, end_date: exportEnd || undefined })
+      .then(stats => { setTrends(stats.trends); setTrendTotal(stats.total_incidents); })
+      .catch(() => setTrends(null));
+  }, [exportStart, exportEnd, incidents.length]);
+
+  const handleExport = async () => {
+    if (rangeInvalid) { setError('The start date must be on or before the end date.'); return; }
+    setExporting(true);
+    try {
+      await incidentService.downloadInspectionCsv({
+        start_date: exportStart || undefined,
+        end_date: exportEnd || undefined,
+        incident_type: filterType || undefined,
+      });
+    } catch { setError('Failed to export incident reports.'); }
+    finally { setExporting(false); }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
@@ -236,6 +277,38 @@ export const IncidentsPage: React.FC = () => {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Inspection export + trends */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
+        <div className="px-6 py-4 border-b border-gray-100 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Inspection Export</h2>
+            <p className="text-sm text-gray-500 mt-0.5">Download every report in a date range as a CSV for licensing visits.{filterType ? ` Only ${TYPE_LABELS[filterType] ?? filterType} reports, matching the log filter.` : ''}</p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs text-gray-600">From
+              <input type="date" value={exportStart} max={exportEnd || undefined} onChange={e => setExportStart(e.target.value)}
+                className="block mt-1 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+            </label>
+            <label className="text-xs text-gray-600">To
+              <input type="date" value={exportEnd} min={exportStart || undefined} onChange={e => setExportEnd(e.target.value)}
+                className="block mt-1 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+            </label>
+            <button onClick={handleExport} disabled={exporting || rangeInvalid}
+              className="px-4 py-2 text-sm font-medium rounded-lg bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50">
+              {exporting ? 'Exporting…' : 'Download CSV'}
+            </button>
+          </div>
+        </div>
+        {trends && (
+          <div className="px-6 py-4 grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+            <div><p className="text-xs text-gray-500">Incidents in range</p><p className="font-semibold text-gray-900">{trendTotal}</p></div>
+            <div><p className="text-xs text-gray-500">Busiest time of day</p><p className="font-semibold text-gray-900">{topOf(trends.by_time_of_day)}</p></div>
+            <div><p className="text-xs text-gray-500">Busiest weekday</p><p className="font-semibold text-gray-900">{topOf(trends.by_weekday)}</p></div>
+            <div><p className="text-xs text-gray-500">Most affected body part</p><p className="font-semibold text-gray-900">{topOf(trends.by_body_part)}</p></div>
+          </div>
+        )}
       </div>
 
       {/* Incident Log */}
