@@ -4,8 +4,14 @@ import { useAuth } from '@/context/AuthContext';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
+  /**
+   * Role allowed on this route. When omitted the route is staff-only
+   * (admin or staff): parents are sent to their own portal at /parent.
+   */
   requiredRole?: 'admin' | 'staff' | 'parent';
 }
+
+const STAFF_ROLES = ['admin', 'staff'];
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole }) => {
   const { user, loading } = useAuth();
@@ -24,9 +30,15 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requir
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (requiredRole && user.role !== requiredRole) {
+  const allowed = requiredRole
+    ? user.role === requiredRole
+    : STAFF_ROLES.includes(user.role);
+
+  if (!allowed) {
     // Redirect to appropriate home based on role
-    const home = user.role === 'parent' ? '/parent' : '/dashboard';
+    // Unknown roles go to /login rather than bouncing between protected routes.
+    const home =
+      user.role === 'parent' ? '/parent' : STAFF_ROLES.includes(user.role) ? '/dashboard' : '/login';
     return <Navigate to={home} replace />;
   }
 
