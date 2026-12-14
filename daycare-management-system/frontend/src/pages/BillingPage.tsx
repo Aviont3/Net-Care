@@ -9,6 +9,8 @@ import {
   type GenerateSummary,
   type PaymentMethod,
   type Receipt,
+  type Subsidy,
+  type SubsidySummary,
   type Invoice,
   type InvoiceStatus,
   type TuitionPlan,
@@ -51,11 +53,16 @@ const perMonth = (p: TuitionPlan) => {
 
 const emptyPayment = { amount: '', method: 'cash' as PaymentMethod, paid_on: todayIso(), reference: '' };
 
+const emptySubsidy = {
+  child_id: '', program_name: '', payer: '', authorization_number: '', amount: '',
+  frequency: 'monthly' as Frequency, start_date: todayIso(), end_date: '',
+};
+
 const emptyPlan = { child_id: '', amount: '', frequency: 'weekly' as Frequency, start_date: todayIso(), end_date: '', name: 'Tuition' };
 
 export const BillingPage: React.FC = () => {
   const now = new Date();
-  const [tab, setTab] = useState<'invoices' | 'plans'>('invoices');
+  const [tab, setTab] = useState<'invoices' | 'plans' | 'subsidies'>('invoices');
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [dueDate, setDueDate] = useState('');
@@ -69,6 +76,10 @@ export const BillingPage: React.FC = () => {
   const [payment, setPayment] = useState(emptyPayment);
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [rules, setRules] = useState<BillingSettings | null>(null);
+  const [subsidies, setSubsidies] = useState<Subsidy[]>([]);
+  const [subsidySummary, setSubsidySummary] = useState<SubsidySummary | null>(null);
+  const [subsidyForm, setSubsidyForm] = useState(emptySubsidy);
+  const [editingSubsidyId, setEditingSubsidyId] = useState<string | null>(null);
 
   const [form, setForm] = useState(emptyPlan);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -90,7 +101,14 @@ export const BillingPage: React.FC = () => {
         childrenService.getChildren({ is_active: true, page_size: 200 }),
         billingService.listBalances(),
       ]);
-      setRules(await billingService.getSettings());
+      const [settingsRow, subsidyList, summary] = await Promise.all([
+        billingService.getSettings(),
+        billingService.listSubsidies(),
+        billingService.subsidySummary(year, month),
+      ]);
+      setRules(settingsRow);
+      setSubsidies(subsidyList);
+      setSubsidySummary(summary);
       setBalances(balanceList);
       setPlans(planList);
       setInvoices(invoiceList);
@@ -100,7 +118,7 @@ export const BillingPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [periodStart]);
+  }, [periodStart, year, month]);
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { setPreview(null); }, [year, month]);
@@ -220,6 +238,44 @@ export const BillingPage: React.FC = () => {
     return run(() => billingService.updateSettings(rules), 'Billing rules saved. Invoices already issued are not changed.');
   };
 
+  const handleSaveSubsidy = (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload = {
+      program_name: subsidyForm.program_name,
+      payer: subsidyForm.payer || null,
+      authorization_number: subsidyForm.authorization_number || null,
+      amount: subsidyForm.amount,
+      frequency: subsidyForm.frequency,
+      start_date: subsidyForm.start_date,
+      end_date: subsidyForm.end_date || null,
+    };
+    if (editingSubsidyId) {
+      return run(async () => {
+        await billingService.updateSubsidy(editingSubsidyId, payload);
+        setEditingSubsidyId(null);
+        setSubsidyForm(emptySubsidy);
+      }, 'Subsidy updated. Invoices already issued keep their amounts.');
+    }
+    return run(async () => {
+      await billingService.createSubsidy({ ...payload, child_id: subsidyForm.child_id });
+      setSubsidyForm(emptySubsidy);
+    }, 'Subsidy added. It will come off the family\'s next invoices.');
+  };
+
+  const startEditSubsidy = (sub: Subsidy) => {
+    setEditingSubsidyId(sub.id);
+    setSubsidyForm({
+      child_id: sub.child_id, program_name: sub.program_name, payer: sub.payer ?? '',
+      authorization_number: sub.authorization_number ?? '', amount: sub.amount, frequency: sub.frequency,
+      start_date: sub.start_date, end_date: sub.end_date ?? '',
+    });
+  };
+
+  const handleEndSubsidy = (sub: Subsidy) => {
+    if (!window.confirm(`Stop applying ${sub.program_name} for ${sub.child_name ?? 'this child'}? Past invoices stay as they are.`)) return;
+    return run(() => billingService.endSubsidy(sub.id), 'Subsidy ended.');
+  };
+
   const handleUndoPayment = (paymentId: string, label: string) => {
     const reason = window.prompt(`Undo payment ${label}? The family will owe that amount again. You can add a reason.`, '');
     if (reason === null) return;
@@ -298,10 +354,10 @@ export const BillingPage: React.FC = () => {
       </div>
 
       <div className="mb-4 flex gap-2 border-b">
-        {(['invoices', 'plans'] as const).map(t => (
+        {(['invoices', 'plans', 'subsidies'] as const).map(t => (
           <button key={t} type="button" onClick={() => setTab(t)}
             className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === t ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-            {t === 'invoices' ? 'Invoices' : `Tuition plans (${plans.length})`}
+            {t === 'invoices' ? 'Invoices' : t === 'plans' ? `Tuition plans (${plans.length})` : `Subsidies (${subsidies.length})`}
           </button>
         ))}
       </div>
@@ -340,7 +396,7 @@ export const BillingPage: React.FC = () => {
                         <tbody>
                           {inv.line_items.map(li => (
                             <tr key={li.id} className="border-t">
-                              <td className={`py-1.5 ${li.item_type === 'discount' ? 'text-green-700' : li.item_type === 'fee' ? 'text-red-700' : 'text-gray-700'}`}>
+                              <td className={`py-1.5 ${li.item_type === 'discount' || li.item_type === 'subsidy' ? 'text-green-700' : li.item_type === 'fee' ? 'text-red-700' : 'text-gray-700'}`}>
                                 {li.description}
                                 {li.item_type === 'fee' && li.description.startsWith('Late fee') && inv.status === 'open' && (
                                   <button type="button" onClick={() => handleWaive(inv)} disabled={busy}
@@ -459,6 +515,7 @@ export const BillingPage: React.FC = () => {
                       <span>
                         {f.family} ({f.line_count} charge{f.line_count === 1 ? '' : 's'})
                         {Number(f.discount ?? 0) > 0 && <span className="text-green-700"> · sibling discount {money(f.discount)}</span>}
+                        {Number(f.subsidy ?? 0) > 0 && <span className="text-green-700"> · subsidy {money(f.subsidy)}</span>}
                       </span>
                       <span className="tabular-nums">{money(f.total)}</span>
                     </li>
@@ -472,6 +529,127 @@ export const BillingPage: React.FC = () => {
                 )}
               </div>
             )}
+          </section>
+        </div>
+      ) : tab === 'subsidies' ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <section className="lg:col-span-2 bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+            {subsidySummary && subsidySummary.ending_soon.length > 0 && (
+              <div className="mb-4 rounded-lg bg-yellow-50 border border-yellow-200 p-3 text-sm text-yellow-800">
+                <p className="font-medium">Authorizations ending in the next 30 days</p>
+                <ul className="mt-1">
+                  {subsidySummary.ending_soon.map(e => (
+                    <li key={e.subsidy_id}>{e.child_name}: {e.program_name} ends {shortDate(e.end_date)} ({e.days_left} day{e.days_left === 1 ? '' : 's'})</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Active subsidies and vouchers</h2>
+            {subsidies.length === 0 ? (
+              <p className="text-sm text-gray-500">No subsidies yet. Add one when a child's care is partly paid by an assistance program or voucher.</p>
+            ) : (
+              <ul className="divide-y">
+                {subsidies.map(sub => (
+                  <li key={sub.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-medium text-gray-900">{sub.child_name ?? 'Child'} · {sub.program_name}</p>
+                      <p className="text-xs text-gray-500">
+                        {money(sub.amount)} {FREQUENCY_LABEL[sub.frequency].toLowerCase()}
+                        {sub.payer ? ` · paid by ${sub.payer}` : ''}
+                        {` · from ${shortDate(sub.start_date)}`}
+                        {sub.end_date ? ` to ${shortDate(sub.end_date)}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex gap-3 text-xs">
+                      <button type="button" onClick={() => startEditSubsidy(sub)} className="text-primary-600 hover:underline">Edit</button>
+                      <button type="button" onClick={() => handleEndSubsidy(sub)} disabled={busy} className="text-red-600 hover:underline disabled:opacity-50">End</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {subsidySummary && subsidySummary.programs.length > 0 && (
+              <div className="mt-6 border-t pt-4 text-sm">
+                <h3 className="font-semibold text-gray-900 mb-2">Expected from programs for {MONTHS[month - 1]} invoices</h3>
+                <ul className="space-y-1">
+                  {subsidySummary.programs.map(prog => (
+                    <li key={`${prog.program_name}-${prog.payer ?? ''}`} className="flex justify-between gap-2">
+                      <span>{prog.program_name}{prog.payer ? ` (${prog.payer})` : ''} · {prog.child_count} child{prog.child_count === 1 ? '' : 'ren'}</span>
+                      <span className="tabular-nums font-medium">{money(prog.expected_amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 font-medium text-gray-900">Total expected: {money(subsidySummary.total_expected)}</p>
+              </div>
+            )}
+          </section>
+
+          <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">{editingSubsidyId ? 'Edit subsidy' : 'Add a subsidy or voucher'}</h2>
+            <form onSubmit={handleSaveSubsidy} className="space-y-3 text-sm">
+              <div>
+                <label htmlFor="sub-child" className="block font-medium text-gray-700 mb-1">Child</label>
+                <select id="sub-child" required disabled={!!editingSubsidyId} value={subsidyForm.child_id}
+                  onChange={e => setSubsidyForm({ ...subsidyForm, child_id: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm">
+                  <option value="">Choose a child</option>
+                  {children.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="sub-program" className="block font-medium text-gray-700 mb-1">Program</label>
+                <input id="sub-program" required maxLength={100} value={subsidyForm.program_name} placeholder="e.g. CCAP"
+                  onChange={e => setSubsidyForm({ ...subsidyForm, program_name: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="sub-payer" className="block font-medium text-gray-700 mb-1">Paid by (optional)</label>
+                  <input id="sub-payer" maxLength={150} value={subsidyForm.payer}
+                    onChange={e => setSubsidyForm({ ...subsidyForm, payer: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="sub-auth" className="block font-medium text-gray-700 mb-1">Authorization # (optional)</label>
+                  <input id="sub-auth" maxLength={64} value={subsidyForm.authorization_number}
+                    onChange={e => setSubsidyForm({ ...subsidyForm, authorization_number: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="sub-amount" className="block font-medium text-gray-700 mb-1">Amount ($)</label>
+                  <input id="sub-amount" type="number" min="0.01" step="0.01" required value={subsidyForm.amount}
+                    onChange={e => setSubsidyForm({ ...subsidyForm, amount: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="sub-frequency" className="block font-medium text-gray-700 mb-1">How often</label>
+                  <select id="sub-frequency" value={subsidyForm.frequency}
+                    onChange={e => setSubsidyForm({ ...subsidyForm, frequency: e.target.value as Frequency })} className="w-full rounded-lg border-gray-300 text-sm">
+                    {(Object.keys(FREQUENCY_LABEL) as Frequency[]).map(f => <option key={f} value={f}>{FREQUENCY_LABEL[f]}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="sub-start" className="block font-medium text-gray-700 mb-1">Starts</label>
+                  <input id="sub-start" type="date" required value={subsidyForm.start_date}
+                    onChange={e => setSubsidyForm({ ...subsidyForm, start_date: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+                </div>
+                <div>
+                  <label htmlFor="sub-end" className="block font-medium text-gray-700 mb-1">Authorization ends</label>
+                  <input id="sub-end" type="date" min={subsidyForm.start_date} value={subsidyForm.end_date}
+                    onChange={e => setSubsidyForm({ ...subsidyForm, end_date: e.target.value })} className="w-full rounded-lg border-gray-300 text-sm" />
+                </div>
+              </div>
+              <p className="text-xs text-gray-500">Each covered date takes this amount off the family's invoice, never more than that child's tuition.</p>
+              <div className="flex gap-2">
+                <button type="submit" disabled={busy}
+                  className="px-4 py-2 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 disabled:opacity-50">
+                  {editingSubsidyId ? 'Save changes' : 'Add subsidy'}
+                </button>
+                {editingSubsidyId && (
+                  <button type="button" onClick={() => { setEditingSubsidyId(null); setSubsidyForm(emptySubsidy); }}
+                    className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50">Cancel</button>
+                )}
+              </div>
+            </form>
           </section>
         </div>
       ) : (

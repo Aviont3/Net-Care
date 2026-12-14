@@ -109,7 +109,7 @@ export interface GenerateSummary {
   period_start: string;
   period_end: string;
   dry_run: boolean;
-  created: { family: string; parent_id: string; line_count: number; discount?: string; total: string; invoice_id?: string | null; invoice_number?: string | null }[];
+  created: { family: string; parent_id: string; line_count: number; discount?: string; subsidy?: string; total: string; invoice_id?: string | null; invoice_number?: string | null }[];
   skipped_existing: { family: string; invoice_number: string }[];
   children_without_parent: string[];
   total_billed: string;
@@ -130,6 +130,41 @@ export interface LateFeeSummary {
   fee_amount: string;
   charged: { invoice_id: string; invoice_number: string; family: string; balance_before: string }[];
   total_fees: string;
+}
+
+export interface Subsidy {
+  id: string;
+  child_id: string;
+  child_name?: string | null;
+  program_name: string;
+  payer?: string | null;
+  authorization_number?: string | null;
+  amount: string;
+  frequency: Frequency;
+  start_date: string;
+  end_date?: string | null;
+  is_active: boolean;
+  notes?: string | null;
+  created_at: string;
+}
+
+export interface SubsidyCreate {
+  child_id: string;
+  program_name: string;
+  payer?: string | null;
+  authorization_number?: string | null;
+  amount: string;
+  frequency: Frequency;
+  start_date: string;
+  end_date?: string | null;
+}
+
+export interface SubsidySummary {
+  period_start: string;
+  period_end: string;
+  programs: { program_name: string; payer?: string | null; child_count: number; expected_amount: string }[];
+  total_expected: string;
+  ending_soon: { subsidy_id: string; child_name: string; program_name: string; end_date: string; days_left: number }[];
 }
 
 const BASE = '/api/v1/billing';
@@ -192,6 +227,31 @@ export const billingService = {
 
   async listBalances(): Promise<FamilyBalance[]> {
     const { data } = await api.get<FamilyBalance[]>(`${BASE}/balances`);
+    return data;
+  },
+
+  async listSubsidies(): Promise<Subsidy[]> {
+    const { data } = await api.get<Subsidy[]>(`${BASE}/subsidies`);
+    return data;
+  },
+
+  async createSubsidy(subsidy: SubsidyCreate): Promise<Subsidy> {
+    const { data } = await api.post<Subsidy>(`${BASE}/subsidies`, subsidy);
+    return data;
+  },
+
+  async updateSubsidy(id: string, changes: Partial<Omit<SubsidyCreate, 'child_id'>>): Promise<Subsidy> {
+    const { data } = await api.put<Subsidy>(`${BASE}/subsidies/${id}`, changes);
+    return data;
+  },
+
+  async endSubsidy(id: string): Promise<Subsidy> {
+    const { data } = await api.delete<Subsidy>(`${BASE}/subsidies/${id}`);
+    return data;
+  },
+
+  async subsidySummary(year: number, month: number): Promise<SubsidySummary> {
+    const { data } = await api.get<SubsidySummary>(`${BASE}/subsidies/summary`, { params: { year, month } });
     return data;
   },
 

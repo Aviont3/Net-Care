@@ -11,7 +11,7 @@ from typing import Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.billing import BillingSettings, Invoice, InvoiceLineItem, Payment, TuitionPlan
+from app.models.billing import BillingSettings, Invoice, InvoiceLineItem, Payment, Subsidy, TuitionPlan
 from app.models.child import Child, ChildParent, Parent
 
 FREQUENCIES = ("weekly", "biweekly", "monthly")
@@ -121,6 +121,36 @@ def recalculate_totals(invoice: Invoice) -> None:
     invoice.total = money(max(everything, Decimal("0.00")))
 
 
+def subsidy_credits(charges, discounts, subsidies_by_child, period_start: date, period_end: date):
+    """
+    Credit lines for subsidies on a family's charges in one period.
+
+    Each date a subsidy covers takes its amount off, but never more than
+    that child's tuition for the period after any sibling discount, so the
+    family is not credited more than it was charged. Returns
+    (child, subsidy, service_date, amount) tuples with amount negative.
+    """
+    net_by_child: Dict = {}
+    children: Dict = {}
+    for _, child, plan in charges:
+        children[child.id] = child
+        net_by_child[child.id] = net_by_child.get(child.id, Decimal("0.00")) + money(plan.amount)
+    for child, amount in discounts:
+        net_by_child[child.id] = net_by_child.get(child.id, Decimal("0.00")) + amount
+
+    lines = []
+    for child_id, child in sorted(children.items(), key=lambda kv: (kv[1].last_name, kv[1].first_name)):
+        room = money(max(net_by_child.get(child_id, Decimal("0.00")), Decimal("0.00")))
+        for subsidy in subsidies_by_child.get(child_id, []):
+            for when in charge_dates(subsidy, period_start, period_end):
+                if room <= 0:
+                    break
+                amount = min(money(subsidy.amount), room)
+                room = money(room - amount)
+                lines.append((child, subsidy, when, -amount))
+    return lines
+
+
 def get_settings(db: Session) -> BillingSettings:
     """The single settings row, created with everything turned off if missing."""
     settings_row = db.query(BillingSettings).first()
@@ -196,6 +226,16 @@ def generate_invoices(
         .all()
     )
 
+    subsidies_by_child: Dict = defaultdict(list)
+    for subsidy in (
+        db.query(Subsidy)
+        .join(Child, Child.id == Subsidy.child_id)
+        .filter(Subsidy.is_active.is_(True), Child.is_active.is_(True))
+        .order_by(Subsidy.start_date)
+        .all()
+    ):
+        subsidies_by_child[subsidy.child_id].append(subsidy)
+
     by_parent: Dict = defaultdict(list)
     parents: Dict = {}
     no_parent: List[str] = []
@@ -234,15 +274,20 @@ def generate_invoices(
 
         charges.sort(key=lambda c: (c[0], c[1].last_name, c[1].first_name))
         discounts = sibling_discounts(charges, discount_percent)
-        total = money(
+        credits = subsidy_credits(charges, discounts, subsidies_by_child, period_start, period_end)
+        subsidy_total = money(-sum((c[3] for c in credits), Decimal("0")))
+        total = money(max(
             sum((money(plan.amount) for _, _, plan in charges), Decimal("0"))
             + sum((amount for _, amount in discounts), Decimal("0"))
-        )
+            - subsidy_total,
+            Decimal("0"),
+        ))
         summary = {
             "family": family,
             "parent_id": str(parent_id),
             "line_count": len(charges),
             "discount": str(money(-sum((a for _, a in discounts), Decimal("0")))),
+            "subsidy": str(subsidy_total),
             "total": str(total),
         }
         if not dry_run:
@@ -280,6 +325,22 @@ def generate_invoices(
                             f"Sibling discount ({discount_percent.normalize():f}%) for "
                             f"{child.first_name} {child.last_name}"
                         ),
+                        quantity=1,
+                        unit_amount=amount,
+                        amount=amount,
+                        sort_order=offset,
+                    )
+                )
+            for offset, (child, subsidy, when, amount) in enumerate(
+                credits, start=len(charges) + len(discounts)
+            ):
+                invoice.line_items.append(
+                    InvoiceLineItem(
+                        child_id=child.id,
+                        subsidy_id=subsidy.id,
+                        item_type="subsidy",
+                        description=f"{subsidy.program_name} for {child.first_name} {child.last_name}",
+                        service_date=when,
                         quantity=1,
                         unit_amount=amount,
                         amount=amount,
@@ -498,3 +559,75 @@ def waive_late_fee(db: Session, invoice: Invoice) -> Invoice:
     db.commit()
     db.refresh(invoice)
     return invoice
+
+
+# ============================================
+# SUBSIDIES
+# ============================================
+
+def subsidy_summary(db: Session, period_start: date, period_end: date, as_of: date) -> Dict:
+    """
+    What each subsidy program should pay for invoices in the period, and
+    which subsidy authorizations end within 30 days of as_of.
+    """
+    rows = (
+        db.query(InvoiceLineItem, Invoice, Subsidy)
+        .join(Invoice, Invoice.id == InvoiceLineItem.invoice_id)
+        .join(Subsidy, Subsidy.id == InvoiceLineItem.subsidy_id)
+        .filter(
+            InvoiceLineItem.item_type == "subsidy",
+            Invoice.status != "void",
+            Invoice.period_start >= period_start,
+            Invoice.period_start <= period_end,
+        )
+        .all()
+    )
+    programs: Dict = {}
+    for item, _invoice, subsidy in rows:
+        key = (subsidy.program_name, subsidy.payer or "")
+        entry = programs.setdefault(key, {
+            "program_name": subsidy.program_name,
+            "payer": subsidy.payer,
+            "children": set(),
+            "expected_amount": Decimal("0.00"),
+        })
+        entry["children"].add(item.child_id)
+        entry["expected_amount"] = money(entry["expected_amount"] - money(item.amount))
+
+    ending = (
+        db.query(Subsidy)
+        .join(Child, Child.id == Subsidy.child_id)
+        .filter(
+            Subsidy.is_active.is_(True),
+            Child.is_active.is_(True),
+            Subsidy.end_date.isnot(None),
+            Subsidy.end_date >= as_of,
+            Subsidy.end_date <= as_of + timedelta(days=30),
+        )
+        .order_by(Subsidy.end_date)
+        .all()
+    )
+    return {
+        "period_start": period_start,
+        "period_end": period_end,
+        "programs": [
+            {
+                "program_name": e["program_name"],
+                "payer": e["payer"],
+                "child_count": len(e["children"]),
+                "expected_amount": e["expected_amount"],
+            }
+            for e in sorted(programs.values(), key=lambda e: e["program_name"])
+        ],
+        "total_expected": money(sum((e["expected_amount"] for e in programs.values()), Decimal("0"))),
+        "ending_soon": [
+            {
+                "subsidy_id": s.id,
+                "child_name": f"{s.child.first_name} {s.child.last_name}",
+                "program_name": s.program_name,
+                "end_date": s.end_date,
+                "days_left": (s.end_date - as_of).days,
+            }
+            for s in ending
+        ],
+    }

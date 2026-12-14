@@ -12,10 +12,14 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.database import get_db
-from app.models.billing import Invoice, Payment, TuitionPlan
+from app.models.billing import Invoice, Payment, Subsidy, TuitionPlan
 from app.models.child import Child, Parent
 from app.models.user import User
 from app.schemas.billing import (
+    SubsidyCreate,
+    SubsidyResponse,
+    SubsidySummary,
+    SubsidyUpdate,
     BillingSettingsResponse,
     BillingSettingsUpdate,
     LateFeeRequest,
@@ -34,6 +38,7 @@ from app.schemas.billing import (
     TuitionPlanUpdate,
 )
 from app.services.billing import (
+    subsidy_summary,
     PaymentError,
     apply_late_fees,
     get_settings,
@@ -177,6 +182,111 @@ async def end_tuition_plan(
     db.commit()
     db.refresh(plan)
     return _plan_response(plan)
+
+
+# ============================================
+# SUBSIDIES AND VOUCHERS
+# ============================================
+
+def _subsidy_response(subsidy: Subsidy) -> SubsidyResponse:
+    response = SubsidyResponse.model_validate(subsidy)
+    if subsidy.child is not None:
+        response.child_name = f"{subsidy.child.first_name} {subsidy.child.last_name}"
+    return response
+
+
+@router.get("/subsidies", response_model=List[SubsidyResponse])
+async def list_subsidies(
+    child_id: Optional[UUID] = None,
+    active_only: bool = True,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Child care assistance and vouchers, optionally for one child."""
+    _require_admin(current_user)
+    query = db.query(Subsidy)
+    if child_id:
+        query = query.filter(Subsidy.child_id == child_id)
+    if active_only:
+        query = query.filter(Subsidy.is_active.is_(True))
+    return [_subsidy_response(s) for s in query.order_by(Subsidy.start_date.desc()).all()]
+
+
+@router.post("/subsidies", response_model=SubsidyResponse, status_code=status.HTTP_201_CREATED)
+async def create_subsidy(
+    data: SubsidyCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Record assistance that pays part of a child's tuition."""
+    _require_admin(current_user)
+    if not db.query(Child).filter(Child.id == data.child_id).first():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Child not found")
+    subsidy = Subsidy(**data.model_dump(), created_by=current_user.id)
+    subsidy.amount = money(subsidy.amount)
+    db.add(subsidy)
+    db.commit()
+    db.refresh(subsidy)
+    return _subsidy_response(subsidy)
+
+
+@router.put("/subsidies/{subsidy_id}", response_model=SubsidyResponse)
+async def update_subsidy(
+    subsidy_id: UUID,
+    data: SubsidyUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Change a subsidy, for example a renewed authorization. Issued invoices keep their amounts."""
+    _require_admin(current_user)
+    subsidy = db.query(Subsidy).filter(Subsidy.id == subsidy_id).first()
+    if not subsidy:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subsidy not found")
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(subsidy, field, value)
+    if subsidy.end_date and subsidy.end_date < subsidy.start_date:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="end_date can't be before start_date",
+        )
+    subsidy.amount = money(subsidy.amount)
+    db.commit()
+    db.refresh(subsidy)
+    return _subsidy_response(subsidy)
+
+
+@router.delete("/subsidies/{subsidy_id}", response_model=SubsidyResponse)
+async def end_subsidy(
+    subsidy_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Stop applying a subsidy to new invoices. The record is kept."""
+    _require_admin(current_user)
+    subsidy = db.query(Subsidy).filter(Subsidy.id == subsidy_id).first()
+    if not subsidy:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subsidy not found")
+    subsidy.is_active = False
+    db.commit()
+    db.refresh(subsidy)
+    return _subsidy_response(subsidy)
+
+
+@router.get("/subsidies/summary", response_model=SubsidySummary)
+async def get_subsidy_summary(
+    year: int = Query(..., ge=2000, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    What each program should pay for a month's invoices, and which
+    authorizations end in the next 30 days.
+    """
+    _require_admin(current_user)
+    period_start, period_end = month_bounds(year, month)
+    return subsidy_summary(db, period_start, period_end, as_of=date.today())
 
 
 # ============================================

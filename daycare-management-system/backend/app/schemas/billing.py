@@ -81,6 +81,7 @@ class InvoiceGenerateFamily(BaseModel):
     parent_id: str
     line_count: int
     discount: Decimal = Decimal("0.00")
+    subsidy: Decimal = Decimal("0.00")
     total: Decimal
     invoice_id: Optional[str] = None
     invoice_number: Optional[str] = None
@@ -105,6 +106,7 @@ class InvoiceLineItemResponse(BaseModel):
     id: UUID
     child_id: Optional[UUID] = None
     tuition_plan_id: Optional[UUID] = None
+    subsidy_id: Optional[UUID] = None
     item_type: str
     description: str
     service_date: Optional[date] = None
@@ -238,6 +240,78 @@ class LateFeeSummary(BaseModel):
     fee_amount: Decimal
     charged: List[LateFeeCharge]
     total_fees: Decimal = Decimal("0.00")
+
+
+class SubsidyCreate(BaseModel):
+    child_id: UUID
+    program_name: str = Field(min_length=1, max_length=100)
+    payer: Optional[str] = Field(default=None, max_length=150)
+    authorization_number: Optional[str] = Field(default=None, max_length=64)
+    amount: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    frequency: Frequency
+    start_date: date
+    end_date: Optional[date] = None
+    notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def check_dates(self):
+        if self.end_date and self.end_date < self.start_date:
+            raise ValueError("end_date can't be before start_date")
+        return self
+
+
+class SubsidyUpdate(BaseModel):
+    program_name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    payer: Optional[str] = Field(default=None, max_length=150)
+    authorization_number: Optional[str] = Field(default=None, max_length=64)
+    amount: Optional[Decimal] = Field(default=None, gt=0, max_digits=10, decimal_places=2)
+    frequency: Optional[Frequency] = None
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    is_active: Optional[bool] = None
+    notes: Optional[str] = None
+
+
+class SubsidyResponse(BaseModel):
+    id: UUID
+    child_id: UUID
+    child_name: Optional[str] = None
+    program_name: str
+    payer: Optional[str] = None
+    authorization_number: Optional[str] = None
+    amount: Decimal
+    frequency: str
+    start_date: date
+    end_date: Optional[date] = None
+    is_active: bool
+    notes: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class SubsidyProgramTotal(BaseModel):
+    program_name: str
+    payer: Optional[str] = None
+    child_count: int
+    expected_amount: Decimal
+
+
+class SubsidyEndingSoon(BaseModel):
+    subsidy_id: UUID
+    child_name: str
+    program_name: str
+    end_date: date
+    days_left: int
+
+
+class SubsidySummary(BaseModel):
+    period_start: date
+    period_end: date
+    programs: List[SubsidyProgramTotal]
+    total_expected: Decimal
+    ending_soon: List[SubsidyEndingSoon]
 
 
 InvoiceResponse.model_rebuild()

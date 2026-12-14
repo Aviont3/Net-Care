@@ -88,7 +88,8 @@ class InvoiceLineItem(BaseModel):
     invoice_id = Column(UUID(as_uuid=True), ForeignKey("invoices.id"), nullable=False, index=True)
     child_id = Column(UUID(as_uuid=True), ForeignKey("children.id"), nullable=True, index=True)
     tuition_plan_id = Column(UUID(as_uuid=True), ForeignKey("tuition_plans.id"), nullable=True)
-    item_type = Column(String(20), nullable=False, default="tuition")  # tuition, fee, discount, credit
+    subsidy_id = Column(UUID(as_uuid=True), ForeignKey("subsidies.id"), nullable=True, index=True)
+    item_type = Column(String(20), nullable=False, default="tuition")  # tuition, fee, discount, subsidy
     description = Column(String(255), nullable=False)
     service_date = Column(Date, nullable=True)
     quantity = Column(Integer, nullable=False, default=1)
@@ -146,3 +147,30 @@ class BillingSettings(BaseModel):
     late_fee_grace_days = Column(Integer, default=5, nullable=False)
     sibling_discount_enabled = Column(Boolean, default=False, nullable=False)
     sibling_discount_percent = Column(Numeric(5, 2), default=0, nullable=False)
+
+
+class Subsidy(BaseModel):
+    """
+    Child care assistance or a voucher that pays part of a child's tuition,
+    such as a state child care assistance program. Each charge date the
+    subsidy covers takes `amount` off the family's invoice, and that money
+    is expected from the payer instead.
+    """
+    __tablename__ = "subsidies"
+
+    child_id = Column(UUID(as_uuid=True), ForeignKey("children.id"), nullable=False, index=True)
+    program_name = Column(String(100), nullable=False)
+    payer = Column(String(150))
+    authorization_number = Column(String(64))
+    amount = Column(Numeric(10, 2), nullable=False)
+    frequency = Column(String(20), nullable=False)  # weekly, biweekly, monthly
+    start_date = Column(Date, nullable=False)
+    end_date = Column(Date, nullable=True, index=True)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+    notes = Column(Text)
+    created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"))
+
+    child = relationship("Child")
+
+    def __repr__(self):
+        return f"<Subsidy {self.program_name} child_id={self.child_id} {self.amount}>"
