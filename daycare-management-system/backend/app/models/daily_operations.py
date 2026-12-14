@@ -100,3 +100,23 @@ class ChildPhoto(BaseModel):
 
     def __repr__(self):
         return f"<ChildPhoto photo_id={self.photo_id} child_id={self.child_id}>"
+
+
+class ActivityPreset(BaseModel):
+    """
+    One-tap quick-log button shown above the activity form (issue #35).
+    Each tap creates an Activity for the selected child with these values.
+    Presets are center-wide and managed by admins.
+    """
+    __tablename__ = "activity_presets"
+
+    label = Column(String(100), nullable=False)        # Button text, e.g. "Diaper (wet)"
+    activity_type = Column(String(50), nullable=False)  # meal, nap, diaper, play, learning, outdoor
+    activity_name = Column(String(255), nullable=False)  # Stored on the Activity
+    description = Column(Text)
+    duration_minutes = Column(Integer)
+    sort_order = Column(Integer, default=0, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+
+    def __repr__(self):
+        return f"<ActivityPreset {self.label}>"
