@@ -110,7 +110,7 @@ class TestCryptographicFailures:
         """Login returns a properly signed JWT (3 segments)."""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": test_user.email, "password": "testpass123"}
+            json={"email": test_user.email, "password": "testpass123"}
         )
         token = response.json()["access_token"]
         parts = token.split(".")
@@ -120,7 +120,7 @@ class TestCryptographicFailures:
         """Login returns a refresh token distinct from access token."""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": test_user.email, "password": "testpass123"}
+            json={"email": test_user.email, "password": "testpass123"}
         )
         data = response.json()
         assert "refresh_token" in data
@@ -144,7 +144,7 @@ class TestInjection:
         for payload in payloads:
             response = client.post(
                 f"{settings.API_V1_PREFIX}/auth/login",
-                data={"username": payload, "password": "anything"}
+                json={"email": payload, "password": "anything"}
             )
             # Should fail auth, not crash
             assert response.status_code in (401, 422), (
@@ -224,7 +224,7 @@ class TestAuthenticationFailures:
         for i in range(6):
             response = client.post(
                 f"{settings.API_V1_PREFIX}/auth/login",
-                data={"username": "brute@force.com", "password": f"attempt{i}"}
+                json={"email": "brute@force.com", "password": f"attempt{i}"}
             )
         # The 6th attempt should be rate-limited
         assert response.status_code == 429
@@ -235,12 +235,12 @@ class TestAuthenticationFailures:
         # Non-existent email
         r1 = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": "nonexistent@test.com", "password": "wrong"}
+            json={"email": "nonexistent@test.com", "password": "wrong"}
         )
         # Existing email, wrong password
         r2 = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": "test@example.com", "password": "wrongpass"}
+            json={"email": "test@example.com", "password": "wrongpass"}
         )
         # Both should return same generic error
         assert r1.status_code == r2.status_code == 401
@@ -264,7 +264,7 @@ class TestAuthenticationFailures:
 
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": "inactive@test.com", "password": "password123"}
+            json={"email": "inactive@test.com", "password": "password123"}
         )
         assert response.status_code == 403
 
@@ -273,7 +273,7 @@ class TestAuthenticationFailures:
         # Login to get tokens
         login_response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": test_user.email, "password": "testpass123"}
+            json={"email": test_user.email, "password": "testpass123"}
         )
         refresh_token = login_response.json()["refresh_token"]
 
@@ -301,7 +301,7 @@ class TestAuthenticationFailures:
         """Access tokens cannot be used in place of refresh tokens."""
         login_response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": test_user.email, "password": "testpass123"}
+            json={"email": test_user.email, "password": "testpass123"}
         )
         access_token = login_response.json()["access_token"]
 
@@ -322,7 +322,7 @@ class TestDataIntegrityFailures:
         """POST from untrusted origin is blocked by CSRF middleware."""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": "test@example.com", "password": "test"},
+            json={"email": "test@example.com", "password": "test"},
             headers={"Origin": "https://evil-site.com"}
         )
         assert response.status_code == 403
@@ -333,7 +333,7 @@ class TestDataIntegrityFailures:
         trusted_origin = "http://localhost:5173"
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": test_user.email, "password": "testpass123"},
+            json={"email": test_user.email, "password": "testpass123"},
             headers={"Origin": trusted_origin}
         )
         # Should proceed normally (not blocked by CSRF)
@@ -343,7 +343,7 @@ class TestDataIntegrityFailures:
         """Requests without Origin header are allowed (API clients, curl)."""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": "test@example.com", "password": "test"}
+            json={"email": "test@example.com", "password": "test"}
             # No Origin header
         )
         # Should not be blocked by CSRF
@@ -360,7 +360,7 @@ class TestSecurityLogging:
         """Failed logins return 401 (logged for monitoring)."""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={"username": "wrong@test.com", "password": "wrong"}
+            json={"email": "wrong@test.com", "password": "wrong"}
         )
         assert response.status_code == 401
 
