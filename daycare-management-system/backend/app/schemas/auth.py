@@ -1,7 +1,7 @@
 # Authentication Schemas (Request/Response)
 # ============================================
 
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, field_serializer
 
@@ -41,7 +41,9 @@ class UserCreate(BaseModel):
     password: str
     first_name: str
     last_name: str
-    role: str = "staff"
+    # Admin-created accounts are staff or admin; parents self-activate via
+    # /auth/parent/activate. Unknown roles are rejected.
+    role: Literal["admin", "staff"] = "staff"
 
 
 class UserResponse(BaseModel):

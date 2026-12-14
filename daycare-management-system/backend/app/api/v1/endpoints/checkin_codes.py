@@ -19,6 +19,8 @@ from app.models.child import Child, ChildParent, Parent
 from app.models.daily_operations import Attendance
 from app.models.user import User
 
+from app.api.v1.endpoints.parent_portal import _get_parent_records
+
 router = APIRouter()
 
 QR_PREFIX = "NETCARE:"
@@ -73,7 +75,9 @@ async def get_my_checkin_code(
     """Parent portal: return this guardian's QR check-in code, creating it on first use."""
     if current_user.role != "parent":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Parent access only")
-    parent = db.query(Parent).filter(Parent.email == current_user.email).first()
+    # Match by account link, not the non-unique email (see parent_portal).
+    records = _get_parent_records(db, current_user)
+    parent = records[0] if records else None
     if not parent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No parent profile found for this account")
     if not parent.checkin_code:

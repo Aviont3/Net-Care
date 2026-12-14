@@ -1,7 +1,8 @@
 # Main API Router
 # ============================================
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from app.core.security import require_staff, require_parent
 from app.api.v1.endpoints import (
     auth,
     children,
@@ -25,22 +26,29 @@ from app.api.v1.endpoints import (
 
 api_router = APIRouter()
 
+# Staff-only by default: every router below except /auth and /parent rejects
+# parent tokens with 403. Parents read their own children's data only through
+# the /parent portal, which scopes every query to their linked children.
+STAFF_ONLY = [Depends(require_staff)]
+PARENT_ONLY = [Depends(require_parent)]
+
 # Include all endpoint routers
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
-api_router.include_router(children.router, prefix="/children", tags=["Children"])
-api_router.include_router(parents.router, prefix="/parents", tags=["Parents"])
-api_router.include_router(attendance.router, prefix="/attendance", tags=["Attendance"])
-api_router.include_router(activities.router, prefix="/activities", tags=["Activities"])
-api_router.include_router(activity_presets.router, prefix="/activity-presets", tags=["Activity Presets"])
-api_router.include_router(emergency_contacts.router, prefix="/emergency-contacts", tags=["Emergency Contacts"])
-api_router.include_router(authorized_pickup.router, prefix="/authorized-pickup", tags=["Authorized Pickup"])
-api_router.include_router(compliance.router, prefix="/compliance", tags=["DCFS Compliance"])
-api_router.include_router(incidents.router, prefix="/incidents", tags=["Incident Reports"])
-api_router.include_router(medications.router, prefix="/medications", tags=["Medications"])
-api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"])
-api_router.include_router(reports.router, prefix="/reports", tags=["Daily Reports"])
-api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"])
-api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"])
-api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"])
-api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"])
+api_router.include_router(children.router, prefix="/children", tags=["Children"], dependencies=STAFF_ONLY)
+api_router.include_router(parents.router, prefix="/parents", tags=["Parents"], dependencies=STAFF_ONLY)
+api_router.include_router(attendance.router, prefix="/attendance", tags=["Attendance"], dependencies=STAFF_ONLY)
+api_router.include_router(activities.router, prefix="/activities", tags=["Activities"], dependencies=STAFF_ONLY)
+api_router.include_router(activity_presets.router, prefix="/activity-presets", tags=["Activity Presets"], dependencies=STAFF_ONLY)
+api_router.include_router(emergency_contacts.router, prefix="/emergency-contacts", tags=["Emergency Contacts"], dependencies=STAFF_ONLY)
+api_router.include_router(authorized_pickup.router, prefix="/authorized-pickup", tags=["Authorized Pickup"], dependencies=STAFF_ONLY)
+api_router.include_router(compliance.router, prefix="/compliance", tags=["DCFS Compliance"], dependencies=STAFF_ONLY)
+api_router.include_router(incidents.router, prefix="/incidents", tags=["Incident Reports"], dependencies=STAFF_ONLY)
+api_router.include_router(medications.router, prefix="/medications", tags=["Medications"], dependencies=STAFF_ONLY)
+api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"], dependencies=STAFF_ONLY)
+api_router.include_router(reports.router, prefix="/reports", tags=["Daily Reports"], dependencies=STAFF_ONLY)
+api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
+api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"], dependencies=STAFF_ONLY)
+api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
+api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], dependencies=STAFF_ONLY)
+# Mixed router: /me is parent-only, /scan and rotate check staff in the handler.
 api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])
