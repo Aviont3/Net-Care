@@ -9,7 +9,19 @@ from pydantic import BaseModel, EmailStr, field_serializer
 class Token(BaseModel):
     """Token response schema"""
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
+
+
+class RefreshRequest(BaseModel):
+    """Token refresh request schema"""
+    refresh_token: str
+
+
+class ParentActivateRequest(BaseModel):
+    """Parent account activation request"""
+    invite_code: str
+    password: str
 
 
 class TokenData(BaseModel):

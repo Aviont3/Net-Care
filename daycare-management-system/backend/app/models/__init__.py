@@ -24,6 +24,7 @@ from app.models.compliance import (
 from app.models.daily_operations import (
     Attendance,
     Activity,
+    ActivityPreset,
     Photo,
     ChildPhoto,
 )
@@ -61,6 +62,7 @@ __all__ = [
     # Daily Operations
     "Attendance",
     "Activity",
+    "ActivityPreset",
     "Photo",
     "ChildPhoto",
     # Health & Safety

@@ -4,7 +4,7 @@
 from datetime import date, datetime, time
 from typing import Optional
 from uuid import UUID
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator, model_validator
 
 
 # ============================================
@@ -64,16 +64,34 @@ class ActivityBase(BaseModel):
     activity_date: date
     activity_time: datetime
     activity_type: str  # meal, nap, diaper, play, learning, outdoor
+    meal_type: Optional[str] = None  # breakfast, lunch, supper, snack — only set when activity_type="meal"
     activity_name: str
     description: Optional[str] = None
     mood: Optional[str] = None  # happy, sad, energetic, tired, cranky, neutral
     duration_minutes: Optional[int] = None
     notes: Optional[str] = None
+    photo_url: Optional[str] = None
+    food_components: Optional[dict] = None  # CACFP component dict, only for meal activities
+    cacfp_compliant: Optional[bool] = None  # Auto-set by validator on create
+    compliance_notes: Optional[str] = None  # Populated when cacfp_compliant=False
 
 
 class ActivityCreate(ActivityBase):
-    """Schema for creating an activity"""
-    pass
+    """Schema for creating an activity. Date/time default to now if not provided."""
+    activity_date: Optional[date] = None
+    activity_time: Optional[datetime] = None
+    meal_type: Optional[str] = None  # breakfast, lunch, supper, snack
+    food_components: Optional[dict] = None
+    cacfp_compliant: Optional[bool] = None
+    compliance_notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def set_defaults(self):
+        if self.activity_date is None:
+            self.activity_date = date.today()
+        if self.activity_time is None:
+            self.activity_time = datetime.now()
+        return self
 
 
 class ActivityUpdate(BaseModel):
@@ -84,6 +102,7 @@ class ActivityUpdate(BaseModel):
     mood: Optional[str] = None
     duration_minutes: Optional[int] = None
     notes: Optional[str] = None
+    photo_url: Optional[str] = None
 
 
 class ActivityResponse(ActivityBase):

@@ -27,6 +27,15 @@ engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    """Each test starts with a clean rate-limit window."""
+    from app.middleware.security import RateLimitMiddleware
+    RateLimitMiddleware.reset()
+    yield
+    RateLimitMiddleware.reset()
+
+
 @pytest.fixture(scope="function")
 def db() -> Generator:
     """Create a fresh database for each test"""
@@ -93,10 +102,7 @@ def auth_headers(client, test_user) -> dict:
     """Get authentication headers for test user"""
     response = client.post(
         f"{settings.API_V1_PREFIX}/auth/login",
-        data={
-            "username": "test@example.com",
-            "password": "testpass123"
-        }
+        json={"email": "test@example.com", "password": "testpass123"}
     )
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -107,10 +113,7 @@ def admin_headers(client, test_admin) -> dict:
     """Get authentication headers for admin user"""
     response = client.post(
         f"{settings.API_V1_PREFIX}/auth/login",
-        data={
-            "username": "admin@example.com",
-            "password": "adminpass123"
-        }
+        json={"email": "admin@example.com", "password": "adminpass123"}
     )
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -160,9 +163,9 @@ def test_child_with_parent(db, test_child, test_parent) -> Child:
         child_id=test_child.id,
         parent_id=test_parent.id,
         relationship_type="mother",
-        is_primary_contact=True,
-        is_authorized_pickup=True,
-        has_legal_custody=True
+        is_primary=True,
+        can_pickup=True,
+        has_custody=True
     )
     db.add(child_parent)
     db.commit()

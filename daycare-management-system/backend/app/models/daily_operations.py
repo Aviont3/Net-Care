@@ -1,7 +1,7 @@
 # Daily Operations Models
 # ============================================
 
-from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time, DateTime
+from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time, DateTime, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
@@ -44,11 +44,16 @@ class Activity(BaseModel):
     activity_date = Column(Date, nullable=False, index=True)
     activity_time = Column(DateTime, nullable=False)
     activity_type = Column(String(50), nullable=False, index=True)  # meal, nap, diaper, play, learning, outdoor
+    meal_type = Column(String(20))  # breakfast, lunch, supper, snack — only used when activity_type="meal"
+    food_components = Column(JSON)  # {"milk": true, "grains": "Whole wheat bread", "fruit": "Apple slices", "vegetable": null, "meat_alternate": null}
+    cacfp_compliant = Column(Boolean)  # Auto-calculated by USDA meal pattern validator
+    compliance_notes = Column(Text)  # Why it failed (if applicable)
     activity_name = Column(String(255), nullable=False)
     description = Column(Text)
     mood = Column(String(50))  # happy, sad, energetic, tired, cranky, neutral
     duration_minutes = Column(Integer)
     notes = Column(Text)
+    photo_url = Column(String(500))  # Optional photo attachment URL
     logged_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
 
     # Relationships
@@ -95,3 +100,23 @@ class ChildPhoto(BaseModel):
 
     def __repr__(self):
         return f"<ChildPhoto photo_id={self.photo_id} child_id={self.child_id}>"
+
+
+class ActivityPreset(BaseModel):
+    """
+    One-tap quick-log button shown above the activity form (issue #35).
+    Each tap creates an Activity for the selected child with these values.
+    Presets are center-wide and managed by admins.
+    """
+    __tablename__ = "activity_presets"
+
+    label = Column(String(100), nullable=False)        # Button text, e.g. "Diaper (wet)"
+    activity_type = Column(String(50), nullable=False)  # meal, nap, diaper, play, learning, outdoor
+    activity_name = Column(String(255), nullable=False)  # Stored on the Activity
+    description = Column(Text)
+    duration_minutes = Column(Integer)
+    sort_order = Column(Integer, default=0, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
+
+    def __repr__(self):
+        return f"<ActivityPreset {self.label}>"
