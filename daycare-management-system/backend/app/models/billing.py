@@ -3,7 +3,7 @@
 # The daycare's own tuition and invoice records. No payment provider is
 # wired up here: these tables only describe what a family owes.
 
-from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Numeric, UniqueConstraint
+from sqlalchemy import Column, String, Date, DateTime, Boolean, Text, ForeignKey, Integer, Numeric, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
@@ -147,6 +147,13 @@ class BillingSettings(BaseModel):
     late_fee_grace_days = Column(Integer, default=5, nullable=False)
     sibling_discount_enabled = Column(Boolean, default=False, nullable=False)
     sibling_discount_percent = Column(Numeric(5, 2), default=0, nullable=False)
+    # Automatic monthly run (app/jobs/billing_run.py, called by a daily cron).
+    # Off until an admin turns it on.
+    auto_invoice_enabled = Column(Boolean, default=False, nullable=False)
+    invoice_day = Column(Integer, default=1, nullable=False)        # bill the month on or after this day
+    invoice_due_days = Column(Integer, default=5, nullable=False)   # due this many days after the invoice
+    last_run_at = Column(DateTime(timezone=True), nullable=True)
+    last_run_note = Column(String(255), nullable=True)
 
 
 class Subsidy(BaseModel):

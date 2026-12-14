@@ -631,3 +631,81 @@ def subsidy_summary(db: Session, period_start: date, period_end: date, as_of: da
             for s in ending
         ],
     }
+
+
+def run_scheduled_billing(db: Session, run_date: date, dry_run: bool = False) -> Dict:
+    """
+    The daily billing job. Safe to run every day, or twice in a day:
+
+    - When automatic invoices are on and it's on or after the invoice day,
+      create this month's invoices. Families already billed for the month
+      are skipped, so later runs only pick up new children or plans.
+    - When late fees are on, add them to invoices that are past due plus
+      the grace days (each invoice gets the fee once).
+
+    Nothing is charged to anyone; this only writes invoices in the app.
+    """
+    settings_row = get_settings(db)
+    summary: Dict = {
+        "run_date": run_date,
+        "dry_run": dry_run,
+        "invoices_ran": False,
+        "invoice_note": "",
+        "period_start": None,
+        "period_end": None,
+        "due_date": None,
+        "invoices_created": 0,
+        "families_skipped": 0,
+        "total_billed": money(0),
+        "late_fees_ran": False,
+        "late_fees_added": 0,
+        "late_fee_total": money(0),
+    }
+
+    invoice_day = int(settings_row.invoice_day or 1)
+    if not settings_row.auto_invoice_enabled:
+        summary["invoice_note"] = "Automatic invoices are off."
+    elif run_date.day < invoice_day:
+        summary["invoice_note"] = f"Waiting for day {invoice_day} of the month."
+    else:
+        period_start, period_end = month_bounds(run_date.year, run_date.month)
+        due_date = run_date + timedelta(days=int(settings_row.invoice_due_days or 0))
+        result = generate_invoices(
+            db,
+            period_start=period_start,
+            period_end=period_end,
+            issue_date=run_date,
+            due_date=due_date,
+            created_by=None,
+            dry_run=dry_run,
+        )
+        summary.update({
+            "invoices_ran": True,
+            "period_start": period_start,
+            "period_end": period_end,
+            "due_date": due_date,
+            "invoices_created": len(result["created"]),
+            "families_skipped": len(result["skipped_existing"]),
+            "total_billed": money(result["total_billed"]),
+        })
+        summary["invoice_note"] = (
+            f"{len(result['created'])} new invoice(s) for {run_date:%B %Y}"
+            + (f", {len(result['skipped_existing'])} already billed" if result["skipped_existing"] else "")
+            + "."
+        )
+
+    fees = apply_late_fees(db, as_of=run_date, dry_run=dry_run)
+    summary["late_fees_ran"] = bool(fees["enabled"])
+    summary["late_fees_added"] = len(fees["charged"])
+    summary["late_fee_total"] = money(fees.get("total_fees", 0))
+
+    if not dry_run:
+        from datetime import datetime, timezone
+        settings_row = get_settings(db)
+        note = summary["invoice_note"]
+        if summary["late_fees_ran"]:
+            note += f" {summary['late_fees_added']} late fee(s) added."
+        settings_row.last_run_at = datetime.now(timezone.utc)
+        settings_row.last_run_note = note[:255]
+        db.commit()
+    return summary

@@ -22,6 +22,8 @@ from app.schemas.billing import (
     SubsidyUpdate,
     BillingSettingsResponse,
     BillingSettingsUpdate,
+    BillingRunRequest,
+    BillingRunSummary,
     LateFeeRequest,
     LateFeeSummary,
     FamilyBalance,
@@ -42,6 +44,7 @@ from app.services.billing import (
     PaymentError,
     apply_late_fees,
     get_settings,
+    run_scheduled_billing,
     waive_late_fee,
     balance_due,
     family_balances,
@@ -359,6 +362,21 @@ async def update_billing_settings(
     db.commit()
     db.refresh(settings_row)
     return settings_row
+
+
+@router.post("/run", response_model=BillingRunSummary)
+async def run_billing_now(
+    data: BillingRunRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Do what the daily billing job does, right now: this month's invoices if
+    automatic invoices are on and the invoice day has come, then late fees
+    if they're on. Use dry_run to see what would happen.
+    """
+    _require_admin(current_user)
+    return run_scheduled_billing(db, run_date=data.run_date or date.today(), dry_run=data.dry_run)
 
 
 @router.post("/invoices/late-fees", response_model=LateFeeSummary)

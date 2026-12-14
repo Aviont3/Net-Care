@@ -121,6 +121,27 @@ export interface BillingSettings {
   late_fee_grace_days: number;
   sibling_discount_enabled: boolean;
   sibling_discount_percent: string;
+  auto_invoice_enabled: boolean;
+  invoice_day: number;
+  invoice_due_days: number;
+  last_run_at?: string | null;
+  last_run_note?: string | null;
+}
+
+export interface BillingRunSummary {
+  run_date: string;
+  dry_run: boolean;
+  invoices_ran: boolean;
+  invoice_note: string;
+  period_start?: string | null;
+  period_end?: string | null;
+  due_date?: string | null;
+  invoices_created: number;
+  families_skipped: number;
+  total_billed: string;
+  late_fees_ran: boolean;
+  late_fees_added: number;
+  late_fee_total: string;
 }
 
 export interface LateFeeSummary {
@@ -262,6 +283,11 @@ export const billingService = {
 
   async updateSettings(changes: Partial<BillingSettings>): Promise<BillingSettings> {
     const { data } = await api.put<BillingSettings>(`${BASE}/settings`, changes);
+    return data;
+  },
+
+  async runBilling(dryRun: boolean): Promise<BillingRunSummary> {
+    const { data } = await api.post<BillingRunSummary>(`${BASE}/run`, { dry_run: dryRun });
     return data;
   },
 

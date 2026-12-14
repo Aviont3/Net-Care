@@ -227,6 +227,34 @@ export const BillingPage: React.FC = () => {
     }
   };
 
+  const handleRunNow = async () => {
+    setBusy(true);
+    setError('');
+    setSuccess('');
+    try {
+      const preview = await billingService.runBilling(true);
+      const parts: string[] = [];
+      if (preview.invoices_ran && preview.invoices_created > 0) {
+        parts.push(`create ${preview.invoices_created} invoice${preview.invoices_created === 1 ? '' : 's'} (${money(preview.total_billed)})`);
+      }
+      if (preview.late_fees_added > 0) {
+        parts.push(`add ${preview.late_fees_added} late fee${preview.late_fees_added === 1 ? '' : 's'} (${money(preview.late_fee_total)})`);
+      }
+      if (parts.length === 0) {
+        setSuccess(`Nothing to do today. ${preview.invoice_note}`);
+        return;
+      }
+      if (!window.confirm(`Billing run would ${parts.join(' and ')}. Go ahead?`)) return;
+      const result = await billingService.runBilling(false);
+      setSuccess(`${result.invoice_note}${result.late_fees_ran ? ` ${result.late_fees_added} late fee(s) added.` : ''}`);
+      await load();
+    } catch (e: any) {
+      setError(e?.response?.data?.detail ?? 'Could not run billing.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleWaive = (inv: Invoice) => {
     if (!window.confirm(`Waive the late fee on ${inv.invoice_number}?`)) return;
     return run(() => billingService.waiveLateFee(inv.id), 'Late fee waived.');
@@ -742,6 +770,35 @@ export const BillingPage: React.FC = () => {
             {rules && (
               <form onSubmit={saveRules} className="mt-6 border-t pt-4 space-y-3 text-sm">
                 <h3 className="font-semibold text-gray-900">Billing rules</h3>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={rules.auto_invoice_enabled}
+                    onChange={e => setRules({ ...rules, auto_invoice_enabled: e.target.checked })} />
+                  Create each month's invoices automatically
+                </label>
+                {rules.auto_invoice_enabled && (
+                  <div className="grid grid-cols-2 gap-2 pl-6">
+                    <div>
+                      <label htmlFor="invoice-day" className="block text-gray-700 mb-1">On day of month</label>
+                      <input id="invoice-day" type="number" min="1" max="28" value={rules.invoice_day}
+                        onChange={e => setRules({ ...rules, invoice_day: Number(e.target.value) })} className="w-full rounded-lg border-gray-300 text-sm" />
+                    </div>
+                    <div>
+                      <label htmlFor="due-days" className="block text-gray-700 mb-1">Due after (days)</label>
+                      <input id="due-days" type="number" min="0" max="60" value={rules.invoice_due_days}
+                        onChange={e => setRules({ ...rules, invoice_due_days: Number(e.target.value) })} className="w-full rounded-lg border-gray-300 text-sm" />
+                    </div>
+                    <p className="col-span-2 text-xs text-gray-500">Runs once a day. Families already billed for the month are skipped.</p>
+                  </div>
+                )}
+                <p className="text-xs text-gray-500">
+                  {rules.last_run_at
+                    ? `Last billing run ${new Date(rules.last_run_at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}: ${rules.last_run_note ?? ''}`
+                    : 'The daily billing run hasn\'t run yet.'}
+                </p>
+                <button type="button" onClick={handleRunNow} disabled={busy}
+                  className="text-primary-700 hover:underline disabled:opacity-50">
+                  Run billing now
+                </button>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={rules.sibling_discount_enabled}
                     onChange={e => setRules({ ...rules, sibling_discount_enabled: e.target.checked })} />

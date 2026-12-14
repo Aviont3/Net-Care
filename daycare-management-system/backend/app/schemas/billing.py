@@ -208,6 +208,11 @@ class BillingSettingsResponse(BaseModel):
     late_fee_grace_days: int
     sibling_discount_enabled: bool
     sibling_discount_percent: Decimal
+    auto_invoice_enabled: bool = False
+    invoice_day: int = 1
+    invoice_due_days: int = 5
+    last_run_at: Optional[datetime] = None
+    last_run_note: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -219,6 +224,30 @@ class BillingSettingsUpdate(BaseModel):
     late_fee_grace_days: Optional[int] = Field(default=None, ge=0, le=60)
     sibling_discount_enabled: Optional[bool] = None
     sibling_discount_percent: Optional[Decimal] = Field(default=None, ge=0, le=100, max_digits=5, decimal_places=2)
+    auto_invoice_enabled: Optional[bool] = None
+    invoice_day: Optional[int] = Field(default=None, ge=1, le=28)
+    invoice_due_days: Optional[int] = Field(default=None, ge=0, le=60)
+
+
+class BillingRunRequest(BaseModel):
+    run_date: Optional[date] = None
+    dry_run: bool = False
+
+
+class BillingRunSummary(BaseModel):
+    run_date: date
+    dry_run: bool
+    invoices_ran: bool
+    invoice_note: str
+    period_start: Optional[date] = None
+    period_end: Optional[date] = None
+    due_date: Optional[date] = None
+    invoices_created: int = 0
+    families_skipped: int = 0
+    total_billed: Decimal = Decimal("0.00")
+    late_fees_ran: bool
+    late_fees_added: int = 0
+    late_fee_total: Decimal = Decimal("0.00")
 
 
 class LateFeeRequest(BaseModel):
