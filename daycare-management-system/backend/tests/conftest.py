@@ -163,9 +163,9 @@ def test_child_with_parent(db, test_child, test_parent) -> Child:
         child_id=test_child.id,
         parent_id=test_parent.id,
         relationship_type="mother",
-        is_primary_contact=True,
-        is_authorized_pickup=True,
-        has_legal_custody=True
+        is_primary=True,
+        can_pickup=True,
+        has_custody=True
     )
     db.add(child_parent)
     db.commit()
