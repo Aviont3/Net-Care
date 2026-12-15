@@ -59,4 +59,5 @@ websockets==15.0.1
 yarl==1.22.0
 email-validator==2.4.0
 python-multipart==0.0.34
+stripe==17.1.0
 Pillow==11.0.0
