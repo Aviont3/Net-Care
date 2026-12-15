@@ -17,6 +17,7 @@ import { CompliancePage } from '@/pages/CompliancePage';
 import { CACFPClaimsPage } from '@/pages/CACFPClaimsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { LicensingReportPage } from '@/pages/LicensingReportPage';
+import { PricingPage } from '@/pages/PricingPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
 import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
@@ -30,6 +31,7 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/kiosk" element={<CheckInKiosk />} />
+          <Route path="/pricing" element={<PricingPage />} />
 
           {/* Protected Routes */}
           <Route
