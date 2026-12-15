@@ -23,6 +23,8 @@ import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
 import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
 import { EnrollmentPipelinePage } from '@/pages/EnrollmentPipelinePage';
 import { InquiryPage } from '@/pages/InquiryPage';
+import { WaitlistPage } from '@/pages/WaitlistPage';
+import { WaitlistStatusPage } from '@/pages/WaitlistStatusPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { IdleTimeout } from '@/components/auth/IdleTimeout';
 
@@ -37,6 +39,7 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/kiosk" element={<CheckInKiosk />} />
           <Route path="/inquire" element={<InquiryPage />} />
+          <Route path="/waitlist/status/:token" element={<WaitlistStatusPage />} />
           <Route path="/pricing" element={<PricingPage />} />
 
           {/* Protected Routes */}
@@ -175,6 +178,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <EnrollmentPipelinePage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/waitlist"
+            element={
+              <ProtectedRoute>
+                <WaitlistPage />
               </ProtectedRoute>
             }
           />

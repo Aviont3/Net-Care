@@ -133,6 +133,16 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       roles: ['admin', 'staff']
     },
     {
+      name: 'Waitlist',
+      path: '/waitlist',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h10M4 18h6" />
+        </svg>
+      ),
+      roles: ['admin', 'staff']
+    },
+    {
       name: 'Enrollment Settings',
       path: '/enrollment-settings',
       icon: (

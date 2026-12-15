@@ -80,3 +80,16 @@ async def root():
 async def health_check():
     """Health check for monitoring and the Railway deploy healthcheck"""
     return {"status": "healthy"}
+
+
+# Enrollment CRM daily upkeep (#43). Off unless ENROLLMENT_SCHEDULER_ENABLED.
+@app.on_event("startup")
+async def start_enrollment_scheduler():
+    from app.services import enrollment_scheduler
+    enrollment_scheduler.start()
+
+
+@app.on_event("shutdown")
+async def stop_enrollment_scheduler():
+    from app.services import enrollment_scheduler
+    await enrollment_scheduler.stop()

@@ -133,7 +133,14 @@ class TestPublicInquiry:
             (sorted(r.methods)[0], r.path) for r in app.routes
             if getattr(r, "path", "").startswith(f"{API}/public")
         )
-        assert public == [("GET", f"{PUB}/center"), ("POST", f"{PUB}/inquiries")]
+        assert public == [
+            ("GET", f"{PUB}/center"),
+            ("GET", f"{PUB}/waitlist-status/{{token}}"),
+            ("POST", f"{PUB}/inquiries"),
+            ("POST", f"{PUB}/waitlist-status/{{token}}/confirm"),
+            ("POST", f"{PUB}/waitlist-status/{{token}}/offer"),
+            ("POST", f"{PUB}/waitlist-status/{{token}}/withdraw"),
+        ]
 
 
 class TestLeadPipeline:

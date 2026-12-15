@@ -43,6 +43,14 @@ function eventText(type: string, detail?: string | null): string {
     case 'priority_changed': return `Priority ${TIER_LABEL[String(d.from)]} to ${TIER_LABEL[String(d.to)]}: ${String(d.reason ?? '')}`;
     case 'edited': return `Edited ${(d.fields as string[] | undefined)?.join(', ') ?? 'details'}`;
     case 'child_edited': return `Edited ${String(d.child ?? 'child')}`;
+    case 'offer_made': return `Offered ${String(d.age_group)} spot to ${String(d.child)}, starting ${new Date(String(d.start_date) + 'T00:00').toLocaleDateString()}`;
+    case 'offer_out_of_order': return `Offered out of order (ahead: ${(d.skipped as string[] | undefined)?.join(', ') ?? ''}): ${String(d.reason ?? '')}`;
+    case 'offer_accepted': return `${String(d.child)}'s offer accepted${d.by === 'parent' ? ' by the parent online' : ''}`;
+    case 'offer_declined': return `${String(d.child)}'s offer declined${d.by === 'parent' ? ' by the parent online' : ''}${d.keep_on_waitlist ? ', stays on the waitlist' : ''}`;
+    case 'offer_withdrawn': return `Offer to ${String(d.child)} withdrawn: ${String(d.reason ?? '')}`;
+    case 'offer_expired': return `Offer to ${String(d.child)} expired without an answer`;
+    case 'interest_confirmed': return 'Parent confirmed they are still interested';
+    case 'parent_withdrew': return `Parent left the waitlist${d.reason ? `: ${d.reason}` : ''}`;
     default: return type;
   }
 }
@@ -134,6 +142,10 @@ const LeadDrawer: React.FC<{ id: string; onClose: () => void; onChanged: (l: Lea
               {lead.phone && <p><a className="text-blue-600" href={`tel:${lead.phone}`}>{lead.phone}</a>{lead.preferred_contact && <span className="text-gray-500"> · prefers {lead.preferred_contact}</span>}</p>}
               {lead.heard_about && <p className="text-gray-600">Heard about us: {lead.heard_about}</p>}
               {lead.message && <p className="text-gray-700 bg-gray-50 rounded p-2">“{lead.message}”</p>}
+              <button type="button" onClick={() => navigator.clipboard?.writeText(lead.status_link)} className="text-blue-600 hover:underline"
+                      title="The private page where the family sees their place in line and answers offers">
+                Copy parent status link
+              </button>
             </section>
             <section className="text-sm">
               <h3 className="font-medium text-gray-900 mb-1">Children</h3>
@@ -156,9 +168,21 @@ const LeadDrawer: React.FC<{ id: string; onClose: () => void; onChanged: (l: Lea
                     <button key={s.id} onClick={() => move(s.id as ManualStage)} className="px-3 py-1 rounded-full border border-gray-300 hover:bg-gray-50">Move to {s.label}</button>
                   ))}
                 </div>
-              ) : <p className="text-gray-500">This family is {LABEL[lead.stage].toLowerCase()}; it moves through its offer.</p>}
+              ) : <p className="text-gray-500">This family is {LABEL[lead.stage].toLowerCase()}; it moves through its offer on the Waitlist page.</p>}
               {lead.lost_reason && <p className="text-gray-600 mt-2">Lost: {lead.lost_reason}</p>}
             </section>
+            {lead.offers.length > 0 && (
+              <section className="text-sm space-y-1">
+                <h3 className="font-medium text-gray-900">Offers</h3>
+                {lead.offers.map(o => (
+                  <p key={o.id}>
+                    {o.child_first_name} · {o.age_group_name} · starts {new Date(o.start_date + 'T00:00').toLocaleDateString()} ·{' '}
+                    <span className="font-medium">{o.status === 'open' ? `waiting until ${utc(o.expires_at)!.toLocaleString()}` : o.status}</span>
+                  </p>
+                ))}
+                <a href="/waitlist" className="text-blue-600">Manage on the Waitlist page</a>
+              </section>
+            )}
             <section className="text-sm space-y-2">
               <h3 className="font-medium text-gray-900">Tour</h3>
               {lead.tour_at && (
