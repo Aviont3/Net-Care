@@ -323,3 +323,63 @@ class TestDailyJob:
         from app.services import enrollment_scheduler
         assert settings.ENROLLMENT_SCHEDULER_ENABLED is False
         assert not enrollment_scheduler.is_running()
+
+
+def _family(child_first="Kid", offer_id=None, start=None):
+    body = {
+        "guardians": [{"first_name": "Pat", "last_name": "A", "email": "a@example.com", "phone_primary": "312-555-0100",
+                       "is_primary_contact": True}],
+        "children": [{"first_name": child_first, "last_name": "A",
+                      "date_of_birth": (date.today() - timedelta(days=200)).isoformat(),
+                      "enrollment_date": (start or date.today() + timedelta(days=7)).isoformat(),
+                      "guardian_relationships": [{"guardian_index": 0, "relationship_type": "mother", "is_primary": True}]}],
+        "emergency_contacts": [],
+    }
+    if offer_id:
+        body["from_offer_id"] = offer_id
+    return body
+
+
+class TestEnrollFromOffer:
+    def test_accepted_offer_enrolls_family(self, client, db, admin_headers, groups):
+        lead = _waitlisted(client, db, admin_headers, "A")
+        offer_id = _offer(client, admin_headers, lead).json()["id"]
+        client.post(f"{WL}/offers/{offer_id}/respond", json={"action": "accept"}, headers=admin_headers)
+        r = client.post(f"{API}/enrollment/family", json=_family(offer_id=offer_id), headers=admin_headers)
+        assert r.status_code == 201, r.text
+        child_id = r.json()["children"][0]["id"]
+        db.expire_all()
+        offer = db.query(WaitlistOffer).one()
+        assert offer.status == "enrolled" and str(offer.child.converted_child_id) == child_id
+        assert offer.lead.stage == "enrolled"
+        assert db.query(EmailLog).filter(EmailLog.template_key == "welcome_enrolled").count() == 1
+        assert "enrolled" in _events(db, lead)
+        # No longer held by an offer, and the status page shows Enrolled
+        assert _infant_row(client, admin_headers)["held_spots"] == 0
+        status = client.get(f"{PUB}/waitlist-status/{offer.lead.status_token}").json()
+        assert status["stage_label"] == "Enrolled" and not status["can_withdraw"]
+
+    def test_open_offer_must_be_accepted_first(self, client, db, admin_headers, groups):
+        lead = _waitlisted(client, db, admin_headers, "A")
+        offer_id = _offer(client, admin_headers, lead).json()["id"]
+        r = client.post(f"{API}/enrollment/family", json=_family(offer_id=offer_id), headers=admin_headers)
+        assert r.status_code == 409 and "accepted" in r.json()["detail"]
+        assert db.query(Child).count() == 0
+
+    def test_offer_enrolls_only_once(self, client, db, admin_headers, groups):
+        lead = _waitlisted(client, db, admin_headers, "A")
+        offer_id = _offer(client, admin_headers, lead).json()["id"]
+        client.post(f"{WL}/offers/{offer_id}/respond", json={"action": "accept"}, headers=admin_headers)
+        assert client.post(f"{API}/enrollment/family", json=_family(offer_id=offer_id), headers=admin_headers).status_code == 201
+        again = client.post(f"{API}/enrollment/family", json=_family(offer_id=offer_id), headers=admin_headers)
+        assert again.status_code == 409
+        assert db.query(Child).count() == 1
+
+    def test_unknown_offer(self, client, admin_headers):
+        r = client.post(f"{API}/enrollment/family", json=_family(offer_id="00000000-0000-0000-0000-000000000000"),
+                        headers=admin_headers)
+        assert r.status_code == 404
+
+    def test_plain_enrollment_unchanged(self, client, db, admin_headers):
+        assert client.post(f"{API}/enrollment/family", json=_family(), headers=admin_headers).status_code == 201
+        assert db.query(EmailLog).count() == 0

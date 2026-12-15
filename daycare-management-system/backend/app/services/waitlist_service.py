@@ -298,6 +298,37 @@ def expire(db: Session, offer: WaitlistOffer, at: datetime) -> None:
     db.commit()
 
 
+# ── Enrollment from an accepted offer (PR 4) ──────────────────
+
+def check_can_enroll(offer: WaitlistOffer) -> None:
+    if offer.status == "open":
+        raise PipelineError("The family hasn't accepted this offer yet")
+    if offer.status != "accepted":
+        raise PipelineError(f"This offer is {offer.status}; only accepted offers can be enrolled")
+
+
+def mark_enrolled(db: Session, offer: WaitlistOffer, child: Child, actor: User) -> None:
+    """Link the new Child to the offer and close the family's pipeline. Does not commit,
+    so it rides in the enrollment transaction."""
+    check_can_enroll(offer)
+    lead = offer.lead
+    at = now()
+    offer.status = "enrolled"
+    offer.child.converted_child_id = child.id
+    previous = lead.stage
+    lead.stage, lead.stage_changed_at = "enrolled", at
+    log_event(db, lead, "enrolled", actor, child=child.first_name, start_date=child.enrollment_date.isoformat())
+    log_event(db, lead, "stage_changed", actor, **{"from": previous, "to": "enrolled"})
+
+
+def send_welcome(db: Session, offer: WaitlistOffer, child: Child) -> None:
+    start = child.enrollment_date
+    lead_service.send_lead_email(db, offer.lead, "welcome_enrolled", {
+        "child_first_name": child.first_name,
+        "start_date": f"{start:%A, %B} {start.day}",
+    })
+
+
 # ── Parent actions from the status page ───────────────────────
 
 def parent_withdraw(db: Session, lead: Lead, reason: Optional[str]) -> None:

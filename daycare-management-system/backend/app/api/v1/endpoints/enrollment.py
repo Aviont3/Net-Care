@@ -10,6 +10,9 @@ from app.database import get_db
 from app.core.security import get_current_user
 from app.models.user import User
 from app.models.child import Child, Parent, ChildParent, EmergencyContact, AuthorizedPickup
+from app.models.enrollment_crm import WaitlistOffer
+from app.services import waitlist_service
+from app.services.lead_service import PipelineError
 
 router = APIRouter()
 
@@ -65,6 +68,9 @@ class FamilyEnrollmentRequest(BaseModel):
     guardians: List[GuardianInput]
     children: List[ChildInput]
     emergency_contacts: List[EmergencyContactInput] = []
+    # Enrolling a family from an accepted waitlist offer (#43, PR 4): closes
+    # the offer and the family's pipeline and sends the welcome email.
+    from_offer_id: Optional[UUID] = None
 
 
 # ── Endpoint ───────────────────────────────────────────────────
@@ -83,6 +89,16 @@ async def enroll_family(
         raise HTTPException(status_code=400, detail="At least one guardian is required")
     if not payload.children:
         raise HTTPException(status_code=400, detail="At least one child is required")
+
+    offer = None
+    if payload.from_offer_id:
+        offer = db.query(WaitlistOffer).filter(WaitlistOffer.id == payload.from_offer_id).first()
+        if not offer:
+            raise HTTPException(status_code=404, detail="Waitlist offer not found")
+        try:
+            waitlist_service.check_can_enroll(offer)
+        except PipelineError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
 
     try:
         # 1. Create guardian (Parent) records
@@ -129,7 +145,17 @@ async def enroll_family(
                 )
                 db.add(ec)
 
+        offered_child = None
+        if offer:
+            # The new child that matches the offered child by first name (else the first child).
+            wanted = offer.child.first_name.strip().lower()
+            offered_child = next((c for c in created_children if c.first_name.strip().lower() == wanted),
+                                 created_children[0])
+            waitlist_service.mark_enrolled(db, offer, offered_child, current_user)
+
         db.commit()
+        if offer:
+            waitlist_service.send_welcome(db, offer, offered_child)
 
         return {
             "message": "Family enrolled successfully",

@@ -7,7 +7,7 @@ test.use({ storageState: authFile('admin') });
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
-test('admin offers a waitlist spot and the parent accepts it from their link', async ({ page, request, browser }) => {
+test('admin offers a spot, the parent accepts from their link, admin enrolls the child', async ({ page, request, browser }) => {
   const headers = { Authorization: `Bearer ${await apiToken(request, 'admin')}` };
   const api = (path: string) => `${API_URL}/api/v1${path}`;
 
@@ -24,7 +24,7 @@ test('admin offers a waitlist spot and the parent accepts it from their link', a
   const created = await request.post(api('/leads/'), {
     headers,
     data: {
-      parent_first_name: 'Wendy', parent_last_name: last, email: 'wendy.waitlist@e2e.example.com', source: 'phone',
+      parent_first_name: 'Wendy', parent_last_name: last, email: 'wendy.waitlist@e2e.example.com', phone: '312-555-0142', source: 'phone',
       children: [{ first_name: 'Willa', birth_date: isoDay(born), days_needed: [] }],
     },
   });
@@ -56,5 +56,24 @@ test('admin offers a waitlist spot and the parent accepts it from their link', a
   await parent.close();
 
   await page.reload();
-  await expect(page.getByRole('row').filter({ hasText: last })).toContainText('Accepted');
+  const accepted = page.getByRole('row').filter({ hasText: last });
+  await expect(accepted).toContainText('Accepted');
+
+  // Enroll from the accepted offer: the wizard is prefilled from the inquiry.
+  await accepted.getByRole('link', { name: 'Enroll' }).click();
+  await expect(page.getByText(/Enrolling Willa from the waitlist/)).toBeVisible();
+  await expect(page.getByPlaceholder('312-555-0123')).toHaveValue('312-555-0142');
+  await page.getByRole('button', { name: 'Next →' }).click(); // guardians
+  await page.getByRole('button', { name: 'Next →' }).click(); // children
+  await page.getByPlaceholder('Jane Smith').fill('Grace Grandma');
+  await page.getByPlaceholder('Grandmother, Aunt...').fill('Grandmother');
+  await page.getByPlaceholder('312-555-0000').fill('312-555-0177');
+  await page.getByRole('button', { name: 'Next →' }).click(); // emergency contacts
+  await page.getByRole('button', { name: /Enroll Family/ }).click();
+  await expect(page).toHaveURL(/\/waitlist$/);
+  await expect(page.getByRole('row').filter({ hasText: last })).toHaveCount(0);
+
+  const after = await (await request.get(api(`/leads/${lead.id}`), { headers })).json();
+  expect(after.stage).toBe('enrolled');
+  expect(after.children[0].converted_child_id).toBeTruthy();
 });

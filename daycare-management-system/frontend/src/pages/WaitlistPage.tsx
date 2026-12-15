@@ -188,6 +188,9 @@ export const WaitlistPage: React.FC = () => {
                             <button onClick={() => decline(o)} className="text-gray-700 hover:underline">Declined</button>
                           </>
                         )}
+                        {o.status === 'accepted' && (
+                          <a href={`/enroll?offer=${o.id}&lead=${o.lead_id}`} className="px-3 py-1 rounded-lg bg-green-600 text-white font-medium">Enroll</a>
+                        )}
                         {isAdmin && <button onClick={() => withdraw(o)} className="text-red-600 hover:underline">Withdraw</button>}
                       </td>
                     </tr>

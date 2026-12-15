@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import api from '@/services/api';
+import { leadService, type Offer } from '@/services/enrollmentCrmService';
 
 // ── Types ──────────────────────────────────────────────────────
 
@@ -69,6 +70,27 @@ export const EnrollFamilyWizard: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Enrolling from an accepted waitlist offer (/enroll?offer=…&lead=…): prefill
+  // the parent and the offered child, and close the offer on submit.
+  const [params] = useSearchParams();
+  const offerId = params.get('offer');
+  const leadId = params.get('lead');
+  const [offer, setOffer] = useState<Offer | null>(null);
+  useEffect(() => {
+    if (!offerId || !leadId) return;
+    leadService.get(leadId).then(lead => {
+      const o = lead.offers.find(x => x.id === offerId);
+      if (!o) { setError('That waitlist offer was not found.'); return; }
+      setOffer(o);
+      const kid = lead.children.find(c => c.id === o.lead_child_id);
+      setGuardians([{ ...BLANK_GUARDIAN, is_primary_contact: true, first_name: lead.parent_first_name,
+        last_name: lead.parent_last_name, email: lead.email ?? '', phone_primary: lead.phone ?? '' }]);
+      setChildren([{ ...BLANK_CHILD(), first_name: kid?.first_name ?? o.child_first_name,
+        last_name: kid?.last_name || lead.parent_last_name, date_of_birth: kid?.birth_date ?? '',
+        enrollment_date: o.start_date }]);
+    }).catch(() => setError('Could not load the waitlist family.'));
+  }, [offerId, leadId]);
+
   // ── Guardian helpers ──
   const setGuardian = (i: number, patch: Partial<Guardian>) =>
     setGuardians(gs => gs.map((g, idx) => idx === i ? { ...g, ...patch } : g));
@@ -127,8 +149,9 @@ export const EnrollFamilyWizard: React.FC = () => {
         guardians,
         children,
         emergency_contacts: emergencyContacts,
+        from_offer_id: offer?.id,
       });
-      navigate('/children');
+      navigate(offer ? '/waitlist' : '/children');
     } catch (e: any) {
       setError(e?.response?.data?.detail ?? 'Enrollment failed. Please try again.');
     } finally { setSubmitting(false); }
@@ -140,6 +163,12 @@ export const EnrollFamilyWizard: React.FC = () => {
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-900">Enroll a Family</h1>
           <p className="mt-1 text-gray-600">Add guardians, children, and emergency contacts in one step.</p>
+          {offer && (
+            <p className="mt-3 rounded-lg bg-green-50 border border-green-200 text-green-800 px-4 py-2 text-sm" role="status">
+              Enrolling {offer.child_first_name} from the waitlist ({offer.age_group_name}, starting {new Date(offer.start_date + 'T00:00').toLocaleDateString()}).
+              Details from their inquiry are filled in. The family gets a welcome email when you submit.
+            </p>
+          )}
         </div>
 
         {/* Step indicator */}
