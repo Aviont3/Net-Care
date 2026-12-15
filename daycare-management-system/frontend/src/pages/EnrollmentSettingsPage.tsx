@@ -12,7 +12,7 @@ import {
 // Enrollment settings (#43, PR 1): licensed age groups with open spots, and
 // the wording of the automatic waitlist emails.
 
-type Tab = 'groups' | 'emails';
+type Tab = 'groups' | 'emails' | 'form';
 
 const EMPTY_GROUP: AgeGroupInput = { name: '', min_age_months: 0, max_age_months: 12, licensed_capacity: 4 };
 
@@ -276,6 +276,34 @@ const EmailsTab: React.FC = () => {
   );
 };
 
+const InquiryFormTab: React.FC = () => {
+  const link = `${window.location.origin}/inquire`;
+  const embed = `<iframe src="${link}?embed=1" title="Enrollment inquiry" style="width:100%;min-height:1100px;border:0"></iframe>`;
+  const [copied, setCopied] = useState('');
+  const copy = (text: string, what: string) => {
+    navigator.clipboard?.writeText(text).then(() => setCopied(what)).catch(() => setCopied(''));
+  };
+  return (
+    <div className="space-y-4 max-w-3xl">
+      <p className="text-sm text-gray-600">Families fill in this form to join your pipeline. Each inquiry lands in the Inquiry column on the Enrollment page and gets the "Inquiry received" email.</p>
+      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
+        <h3 className="font-semibold text-gray-900">Share a link</h3>
+        <div className="flex gap-2">
+          <input readOnly value={link} className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50" aria-label="Inquiry form link" />
+          <button onClick={() => copy(link, 'link')} className="border border-gray-300 rounded-lg px-3 py-2 text-sm">{copied === 'link' ? 'Copied' : 'Copy'}</button>
+          <a href={link} target="_blank" rel="noreferrer" className="border border-gray-300 rounded-lg px-3 py-2 text-sm">Open</a>
+        </div>
+      </div>
+      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
+        <h3 className="font-semibold text-gray-900">Put it on your website</h3>
+        <p className="text-sm text-gray-600">Paste this code where you want the form to appear.</p>
+        <textarea readOnly rows={3} value={embed} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono bg-gray-50" aria-label="Embed code" />
+        <button onClick={() => copy(embed, 'embed')} className="border border-gray-300 rounded-lg px-3 py-2 text-sm">{copied === 'embed' ? 'Copied' : 'Copy code'}</button>
+      </div>
+    </div>
+  );
+};
+
 export const EnrollmentSettingsPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>('groups');
   return (
@@ -286,14 +314,14 @@ export const EnrollmentSettingsPage: React.FC = () => {
           <p className="text-gray-600 text-sm mt-1">Set your licensed age groups and the emails families get as they move through the waitlist.</p>
         </div>
         <div className="flex gap-2 border-b border-gray-200">
-          {([['groups', 'Age groups and capacity'], ['emails', 'Waitlist emails']] as [Tab, string][]).map(([id, label]) => (
+          {([['groups', 'Age groups and capacity'], ['emails', 'Waitlist emails'], ['form', 'Inquiry form']] as [Tab, string][]).map(([id, label]) => (
             <button key={id} onClick={() => setTab(id)}
                     className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
               {label}
             </button>
           ))}
         </div>
-        {tab === 'groups' ? <AgeGroupsTab /> : <EmailsTab />}
+        {tab === 'groups' ? <AgeGroupsTab /> : tab === 'emails' ? <EmailsTab /> : <InquiryFormTab />}
       </div>
     </AdminLayout>
   );

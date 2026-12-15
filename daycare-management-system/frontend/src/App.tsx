@@ -18,6 +18,8 @@ import { CACFPClaimsPage } from '@/pages/CACFPClaimsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
 import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
+import { EnrollmentPipelinePage } from '@/pages/EnrollmentPipelinePage';
+import { InquiryPage } from '@/pages/InquiryPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
 function App() {
@@ -29,6 +31,7 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/kiosk" element={<CheckInKiosk />} />
+          <Route path="/inquire" element={<InquiryPage />} />
 
           {/* Protected Routes */}
           <Route
@@ -139,6 +142,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="admin">
                 <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/enrollment"
+            element={
+              <ProtectedRoute>
+                <EnrollmentPipelinePage />
               </ProtectedRoute>
             }
           />
