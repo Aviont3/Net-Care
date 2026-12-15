@@ -24,6 +24,8 @@ from app.api.v1.endpoints import (
     data_export,
     family_import,
     checkin_codes,
+    age_groups,
+    email_templates,
 )
 
 api_router = APIRouter()
@@ -51,6 +53,8 @@ api_router.include_router(reports.router, prefix="/reports", tags=["Daily Report
 api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"], dependencies=STAFF_ONLY)
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
+api_router.include_router(age_groups.router, prefix="/age-groups", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
+api_router.include_router(email_templates.router, prefix="/email-templates", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
 api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], dependencies=STAFF_ONLY)
 api_router.include_router(data_export.router, prefix="/data-export", tags=["Data Export"], dependencies=STAFF_ONLY)
 api_router.include_router(family_import.router, prefix="/imports", tags=["Family Import"], dependencies=STAFF_ONLY)

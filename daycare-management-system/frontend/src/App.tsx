@@ -17,6 +17,7 @@ import { CompliancePage } from '@/pages/CompliancePage';
 import { CACFPClaimsPage } from '@/pages/CACFPClaimsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
+import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
 function App() {
@@ -138,6 +139,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="admin">
                 <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/enrollment-settings"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <EnrollmentSettingsPage />
               </ProtectedRoute>
             }
           />
