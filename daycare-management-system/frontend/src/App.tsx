@@ -19,6 +19,7 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { LicensingReportPage } from '@/pages/LicensingReportPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
+import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 
 function App() {
@@ -150,6 +151,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="admin">
                 <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/enrollment-settings"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <EnrollmentSettingsPage />
               </ProtectedRoute>
             }
           />

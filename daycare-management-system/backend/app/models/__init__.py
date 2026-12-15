@@ -46,6 +46,9 @@ from app.models.communication import (
 # Compliance Monitoring Models
 from app.models.compliance_monitoring import ComplianceAlert
 
+# Enrollment CRM Models (#43)
+from app.models.enrollment_crm import AgeGroup, EmailTemplate, EmailLog
+
 __all__ = [
     "BaseModel",
     "User",
@@ -75,4 +78,8 @@ __all__ = [
     "Announcement",
     # Compliance Monitoring
     "ComplianceAlert",
+    # Enrollment CRM
+    "AgeGroup",
+    "EmailTemplate",
+    "EmailLog",
 ]
