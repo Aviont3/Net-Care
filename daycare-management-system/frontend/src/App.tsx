@@ -16,6 +16,7 @@ import { ParentDashboard } from '@/pages/parent/ParentDashboard';
 import { CompliancePage } from '@/pages/CompliancePage';
 import { CACFPClaimsPage } from '@/pages/CACFPClaimsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { BillingPage } from '@/pages/BillingPage';
 import { LicensingReportPage } from '@/pages/LicensingReportPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
@@ -128,6 +129,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <CACFPClaimsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/billing"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <BillingPage />
               </ProtectedRoute>
             }
           />

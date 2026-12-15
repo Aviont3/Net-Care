@@ -1,7 +1,7 @@
 """add waitlist_offers and lead check-in columns (enrollment CRM #43, PR 3)
 
 Revision ID: f0a1b2c3d4e6
-Revises: d0e1f2a3b4c5
+Revises: b2c3d4e5f6a7
 Create Date: 2026-12-15 18:00:00.000000
 """
 from typing import Sequence, Union
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision: str = 'f0a1b2c3d4e6'
-down_revision: Union[str, None] = 'd0e1f2a3b4c5'
+down_revision: Union[str, None] = 'b2c3d4e5f6a7'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
