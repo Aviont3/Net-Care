@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { mediaSrc } from '@/services/media';
 import { parentFeedService, type Caregiver, type ParentActivity, type ParentIncident } from '@/services/parentFeedService';
 
 const TYPE_DOT: Record<string, string> = {
@@ -46,6 +47,11 @@ export const ChildFeed: React.FC<{ childId: string }> = ({ childId }) => {
                     <span className="font-medium capitalize">{a.meal_type ?? a.activity_type}</span>: {a.activity_name}
                   </p>
                   {a.description && <p className="text-sm text-gray-600">{a.description}</p>}
+                  {a.photo_url && (
+                    <img src={mediaSrc(a.photo_url)} alt="" loading="lazy" draggable={false}
+                      onContextMenu={e => e.preventDefault()}
+                      className="mt-2 max-h-48 rounded-lg border border-gray-100 object-cover" />
+                  )}
                   <p className="text-xs text-gray-400">
                     {fmtDay(a.activity_date)} {fmtTime(a.activity_time)}{a.logged_by && ` · ${by(a.logged_by)}`}
                   </p>

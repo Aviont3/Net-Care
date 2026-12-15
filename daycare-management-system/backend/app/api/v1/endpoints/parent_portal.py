@@ -11,6 +11,7 @@ from app.models.communication import DailyReport
 from app.models.daily_operations import Activity, Attendance
 from app.models.health_safety import IncidentReport
 from app.services.custody import portal_allowed
+from app.services.media import signed_url, stored_path
 from app.services.parent_privacy import LICENSING_STATEMENT, Redactor, caregiver, feed_cutoff
 
 router = APIRouter()
@@ -172,7 +173,7 @@ async def get_child_activities(
     Last 7 days of activity entries for a child (#27, #29, #30).
     An entry appears PARENT_FEED_DELAY_MINUTES after staff log it. Other
     children's names are redacted, and the caregiver shows as first name and
-    role only. Photos are not included until signed media links ship (#28).
+    role only. Photos come as watermarked, 15-minute signed links (#28).
     """
     _verify_child_access(db, current_user, child_id)
     since = date.today() - timedelta(days=7)
@@ -201,6 +202,8 @@ async def get_child_activities(
             "notes": a.notes,
             "mood": a.mood,
             "duration_minutes": a.duration_minutes,
+            # Watermarked with this parent's account id, link expires in 15 min (#28).
+            "photo_url": signed_url(a.photo_url, viewer_id=current_user.id, watermark=True) if stored_path(a.photo_url) else None,
             "logged_by": caregiver(staff),
         }
         redactor.redact_fields(item, ("activity_name", "description", "notes"))

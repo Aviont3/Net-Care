@@ -80,7 +80,7 @@ def test_feed_redacts_other_children_and_shows_first_name_only(client, db, world
     assert f"{PLACEHOLDER}'s tower" in item["description"]
     assert "Ava" in item["description"] and "Leo" in item["description"]  # own children stay
     assert item["logged_by"] == {"first_name": "Jordan", "role_title": "Caregiver"}
-    assert "Smithers" not in str(item) and "photo_url" not in item
+    assert "Smithers" not in str(item) and item["photo_url"] is None
 
 
 def test_incidents_need_parent_notification_and_are_redacted(client, db, world):

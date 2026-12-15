@@ -17,6 +17,8 @@ export interface ParentActivity {
   notes: string | null;
   mood: string | null;
   duration_minutes: number | null;
+  /** Watermarked, 15-minute signed link (#28). */
+  photo_url: string | null;
   logged_by: Caregiver | null;
 }
 
