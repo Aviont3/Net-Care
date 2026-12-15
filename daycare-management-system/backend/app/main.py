@@ -30,8 +30,8 @@ app.add_middleware(CSRFMiddleware)
 # 3. Rate limiting
 app.add_middleware(
     RateLimitMiddleware,
-    requests_per_minute=100,
-    login_requests_per_minute=30,
+    requests_per_minute=settings.RATE_LIMIT_PER_MINUTE,
+    login_requests_per_minute=settings.LOGIN_RATE_LIMIT_PER_MINUTE,
 )
 # 4. CORS — outermost (added last). Handles OPTIONS preflight before
 #    any other middleware processes the request.
