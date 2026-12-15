@@ -1,8 +1,8 @@
 # Age Group Endpoints (enrollment CRM, issue #43)
 # ============================================
 # Licensed age groups and capacity. Staff can read; admins manage.
-# Open spots = licensed capacity minus active children whose age today falls
-# in the group. Accepted waitlist offers will also count once offers ship.
+# Open spots = licensed capacity minus active children whose age that day
+# falls in the group, minus spots held by open or accepted waitlist offers.
 
 from datetime import date
 from typing import List
@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
 from app.database import get_db
-from app.models.child import Child
 from app.models.enrollment_crm import AgeGroup
 from app.models.user import User
+from app.services import waitlist_service
 from app.schemas.enrollment_crm import (
     AgeGroupCapacity,
     AgeGroupCreate,
@@ -29,13 +29,6 @@ router = APIRouter()
 def _require_admin(user: User) -> None:
     if user.role != "admin":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can manage age groups")
-
-
-def age_in_months(dob: date, on: date) -> int:
-    months = (on.year - dob.year) * 12 + (on.month - dob.month)
-    if on.day < dob.day:
-        months -= 1
-    return months
 
 
 def _check_overlap(db: Session, min_m: int, max_m: int, exclude_id: UUID = None) -> None:
@@ -79,30 +72,15 @@ async def capacity(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Enrolled children and open spots per active age group (by age today, or on `on`)."""
-    on = on or date.today()
-    groups = (
-        db.query(AgeGroup)
-        .filter(AgeGroup.is_active == True)  # noqa: E712
-        .order_by(AgeGroup.sort_order, AgeGroup.min_age_months)
-        .all()
-    )
-    dobs = [
-        dob for (dob,) in db.query(Child.date_of_birth).filter(
-            Child.is_active == True,  # noqa: E712
-            Child.enrollment_date <= on,
-        ).all()
+    """Enrolled children, spots held by waitlist offers, and open spots per active age group
+    (children counted by their age today, or on `on`)."""
+    return [
+        AgeGroupCapacity.model_validate({
+            **AgeGroupResponse.model_validate(row.group).model_dump(),
+            "enrolled_count": row.enrolled, "held_spots": row.held, "open_spots": row.open_spots,
+        })
+        for row in waitlist_service.capacity(db, on)
     ]
-    ages = [age_in_months(d, on) for d in dobs]
-    result = []
-    for g in groups:
-        enrolled = sum(1 for a in ages if g.min_age_months <= a < g.max_age_months)
-        item = AgeGroupCapacity.model_validate(
-            {**AgeGroupResponse.model_validate(g).model_dump(), "enrolled_count": enrolled,
-             "open_spots": max(g.licensed_capacity - enrolled, 0)}
-        )
-        result.append(item)
-    return result
 
 
 @router.post("/", response_model=AgeGroupResponse, status_code=status.HTTP_201_CREATED)

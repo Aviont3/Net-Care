@@ -225,7 +225,7 @@ def format_local(dt_utc: datetime) -> str:
 
 def send_due_tour_reminders(db: Session, at: Optional[datetime] = None) -> int:
     """Email families whose tour is 12 to 36 hours away and who haven't had a reminder.
-    Safe to run more than once; PR 3 schedules it daily."""
+    Safe to run more than once; part of waitlist_service.run_daily."""
     at = at or now()
     due = (
         db.query(Lead)

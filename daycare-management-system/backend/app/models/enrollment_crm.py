@@ -2,7 +2,7 @@
 # ============================================
 # Age groups with licensed capacity, editable email templates, a log of every
 # email sent (PR 1), and the lead pipeline: leads, their children and a
-# timeline of events (PR 2). Waitlist offers come in PR 3.
+# timeline of events (PR 2), and waitlist offers (PR 3).
 
 from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
@@ -99,11 +99,17 @@ class Lead(BaseModel):
     tour_outcome = Column(String(20))  # attended, no_show, cancelled
     tour_reminder_sent_at = Column(DateTime)
 
+    # Waitlist upkeep (PR 3): monthly "still interested?" emails and the
+    # parent's answer from their status page.
+    last_checkin_sent_at = Column(DateTime)
+    interest_confirmed_at = Column(DateTime)
+
     status_token = Column(String(64), nullable=False, unique=True, index=True)
     assigned_to = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
 
     children = relationship("LeadChild", back_populates="lead", cascade="all, delete-orphan", order_by="LeadChild.created_at")
     events = relationship("LeadEvent", back_populates="lead", cascade="all, delete-orphan", order_by="LeadEvent.created_at")
+    offers = relationship("WaitlistOffer", back_populates="lead", cascade="all, delete-orphan", order_by="WaitlistOffer.created_at")
     assignee = relationship("User", foreign_keys=[assigned_to])
 
     def __repr__(self):
@@ -139,3 +145,39 @@ class LeadEvent(BaseModel):
 
     lead = relationship("Lead", back_populates="events")
     actor = relationship("User", foreign_keys=[actor_id])
+
+
+# ── Waitlist offers (PR 3) ────────────────────────────────────
+
+OFFER_STATUSES = ("open", "accepted", "declined", "expired", "withdrawn", "enrolled")
+# Offers that hold a spot: counted against capacity until they close.
+HOLDING_OFFER_STATUSES = ("open", "accepted")
+
+
+class WaitlistOffer(BaseModel):
+    """
+    A spot offered to one child on the waitlist. While open or accepted it
+    holds a spot in its age group. One open offer per family at a time.
+    `enrolled` is set when PR 4 turns the family into an enrolled child.
+    """
+    __tablename__ = "waitlist_offers"
+
+    lead_id = Column(UUID(as_uuid=True), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, index=True)
+    lead_child_id = Column(UUID(as_uuid=True), ForeignKey("lead_children.id", ondelete="CASCADE"), nullable=False, index=True)
+    age_group_id = Column(UUID(as_uuid=True), ForeignKey("age_groups.id"), nullable=False, index=True)
+    start_date = Column(Date, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    status = Column(String(20), nullable=False, default="open", index=True)
+    responded_at = Column(DateTime)
+    response_note = Column(String(255))
+    expiring_reminder_sent_at = Column(DateTime)
+    note = Column(Text)
+    made_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+
+    lead = relationship("Lead", back_populates="offers")
+    child = relationship("LeadChild")
+    age_group = relationship("AgeGroup")
+    maker = relationship("User", foreign_keys=[made_by])
+
+    def __repr__(self):
+        return f"<WaitlistOffer {self.status} {self.start_date}>"

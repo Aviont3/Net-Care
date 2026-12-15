@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.security import get_current_user
 from app.database import get_db
-from app.models.enrollment_crm import AgeGroup, LEAD_STAGES, Lead, LeadChild
+from app.models.enrollment_crm import AgeGroup, LEAD_STAGES, Lead, LeadChild, WaitlistOffer
 from app.models.user import User
 from app.schemas.enrollment_crm import (
     LeadChildResponse,
@@ -26,6 +26,7 @@ from app.schemas.enrollment_crm import (
     LeadResponse,
     LeadUpdate,
     NoteCreate,
+    OfferResponse,
     StageChange,
     TourOutcome,
     TourReminderRun,
@@ -65,6 +66,17 @@ def _lead_out(lead: Lead) -> LeadResponse:
     return LeadResponse(**_lead_fields(lead))
 
 
+def offer_out(o: WaitlistOffer) -> OfferResponse:
+    return OfferResponse(
+        id=o.id, lead_id=o.lead_id, lead_child_id=o.lead_child_id, child_first_name=o.child.first_name,
+        parent_name=f"{o.lead.parent_first_name} {o.lead.parent_last_name}",
+        age_group_id=o.age_group_id, age_group_name=o.age_group.name, start_date=o.start_date,
+        expires_at=o.expires_at, status=o.status, responded_at=o.responded_at,
+        response_note=o.response_note, note=o.note, created_at=o.created_at,
+        made_by_name=f"{o.maker.first_name} {o.maker.last_name}" if o.maker else None,
+    )
+
+
 def _detail_out(lead: Lead) -> LeadDetailResponse:
     events = [
         LeadEventResponse(
@@ -73,7 +85,9 @@ def _detail_out(lead: Lead) -> LeadDetailResponse:
         )
         for e in sorted(lead.events, key=lambda e: e.created_at, reverse=True)
     ]
-    return LeadDetailResponse(**_lead_fields(lead), events=events)
+    offers = [offer_out(o) for o in sorted(lead.offers, key=lambda o: o.created_at, reverse=True)]
+    return LeadDetailResponse(**_lead_fields(lead), events=events, offers=offers,
+                              status_link=lead_service.status_link(lead))
 
 
 def _get_or_404(db: Session, lead_id: UUID) -> Lead:
@@ -132,7 +146,7 @@ async def create_lead(data: LeadCreate, db: Session = Depends(get_db), current_u
 
 @router.post("/tour-reminders/run", response_model=TourReminderRun)
 async def run_tour_reminders(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    """Send reminders for tours 12 to 36 hours away. Admin only; runs daily once the scheduler ships."""
+    """Send reminders for tours 12 to 36 hours away. Admin only; the daily job also runs it."""
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Only admins can run reminders")
     return TourReminderRun(sent=lead_service.send_due_tour_reminders(db))

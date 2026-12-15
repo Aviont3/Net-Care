@@ -14,6 +14,7 @@ export interface AgeGroup {
 
 export interface AgeGroupCapacity extends AgeGroup {
   enrolled_count: number;
+  held_spots: number; // open or accepted waitlist offers
   open_spots: number;
 }
 
@@ -141,6 +142,8 @@ export interface Lead {
 
 export interface LeadDetail extends Lead {
   events: LeadEvent[];
+  offers: Offer[];
+  status_link: string;
 }
 
 export interface PublicInquiry {
@@ -203,5 +206,132 @@ export const publicInquiryService = {
   },
   async submit(data: PublicInquiry): Promise<{ message: string }> {
     return (await api.post(`${PUBLIC}/inquiries`, data)).data;
+  },
+};
+
+// ── Waitlist and spot offers (PR 3) ─────────────────────────
+
+export type OfferStatus = 'open' | 'accepted' | 'declined' | 'expired' | 'withdrawn' | 'enrolled';
+
+export interface Offer {
+  id: string;
+  lead_id: string;
+  lead_child_id: string;
+  child_first_name: string;
+  parent_name: string;
+  age_group_id: string;
+  age_group_name: string;
+  start_date: string;
+  expires_at: string;
+  status: OfferStatus;
+  responded_at?: string | null;
+  response_note?: string | null;
+  note?: string | null;
+  made_by_name?: string | null;
+  created_at: string;
+}
+
+export interface WaitlistEntry {
+  position: number;
+  lead_id: string;
+  lead_child_id: string;
+  child_first_name: string;
+  child_last_name?: string | null;
+  birth_date?: string | null;
+  due_date?: string | null;
+  desired_start_date?: string | null;
+  days_needed: DayCode[];
+  parent_name: string;
+  email?: string | null;
+  phone?: string | null;
+  priority_tier: Tier;
+  waitlist_added_at?: string | null;
+  last_checkin_sent_at?: string | null;
+  interest_confirmed_at?: string | null;
+}
+
+export interface WaitlistGroup {
+  age_group_id?: string | null;
+  age_group_name: string;
+  licensed_capacity?: number | null;
+  enrolled_count?: number | null;
+  held_spots?: number | null;
+  open_spots?: number | null;
+  entries: WaitlistEntry[];
+}
+
+export interface OfferInput {
+  lead_id: string;
+  lead_child_id: string;
+  start_date: string;
+  respond_days: number;
+  note?: string;
+  skip_reason?: string;
+}
+
+export interface DailyJobResult {
+  offers_expired: number;
+  expiring_reminders: number;
+  waitlist_checkins: number;
+  tour_reminders: number;
+}
+
+const WAITLIST = '/api/v1/waitlist';
+
+export const waitlistService = {
+  async list(): Promise<WaitlistGroup[]> {
+    return (await api.get(`${WAITLIST}/`)).data;
+  },
+  async offers(status?: OfferStatus): Promise<Offer[]> {
+    return (await api.get(`${WAITLIST}/offers`, { params: status ? { status } : {} })).data;
+  },
+  async makeOffer(data: OfferInput): Promise<Offer> {
+    return (await api.post(`${WAITLIST}/offers`, data)).data;
+  },
+  async respond(id: string, action: 'accept' | 'decline', keep_on_waitlist = true, note?: string): Promise<Offer> {
+    return (await api.post(`${WAITLIST}/offers/${id}/respond`, { action, keep_on_waitlist, note })).data;
+  },
+  async withdraw(id: string, reason: string): Promise<Offer> {
+    return (await api.post(`${WAITLIST}/offers/${id}/withdraw`, { reason })).data;
+  },
+  async runDaily(): Promise<DailyJobResult> {
+    return (await api.post(`${WAITLIST}/run-daily`)).data;
+  },
+};
+
+// Parent status page (public, reached by the secret link in emails)
+
+export interface WaitlistStatus {
+  center_name: string;
+  center_phone: string;
+  parent_first_name: string;
+  stage: Stage;
+  stage_label: string;
+  children: { first_name: string; age_group_name?: string | null; position?: number | null; waitlist_size?: number | null }[];
+  offer?: {
+    child_first_name: string;
+    age_group_name: string;
+    start_date: string;
+    expires_at: string;
+    expires_label: string;
+    status: OfferStatus;
+  } | null;
+  interest_confirmed_at?: string | null;
+  can_confirm: boolean;
+  can_withdraw: boolean;
+}
+
+export const waitlistStatusService = {
+  async get(token: string): Promise<WaitlistStatus> {
+    return (await api.get(`${PUBLIC}/waitlist-status/${encodeURIComponent(token)}`)).data;
+  },
+  async answer(token: string, action: 'accept' | 'decline', keep_on_waitlist = true): Promise<WaitlistStatus> {
+    return (await api.post(`${PUBLIC}/waitlist-status/${encodeURIComponent(token)}/offer`, { action, keep_on_waitlist })).data;
+  },
+  async confirm(token: string): Promise<WaitlistStatus> {
+    return (await api.post(`${PUBLIC}/waitlist-status/${encodeURIComponent(token)}/confirm`)).data;
+  },
+  async withdraw(token: string, reason?: string): Promise<WaitlistStatus> {
+    return (await api.post(`${PUBLIC}/waitlist-status/${encodeURIComponent(token)}/withdraw`, { reason })).data;
   },
 };

@@ -42,6 +42,10 @@ Backend variables:
 | `BACKEND_CORS_ORIGINS` | The Vercel production URL, for example `https://app.netcare.app` (comma-separated if several). The CSRF check uses this list too. |
 | `OPENAI_API_KEY`, `SENDGRID_API_KEY` | Required by settings |
 | `SENDGRID_FROM_EMAIL`, `TWILIO_*`, `AWS_*`, `DAYCARE_*`, `DCFS_LICENSE_NUMBER` | As needed (see `backend/.env.example`) |
+| `EMAIL_BACKEND` | `sendgrid` to really send enrollment emails (default `console` only logs them) |
+| `PUBLIC_APP_URL` | The Vercel production URL; used for the parent waitlist status links in emails |
+| `CENTER_TIMEZONE` | Time zone for tour and offer times shown to families (default `America/Chicago`) |
+| `ENROLLMENT_SCHEDULER_ENABLED` | `true` to expire waitlist offers and send offer reminders, tour reminders and monthly waitlist check-ins on their own (admins can also run it from the Waitlist page) |
 
 ### 2. Vercel (frontend)
 

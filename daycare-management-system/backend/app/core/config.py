@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     PUBLIC_APP_URL: str = "http://localhost:5173"
     # Center time zone for times shown to families (tour reminders).
     CENTER_TIMEZONE: str = "America/Chicago"
+    # Runs the enrollment CRM's daily upkeep (expire offers, offer and tour
+    # reminders, monthly waitlist check-ins) inside the API process.
+    # Turn on in production; admins can also run it from the Waitlist page.
+    ENROLLMENT_SCHEDULER_ENABLED: bool = False
     
     # Twilio SMS (Optional but recommended for emergency alerts)
     TWILIO_ACCOUNT_SID: str = ""

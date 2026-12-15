@@ -46,6 +46,7 @@ class AgeGroupResponse(AgeGroupBase):
 
 class AgeGroupCapacity(AgeGroupResponse):
     enrolled_count: int
+    held_spots: int = 0  # open or accepted waitlist offers
     open_spots: int
 
 
@@ -249,9 +250,126 @@ class LeadResponse(BaseModel):
     children: List[LeadChildResponse] = []
 
 
+class OfferResponse(BaseModel):
+    id: UUID
+    lead_id: UUID
+    lead_child_id: UUID
+    child_first_name: str
+    parent_name: str
+    age_group_id: UUID
+    age_group_name: str
+    start_date: _date
+    expires_at: datetime
+    status: str
+    responded_at: Optional[datetime] = None
+    response_note: Optional[str] = None
+    note: Optional[str] = None
+    made_by_name: Optional[str] = None
+    created_at: datetime
+
+
 class LeadDetailResponse(LeadResponse):
     events: List[LeadEventResponse] = []
+    offers: List[OfferResponse] = []
+    status_link: str  # the parent's private status page, for staff to resend
 
 
 class TourReminderRun(BaseModel):
     sent: int
+
+
+# ── Waitlist and offers (PR 3) ────────────────────────────────
+
+class WaitlistEntryResponse(BaseModel):
+    position: int
+    lead_id: UUID
+    lead_child_id: UUID
+    child_first_name: str
+    child_last_name: Optional[str] = None
+    birth_date: Optional[_date] = None
+    due_date: Optional[_date] = None
+    desired_start_date: Optional[_date] = None
+    days_needed: List[str] = []
+    parent_name: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    priority_tier: str
+    waitlist_added_at: Optional[datetime] = None
+    last_checkin_sent_at: Optional[datetime] = None
+    interest_confirmed_at: Optional[datetime] = None
+
+
+class WaitlistGroupResponse(BaseModel):
+    age_group_id: Optional[UUID] = None
+    age_group_name: str
+    licensed_capacity: Optional[int] = None
+    enrolled_count: Optional[int] = None
+    held_spots: Optional[int] = None
+    open_spots: Optional[int] = None
+    entries: List[WaitlistEntryResponse] = []
+
+
+class OfferCreate(BaseModel):
+    lead_id: UUID
+    lead_child_id: UUID
+    start_date: _date
+    respond_days: int = Field(3, ge=1, le=14)
+    note: Optional[str] = Field(None, max_length=2000)
+    skip_reason: Optional[str] = Field(None, max_length=255)
+
+
+class OfferRespond(BaseModel):
+    action: Literal["accept", "decline"]
+    keep_on_waitlist: bool = True
+    note: Optional[str] = Field(None, max_length=255)
+
+
+class OfferWithdraw(BaseModel):
+    reason: str = Field(..., min_length=1, max_length=255)
+
+
+class DailyJobRun(BaseModel):
+    offers_expired: int
+    expiring_reminders: int
+    waitlist_checkins: int
+    tour_reminders: int
+
+
+# Parent status page (public, reached by the secret link in emails)
+
+class StatusChild(BaseModel):
+    first_name: str
+    age_group_name: Optional[str] = None
+    position: Optional[int] = None
+    waitlist_size: Optional[int] = None
+
+
+class StatusOffer(BaseModel):
+    child_first_name: str
+    age_group_name: str
+    start_date: _date
+    expires_at: datetime
+    expires_label: str
+    status: str
+
+
+class WaitlistStatus(BaseModel):
+    center_name: str
+    center_phone: str
+    parent_first_name: str
+    stage: str
+    stage_label: str
+    children: List[StatusChild] = []
+    offer: Optional[StatusOffer] = None
+    interest_confirmed_at: Optional[datetime] = None
+    can_confirm: bool = False
+    can_withdraw: bool = False
+
+
+class StatusOfferAnswer(BaseModel):
+    action: Literal["accept", "decline"]
+    keep_on_waitlist: bool = True
+
+
+class StatusWithdraw(BaseModel):
+    reason: Optional[str] = Field(None, max_length=200)
