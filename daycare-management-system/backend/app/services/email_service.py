@@ -105,6 +105,30 @@ EMAIL_TEMPLATE_DEFAULTS: Dict[str, dict] = {
         ),
         "placeholders": ["parent_first_name", "child_first_name", "start_date", "center_name", "center_phone"],
     },
+    "invoice_issued": {
+        "name": "Invoice issued (billing)",
+        "subject": "Your {{center_name}} invoice {{invoice_number}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "Your invoice {{invoice_number}} for {{billing_period}} is ready. "
+            "The amount due is {{amount_due}}, due {{due_date}}.\n\n"
+            "See the details and pay here: {{billing_link}}\n\n"
+            "{{center_name}}\n{{center_phone}}"
+        ),
+        "placeholders": ["parent_first_name", "invoice_number", "billing_period", "amount_due", "due_date", "billing_link", "center_name", "center_phone"],
+    },
+    "payment_receipt": {
+        "name": "Payment receipt (billing)",
+        "subject": "Receipt: {{amount_paid}} paid to {{center_name}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "Thank you. We received {{amount_paid}} by {{payment_method}} on {{paid_on}} "
+            "for invoice {{invoice_number}}. Remaining balance: {{balance_remaining}}.\n\n"
+            "Your billing history: {{billing_link}}\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_first_name", "amount_paid", "payment_method", "paid_on", "invoice_number", "balance_remaining", "billing_link", "center_name"],
+    },
 }
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")

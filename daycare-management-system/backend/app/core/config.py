@@ -48,6 +48,18 @@ class Settings(BaseSettings):
     # Center time zone for times shown to families (tour reminders).
     CENTER_TIMEZONE: str = "America/Chicago"
     
+    # Family billing (#40). Online payments stay off until STRIPE_SECRET_KEY
+    # and STRIPE_WEBHOOK_SECRET are set; cash and check payments always work.
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    # Comma-separated Stripe Checkout payment methods: card, us_bank_account (ACH).
+    STRIPE_PAYMENT_METHODS: str = "card,us_bank_account"
+    # Where parents land after paying, and the link in invoice emails.
+    FRONTEND_URL: str = "http://localhost:5173"
+    # Runs the daily billing job (auto-generate invoices on the billing day,
+    # apply late fees) inside the API process. Turn on in production.
+    BILLING_SCHEDULER_ENABLED: bool = False
+
     # Twilio SMS (Optional but recommended for emergency alerts)
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""
