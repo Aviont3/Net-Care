@@ -20,7 +20,8 @@ API = settings.API_V1_PREFIX
 # Routes a parent token is allowed to reach (everything else is staff-only).
 # /payment-webhooks is public (Stripe calls it) and checks the Stripe signature instead.
 # /media/ is public by design: the signed, expiring token is the credential (#28).
-PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/", f"{API}/checkin-codes/me", f"{API}/health", f"{API}/media/", f"{API}/payment-webhooks")
+# /public/ is the no-login enrollment inquiry form (#43); its route list is pinned in test_enrollment_leads.py.
+PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/", f"{API}/checkin-codes/me", f"{API}/health", f"{API}/media/", f"{API}/public/", f"{API}/payment-webhooks")
 
 
 def _token_headers(email: str) -> dict:

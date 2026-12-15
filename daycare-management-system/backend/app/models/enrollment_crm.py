@@ -1,10 +1,12 @@
 # Enrollment CRM Models (waitlist pipeline, issue #43)
 # ============================================
-# PR 1 of the waitlist CRM: age groups with licensed capacity, editable email
-# templates, and a log of every email the system sends. Leads, waitlist and
-# offers build on these in later PRs.
+# Age groups with licensed capacity, editable email templates, a log of every
+# email sent (PR 1), and the lead pipeline: leads, their children and a
+# timeline of events (PR 2). Waitlist offers come in PR 3.
 
-from sqlalchemy import Boolean, Column, Integer, String, Text
+from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import relationship
 
 from app.models.base import BaseModel
 
@@ -60,3 +62,80 @@ class EmailLog(BaseModel):
 
     def __repr__(self):
         return f"<EmailLog {self.template_key} -> {self.to_email} {self.status}>"
+
+
+# ── Leads and pipeline (PR 2) ─────────────────────────────────
+
+LEAD_STAGES = ("inquiry", "tour", "applied", "waitlisted", "offered", "enrolled", "lost")
+PRIORITY_TIERS = ("sibling", "staff", "standard")
+
+
+class Lead(BaseModel):
+    """
+    A prospective family moving through the enrollment pipeline.
+    Kept apart from Parent/Child so prospects never show up in attendance,
+    ratios or CACFP counts. `status_token` is the secret in the parent's
+    status link.
+    """
+    __tablename__ = "leads"
+
+    parent_first_name = Column(String(100), nullable=False)
+    parent_last_name = Column(String(100), nullable=False)
+    email = Column(String(255), index=True)
+    phone = Column(String(20))
+    preferred_contact = Column(String(20))  # email, phone, text
+    source = Column(String(50), nullable=False, default="website")  # website, phone, walk_in, referral, other
+    heard_about = Column(String(255))
+    message = Column(Text)
+    notes = Column(Text)
+
+    stage = Column(String(20), nullable=False, default="inquiry", index=True)
+    stage_changed_at = Column(DateTime, nullable=False)
+    priority_tier = Column(String(20), nullable=False, default="standard")
+    waitlist_added_at = Column(DateTime)
+    lost_reason = Column(String(255))
+
+    tour_at = Column(DateTime)
+    tour_outcome = Column(String(20))  # attended, no_show, cancelled
+    tour_reminder_sent_at = Column(DateTime)
+
+    status_token = Column(String(64), nullable=False, unique=True, index=True)
+    assigned_to = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+
+    children = relationship("LeadChild", back_populates="lead", cascade="all, delete-orphan", order_by="LeadChild.created_at")
+    events = relationship("LeadEvent", back_populates="lead", cascade="all, delete-orphan", order_by="LeadEvent.created_at")
+    assignee = relationship("User", foreign_keys=[assigned_to])
+
+    def __repr__(self):
+        return f"<Lead {self.parent_last_name} {self.stage}>"
+
+
+class LeadChild(BaseModel):
+    """A child on a lead. Either birth_date or due_date is set."""
+    __tablename__ = "lead_children"
+
+    lead_id = Column(UUID(as_uuid=True), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, index=True)
+    first_name = Column(String(100), nullable=False)
+    last_name = Column(String(100))
+    birth_date = Column(Date)
+    due_date = Column(Date)
+    desired_start_date = Column(Date)
+    days_needed = Column(String(50))  # e.g. "mon,tue,wed,thu,fri"
+    age_group_id = Column(UUID(as_uuid=True), ForeignKey("age_groups.id"), nullable=True, index=True)
+    converted_child_id = Column(UUID(as_uuid=True), ForeignKey("children.id"), nullable=True)
+
+    lead = relationship("Lead", back_populates="children")
+    age_group = relationship("AgeGroup")
+
+
+class LeadEvent(BaseModel):
+    """Timeline and audit log for a lead: stage changes, notes, tours, emails, overrides."""
+    __tablename__ = "lead_events"
+
+    lead_id = Column(UUID(as_uuid=True), ForeignKey("leads.id", ondelete="CASCADE"), nullable=False, index=True)
+    type = Column(String(30), nullable=False)
+    actor_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    detail = Column(Text)
+
+    lead = relationship("Lead", back_populates="events")
+    actor = relationship("User", foreign_keys=[actor_id])

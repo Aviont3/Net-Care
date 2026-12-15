@@ -21,6 +21,8 @@ import { LicensingReportPage } from '@/pages/LicensingReportPage';
 import { PricingPage } from '@/pages/PricingPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
 import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
+import { EnrollmentPipelinePage } from '@/pages/EnrollmentPipelinePage';
+import { InquiryPage } from '@/pages/InquiryPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { IdleTimeout } from '@/components/auth/IdleTimeout';
 
@@ -34,6 +36,7 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/kiosk" element={<CheckInKiosk />} />
+          <Route path="/inquire" element={<InquiryPage />} />
           <Route path="/pricing" element={<PricingPage />} />
 
           {/* Protected Routes */}
@@ -163,6 +166,15 @@ function App() {
             element={
               <ProtectedRoute requiredRole="admin">
                 <SettingsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/enrollment"
+            element={
+              <ProtectedRoute>
+                <EnrollmentPipelinePage />
               </ProtectedRoute>
             }
           />
