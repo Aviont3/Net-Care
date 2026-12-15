@@ -13,6 +13,10 @@ export interface FamilyChild {
   last_name: string;
   status: 'not_checked_in' | 'checked_in' | 'checked_out';
   attendance_id?: string | null;
+  /** Custody-first checks (#26). */
+  pickup_allowed?: boolean;
+  access_level?: 'full' | 'joint' | 'restricted' | 'revoked';
+  alert?: string | null;
 }
 
 export interface ScannedFamily {

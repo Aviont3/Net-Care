@@ -80,6 +80,23 @@ class Settings(BaseSettings):
     VACCINE_GRACE_PERIOD_DAYS: int = 30  # New enrollment grace period
     DCFS_LICENSE_NUMBER: str = ""
 
+    # Parent portal privacy (#27): staff entries reach parents only after this
+    # delay, so a mistake can be fixed before a parent sees it. 5 by default;
+    # a director can raise it (e.g. 15) for sensitive periods.
+    PARENT_FEED_DELAY_MINUTES: int = 5
+
+    # Record-access audit trail (#31). Every authenticated API call is logged
+    # to access_log. Kept 3 years by default to match CACFP record retention
+    # (the 1 year in #31 would delete logs a CACFP review can still ask for).
+    ACCESS_LOG_ENABLED: bool = True
+    ACCESS_LOG_RETENTION_DAYS: int = 1095
+    # Alert when one account opens this many different children in an hour.
+    ACCESS_ALERT_BULK_CHILDREN: int = 30
+    # Sensitive records (medications, incidents, custody, exports) opened
+    # outside these local hours raise an off-hours alert. 24h clock.
+    BUSINESS_HOURS_START: int = 6
+    BUSINESS_HOURS_END: int = 19
+
     # File Upload
     MAX_UPLOAD_SIZE_MB: int = 10
     ALLOWED_FILE_EXTENSIONS: Union[str, List[str]] = ".pdf,.jpg,.jpeg,.png,.doc,.docx"

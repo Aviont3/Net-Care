@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { childrenService } from '@/services/childrenService';
 import { activityService, type Activity, type ActivityCreate } from '@/services/activityService';
 import type { Child } from '@/types';
+import { mediaSrc } from '@/services/media';
 
 const ACTIVITY_TYPES = ['meal', 'nap', 'diaper', 'play', 'learning', 'outdoor'] as const;
 const MOODS = ['happy', 'sad', 'energetic', 'tired', 'cranky', 'neutral'] as const;
@@ -463,7 +464,7 @@ export const ActivitiesPage: React.FC = () => {
                   {a.description && <p className="text-sm text-gray-600 mt-0.5">{a.description}</p>}
                   {a.notes && <p className="text-xs text-gray-500 mt-0.5 italic">{a.notes}</p>}
                   {a.photo_url && (
-                    <img src={a.photo_url} alt="Activity photo" className="mt-2 w-32 h-24 object-cover rounded-lg border border-gray-200 shadow-sm" />
+                    <img src={mediaSrc(a.photo_url)} alt="Activity photo" className="mt-2 w-32 h-24 object-cover rounded-lg border border-gray-200 shadow-sm" />
                   )}
                   <div className="flex flex-wrap gap-x-3 mt-1 text-xs text-gray-400">
                     <span>{formatTime(a.activity_time)}</span>

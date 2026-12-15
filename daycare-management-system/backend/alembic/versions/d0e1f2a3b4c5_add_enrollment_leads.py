@@ -1,7 +1,7 @@
 """add leads, lead_children and lead_events (enrollment CRM #43, PR 2)
 
 Revision ID: d0e1f2a3b4c5
-Revises: c9d0e1f2a3b4
+Revises: e5f6a7b8c9d1
 Create Date: 2026-12-15 06:00:00.000000
 """
 from typing import Sequence, Union
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision: str = 'd0e1f2a3b4c5'
-down_revision: Union[str, None] = 'c9d0e1f2a3b4'
+down_revision: Union[str, None] = 'e5f6a7b8c9d1'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

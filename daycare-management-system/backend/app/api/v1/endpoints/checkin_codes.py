@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.security import get_current_user
 from app.database import get_db
 from app.models.child import Child, ChildParent, Parent
+from app.services.custody import pickup_alert, pickup_allowed
 from app.models.daily_operations import Attendance
 from app.models.user import User
 
@@ -50,6 +51,9 @@ class FamilyChild(BaseModel):
     last_name: str
     status: Literal["not_checked_in", "checked_in", "checked_out"]
     attendance_id: Optional[UUID] = None
+    pickup_allowed: bool = True       # custody-first check (#26)
+    access_level: str = "full"        # full, joint, restricted, revoked
+    alert: Optional[str] = None       # front-desk warning for this guardian
 
 
 class ScanResponse(BaseModel):
@@ -122,7 +126,8 @@ async def scan_checkin_code(
     if not parent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="QR code not recognized. Use manual check-in.")
 
-    child_ids = [cp.child_id for cp in db.query(ChildParent).filter(ChildParent.parent_id == parent.id).all()]
+    links = {cp.child_id: cp for cp in db.query(ChildParent).filter(ChildParent.parent_id == parent.id).all()}
+    child_ids = list(links)
     children = (
         db.query(Child)
         .filter(Child.id.in_(child_ids), Child.is_active == True)  # noqa: E712
@@ -141,6 +146,8 @@ async def scan_checkin_code(
         a = today.get(c.id)
         state = "not_checked_in" if not a else ("checked_out" if a.check_out_time else "checked_in")
         family.append(FamilyChild(id=c.id, first_name=c.first_name, last_name=c.last_name,
-                                  status=state, attendance_id=a.id if a else None))
+                                  status=state, attendance_id=a.id if a else None,
+                                  pickup_allowed=pickup_allowed(links[c.id]), alert=pickup_alert(links[c.id]),
+                                  access_level=links[c.id].access_level or "full"))
 
     return ScanResponse(parent_id=parent.id, parent_name=f"{parent.first_name} {parent.last_name}", children=family)

@@ -99,6 +99,11 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
     }
   };
 
+  // Custody-first (#26): no check-out for a guardian who may not pick up,
+  // and nothing at all for a revoked guardian.
+  const blocked = (c: FamilyChild) =>
+    c.access_level === 'revoked' || (c.status === 'checked_in' && c.pickup_allowed === false);
+
   const label = (c: FamilyChild) =>
     c.status === 'checked_in' ? 'Check out' : c.status === 'not_checked_in' ? 'Check in' : 'Picked up';
 
@@ -141,8 +146,10 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
                   <p className="text-sm text-gray-500">
                     {c.status === 'checked_in' ? 'Here now' : c.status === 'checked_out' ? 'Picked up today' : 'Not here yet'}
                   </p>
+                  {c.alert && <p role="alert" className="mt-1 text-sm font-semibold text-red-700">{c.alert}</p>}
                 </div>
-                <button type="button" onClick={() => act(c)} disabled={busy !== null || c.status === 'checked_out'}
+                <button type="button" onClick={() => act(c)}
+                  disabled={busy !== null || c.status === 'checked_out' || blocked(c)}
                   className={`min-w-[120px] px-5 py-3 rounded-xl text-white text-lg font-semibold disabled:opacity-50 ${
                     c.status === 'checked_in' ? 'bg-orange-500 hover:bg-orange-600' : 'bg-green-600 hover:bg-green-700'
                   }`}>

@@ -89,6 +89,16 @@ class ChildParent(BaseModel):
     has_custody = Column(Boolean, default=True, nullable=False)
     can_pickup = Column(Boolean, default=True, nullable=False)
 
+    # Custody-first access (#26). Director-only to change; every change is
+    # written to audit_log and signs the guardian out everywhere.
+    #   full       - portal access and pickup (subject to can_pickup)
+    #   joint      - same as full; recorded for shared-custody families
+    #   restricted - portal access, NO pickup; front desk is alerted
+    #   revoked    - no portal access (the child is invisible), no pickup
+    access_level = Column(String(20), default="full", server_default="full", nullable=False, index=True)
+    custody_notes = Column(Text)                  # director-only
+    court_order_reference = Column(String(255))   # director-only: case no. / where the order is filed
+
     # Relationships
     child = relationship("Child", back_populates="parents")
     parent = relationship("Parent", back_populates="children")

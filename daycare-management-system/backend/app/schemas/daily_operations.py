@@ -111,6 +111,13 @@ class ActivityResponse(ActivityBase):
     logged_by: UUID
     created_at: datetime
 
+    @field_validator("photo_url", mode="after")
+    @classmethod
+    def sign_photo(cls, v):
+        # Staff see the original through a 15-minute signed link (#28).
+        from app.services.media import signed_url
+        return signed_url(v)
+
     class Config:
         from_attributes = True
 
