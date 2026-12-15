@@ -98,6 +98,12 @@ export const LoginPage: React.FC = () => {
         {/* Login Form */}
         <div className="card">
           <form className="space-y-6" onSubmit={handleSubmit}>
+            {new URLSearchParams(location.search).get('reason') === 'idle' && !apiError && (
+              <div className="rounded-md bg-blue-50 p-4 text-sm text-blue-800">
+                You were signed out after a while with no activity, to keep children's records private.
+              </div>
+            )}
+
             {/* API Error Alert */}
             {apiError && (
               <div className="rounded-md bg-red-50 p-4">

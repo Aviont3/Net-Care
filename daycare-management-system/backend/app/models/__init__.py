@@ -3,6 +3,7 @@
 
 from app.models.base import BaseModel
 from app.models.user import User
+from app.models.audit import AuditLog, AccessLog
 
 # Children & Family Models
 from app.models.child import (
@@ -54,6 +55,8 @@ from app.models.billing import TuitionPlan, Invoice, InvoiceLineItem, BillingSet
 __all__ = [
     "BaseModel",
     "User",
+    "AuditLog",
+    "AccessLog",
     # Children & Family
     "Child",
     "Parent",

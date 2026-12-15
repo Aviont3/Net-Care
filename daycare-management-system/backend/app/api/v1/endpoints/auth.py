@@ -9,7 +9,7 @@ from app.database import get_db
 from app.models.user import User
 from app.models.child import Parent
 from app.schemas.auth import LoginRequest, Token, RefreshRequest, ParentActivateRequest, UserCreate, UserResponse
-from app.core.security import verify_password, get_password_hash, create_access_token, create_refresh_token, decode_refresh_token
+from app.core.security import verify_password, get_password_hash, create_access_token, create_refresh_token, decode_refresh_token, token_revoked
 from app.core.config import settings
 from app.dependencies import get_current_user, get_current_admin_user
 
@@ -80,6 +80,13 @@ async def refresh_token(request: RefreshRequest, db: Session = Depends(get_db)):
             detail="User not found or inactive",
         )
     
+    # Sessions revoked after this refresh token was issued (e.g. custody change, #26).
+    if token_revoked(user, payload):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session ended. Please sign in again.",
+        )
+
     # Issue new token pair (rotation)
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     new_access_token = create_access_token(

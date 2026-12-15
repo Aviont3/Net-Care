@@ -24,6 +24,9 @@ from app.api.v1.endpoints import (
     data_export,
     family_import,
     licensing,
+    custody,
+    audit,
+    media,
     checkin_codes,
     age_groups,
     email_templates,
@@ -64,6 +67,10 @@ api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], depende
 api_router.include_router(data_export.router, prefix="/data-export", tags=["Data Export"], dependencies=STAFF_ONLY)
 api_router.include_router(family_import.router, prefix="/imports", tags=["Family Import"], dependencies=STAFF_ONLY)
 api_router.include_router(licensing.router, prefix="/licensing", tags=["Licensing"], dependencies=STAFF_ONLY)
+api_router.include_router(custody.router, prefix="/custody", tags=["Custody"], dependencies=STAFF_ONLY)
+api_router.include_router(audit.router, prefix="/audit", tags=["Access Audit"], dependencies=STAFF_ONLY)
+# Public on purpose: a signed, expiring token in the URL is the credential (#28).
+api_router.include_router(media.router, prefix="/media", tags=["Media"])
 # Mixed router: /me is parent-only, /scan and rotate check staff in the handler.
 api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])
 api_router.include_router(billing.router, prefix="/billing", tags=["Billing"], dependencies=STAFF_ONLY)

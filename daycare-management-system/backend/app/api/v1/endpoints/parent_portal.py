@@ -8,7 +8,11 @@ from app.core.security import get_current_user
 from app.models.user import User
 from app.models.child import Child, Parent, ChildParent
 from app.models.communication import DailyReport
-from app.models.daily_operations import Attendance
+from app.models.daily_operations import Activity, Attendance
+from app.models.health_safety import IncidentReport
+from app.services.custody import portal_allowed
+from app.services.media import signed_url, stored_path
+from app.services.parent_privacy import LICENSING_STATEMENT, Redactor, caregiver, feed_cutoff
 
 router = APIRouter()
 
@@ -44,9 +48,11 @@ def _get_parent_children(db: Session, current_user: User):
     if not parents:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No parent profile found for this account")
     parent_ids = [p.id for p in parents]
+    # Custody-first (#26): a revoked guardian link hides the child completely.
     child_ids = [
         cp.child_id
         for cp in db.query(ChildParent).filter(ChildParent.parent_id.in_(parent_ids)).all()
+        if portal_allowed(cp)
     ]
     if not child_ids:
         return []
@@ -58,6 +64,13 @@ def _verify_child_access(db: Session, current_user: User, child_id: UUID) -> Chi
     children = _get_parent_children(db, current_user)
     child = next((c for c in children if c.id == child_id), None)
     if not child:
+        # A revoked guardian gets 404, as if the child did not exist (#26).
+        parent_ids = [p.id for p in _get_parent_records(db, current_user)]
+        revoked = db.query(ChildParent).filter(
+            ChildParent.parent_id.in_(parent_ids), ChildParent.child_id == child_id
+        ).first() if parent_ids else None
+        if revoked is not None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this child's records")
     return child
 
@@ -108,8 +121,10 @@ async def get_child_reports(
         .order_by(DailyReport.report_date.desc())
         .all()
     )
-    return [
-        {
+    redactor = Redactor(db, _get_parent_children(db, current_user))
+    out = []
+    for r in reports:
+        item = {
             "id": str(r.id),
             "report_date": r.report_date.isoformat(),
             "ai_generated_summary": r.ai_generated_summary,
@@ -117,8 +132,9 @@ async def get_child_reports(
             "custom_notes": r.custom_notes,
             "activities_summary": r.activities_summary,
         }
-        for r in reports
-    ]
+        redactor.redact_fields(item, ("ai_generated_summary", "custom_notes"))
+        out.append(item)
+    return out
 
 
 @router.get("/children/{child_id}/attendance")
@@ -145,3 +161,118 @@ async def get_child_attendance(
         }
         for a in records
     ]
+
+
+@router.get("/children/{child_id}/activities")
+async def get_child_activities(
+    child_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Last 7 days of activity entries for a child (#27, #29, #30).
+    An entry appears PARENT_FEED_DELAY_MINUTES after staff log it. Other
+    children's names are redacted, and the caregiver shows as first name and
+    role only. Photos come as watermarked, 15-minute signed links (#28).
+    """
+    _verify_child_access(db, current_user, child_id)
+    since = date.today() - timedelta(days=7)
+    rows = (
+        db.query(Activity, User)
+        .outerjoin(User, User.id == Activity.logged_by)
+        .filter(
+            Activity.child_id == child_id,
+            Activity.activity_date >= since,
+            Activity.created_at <= feed_cutoff(),
+        )
+        .order_by(Activity.activity_time.desc())
+        .all()
+    )
+    redactor = Redactor(db, _get_parent_children(db, current_user))
+    out = []
+    for a, staff in rows:
+        item = {
+            "id": str(a.id),
+            "activity_date": a.activity_date.isoformat(),
+            "activity_time": a.activity_time.isoformat() if a.activity_time else None,
+            "activity_type": a.activity_type,
+            "meal_type": a.meal_type,
+            "activity_name": a.activity_name,
+            "description": a.description,
+            "notes": a.notes,
+            "mood": a.mood,
+            "duration_minutes": a.duration_minutes,
+            # Watermarked with this parent's account id, link expires in 15 min (#28).
+            "photo_url": signed_url(a.photo_url, viewer_id=current_user.id, watermark=True) if stored_path(a.photo_url) else None,
+            "logged_by": caregiver(staff),
+        }
+        redactor.redact_fields(item, ("activity_name", "description", "notes"))
+        out.append(item)
+    return out
+
+
+@router.get("/children/{child_id}/incidents")
+async def get_child_incidents(
+    child_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Incident reports for a child from the last 12 months (#29).
+    Only incidents staff have marked as parent-notified are shown, so a report
+    is reviewed before a parent reads it. Other children's names are replaced
+    with "[another child]"; witnesses and staff signatures are never shown.
+    """
+    _verify_child_access(db, current_user, child_id)
+    since = date.today() - timedelta(days=365)
+    rows = (
+        db.query(IncidentReport, User)
+        .outerjoin(User, User.id == IncidentReport.reported_by)
+        .filter(
+            IncidentReport.child_id == child_id,
+            IncidentReport.incident_date >= since,
+            IncidentReport.parent_notified == True,  # noqa: E712
+        )
+        .order_by(IncidentReport.incident_date.desc(), IncidentReport.incident_time.desc())
+        .all()
+    )
+    redactor = Redactor(db, _get_parent_children(db, current_user))
+    out = []
+    for r, staff in rows:
+        item = {
+            "id": str(r.id),
+            "incident_date": r.incident_date.isoformat(),
+            "incident_time": r.incident_time.strftime("%H:%M") if r.incident_time else None,
+            "incident_type": r.incident_type,
+            "description": r.description,
+            "circumstances": r.circumstances,
+            "injury_description": r.injury_description,
+            "body_part_affected": r.body_part_affected,
+            "action_taken": r.action_taken,
+            "parent_notified_at": r.parent_notified_at.isoformat() if r.parent_notified_at else None,
+            "reported_by": caregiver(staff),
+        }
+        item["other_children_mentioned"] = redactor.redact_fields(
+            item, ("description", "circumstances", "injury_description", "action_taken")
+        ) > 0
+        out.append(item)
+    return out
+
+
+@router.get("/caregivers")
+async def get_caregivers(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Caregivers parents may know about (#30): first name and role title only.
+    No last names, contact details, photos or schedules.
+    """
+    _get_parent_children(db, current_user)  # parent-only, must have a profile
+    staff = (
+        db.query(User)
+        .filter(User.role.in_(("admin", "staff")), User.is_active == True)  # noqa: E712
+        .order_by(User.first_name)
+        .all()
+    )
+    return {"statement": LICENSING_STATEMENT, "caregivers": [caregiver(u) for u in staff]}
