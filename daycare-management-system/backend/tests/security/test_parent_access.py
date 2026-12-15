@@ -19,7 +19,8 @@ API = settings.API_V1_PREFIX
 
 # Routes a parent token is allowed to reach (everything else is staff-only).
 # /media/ is public by design: the signed, expiring token is the credential (#28).
-PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/", f"{API}/checkin-codes/me", f"{API}/health", f"{API}/media/")
+# /public/ is the no-login enrollment inquiry form (#43); its route list is pinned in test_enrollment_leads.py.
+PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/", f"{API}/checkin-codes/me", f"{API}/health", f"{API}/media/", f"{API}/public/")
 
 
 def _token_headers(email: str) -> dict:

@@ -1,8 +1,8 @@
-# Enrollment CRM Schemas (issue #43, PR 1: age groups and email templates)
+# Enrollment CRM Schemas (issue #43: age groups, email templates, leads)
 # ============================================
 
-from datetime import datetime
-from typing import List, Optional
+from datetime import date as _date, datetime
+from typing import List, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
@@ -80,3 +80,178 @@ class EmailTestRequest(BaseModel):
 class EmailTestResponse(BaseModel):
     status: str
     error: Optional[str] = None
+
+
+# ── Leads and pipeline (PR 2) ─────────────────────────────────
+
+Stage = Literal["inquiry", "tour", "applied", "waitlisted", "offered", "enrolled", "lost"]
+ManualStage = Literal["inquiry", "tour", "applied", "waitlisted", "lost"]
+Tier = Literal["sibling", "staff", "standard"]
+Source = Literal["website", "phone", "walk_in", "referral", "other"]
+DAY_CODES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+class LeadChildInput(BaseModel):
+    first_name: str = Field(..., min_length=1, max_length=100)
+    last_name: Optional[str] = Field(None, max_length=100)
+    birth_date: Optional[_date] = None
+    due_date: Optional[_date] = None
+    desired_start_date: Optional[_date] = None
+    days_needed: List[str] = []
+
+    @model_validator(mode="after")
+    def check_child(self):
+        if not self.birth_date and not self.due_date:
+            raise ValueError("Give a birth date, or a due date for a baby not yet born")
+        if self.birth_date and self.birth_date > _date.today():
+            raise ValueError("Birth date can't be in the future; use due date instead")
+        bad = [d for d in self.days_needed if d not in DAY_CODES]
+        if bad:
+            raise ValueError(f"Unknown days: {', '.join(bad)}")
+        return self
+
+
+class PublicInquiryCreate(BaseModel):
+    parent_first_name: str = Field(..., min_length=1, max_length=100)
+    parent_last_name: str = Field(..., min_length=1, max_length=100)
+    email: EmailStr
+    phone: Optional[str] = Field(None, max_length=20)
+    preferred_contact: Optional[Literal["email", "phone", "text"]] = None
+    heard_about: Optional[str] = Field(None, max_length=255)
+    message: Optional[str] = Field(None, max_length=2000)
+    has_enrolled_sibling: bool = False
+    children: List[LeadChildInput] = Field(..., min_length=1, max_length=5)
+    # Honeypot: hidden on the form. People leave it empty; bots fill it in.
+    website: Optional[str] = None
+
+
+class PublicInquiryResponse(BaseModel):
+    message: str
+
+
+class PublicCenterInfo(BaseModel):
+    center_name: str
+    center_phone: str
+    age_groups: List[str]
+
+
+class LeadCreate(BaseModel):
+    """Staff adding a family by hand, e.g. after a phone call or walk-in."""
+    parent_first_name: str = Field(..., min_length=1, max_length=100)
+    parent_last_name: str = Field(..., min_length=1, max_length=100)
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = Field(None, max_length=20)
+    preferred_contact: Optional[Literal["email", "phone", "text"]] = None
+    source: Source = "phone"
+    heard_about: Optional[str] = Field(None, max_length=255)
+    notes: Optional[str] = Field(None, max_length=5000)
+    priority_tier: Tier = "standard"
+    children: List[LeadChildInput] = Field(..., min_length=1, max_length=5)
+    send_email: bool = False
+
+    @model_validator(mode="after")
+    def need_contact(self):
+        if not self.email and not self.phone:
+            raise ValueError("Give an email or a phone number")
+        return self
+
+
+class LeadUpdate(BaseModel):
+    parent_first_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    parent_last_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    email: Optional[EmailStr] = None
+    phone: Optional[str] = Field(None, max_length=20)
+    preferred_contact: Optional[Literal["email", "phone", "text"]] = None
+    notes: Optional[str] = Field(None, max_length=5000)
+    priority_tier: Optional[Tier] = None
+    priority_reason: Optional[str] = Field(None, max_length=255)
+    assigned_to: Optional[UUID] = None
+
+
+class LeadChildUpdate(BaseModel):
+    first_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    last_name: Optional[str] = Field(None, max_length=100)
+    birth_date: Optional[_date] = None
+    due_date: Optional[_date] = None
+    desired_start_date: Optional[_date] = None
+    days_needed: Optional[List[str]] = None
+    age_group_id: Optional[UUID] = None
+
+
+class StageChange(BaseModel):
+    stage: ManualStage
+    lost_reason: Optional[str] = Field(None, max_length=255)
+
+    @model_validator(mode="after")
+    def need_reason(self):
+        if self.stage == "lost" and not (self.lost_reason or "").strip():
+            raise ValueError("Say why the family was lost")
+        return self
+
+
+class NoteCreate(BaseModel):
+    text: str = Field(..., min_length=1, max_length=5000)
+
+
+class TourSchedule(BaseModel):
+    tour_at: datetime
+
+
+class TourOutcome(BaseModel):
+    outcome: Literal["attended", "no_show", "cancelled"]
+    note: Optional[str] = Field(None, max_length=2000)
+
+
+class LeadChildResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    first_name: str
+    last_name: Optional[str] = None
+    birth_date: Optional[_date] = None
+    due_date: Optional[_date] = None
+    desired_start_date: Optional[_date] = None
+    days_needed: List[str] = []
+    age_group_id: Optional[UUID] = None
+    age_group_name: Optional[str] = None
+    converted_child_id: Optional[UUID] = None
+
+
+class LeadEventResponse(BaseModel):
+    id: UUID
+    type: str
+    detail: Optional[str] = None
+    actor_name: Optional[str] = None
+    created_at: datetime
+
+
+class LeadResponse(BaseModel):
+    id: UUID
+    parent_first_name: str
+    parent_last_name: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    preferred_contact: Optional[str] = None
+    source: str
+    heard_about: Optional[str] = None
+    message: Optional[str] = None
+    notes: Optional[str] = None
+    stage: str
+    stage_changed_at: datetime
+    days_in_stage: int
+    priority_tier: str
+    waitlist_added_at: Optional[datetime] = None
+    lost_reason: Optional[str] = None
+    tour_at: Optional[datetime] = None
+    tour_outcome: Optional[str] = None
+    assigned_to: Optional[UUID] = None
+    created_at: datetime
+    children: List[LeadChildResponse] = []
+
+
+class LeadDetailResponse(LeadResponse):
+    events: List[LeadEventResponse] = []
+
+
+class TourReminderRun(BaseModel):
+    sent: int

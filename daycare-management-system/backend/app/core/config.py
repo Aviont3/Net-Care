@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     # "console" logs emails instead of sending them (default, safe for dev/test).
     # Set to "sendgrid" in production once SENDGRID_API_KEY is real.
     EMAIL_BACKEND: str = "console"
+    # Public URL of the frontend, used in links inside emails (waitlist status page).
+    PUBLIC_APP_URL: str = "http://localhost:5173"
+    # Center time zone for times shown to families (tour reminders).
+    CENTER_TIMEZONE: str = "America/Chicago"
     
     # Twilio SMS (Optional but recommended for emergency alerts)
     TWILIO_ACCOUNT_SID: str = ""

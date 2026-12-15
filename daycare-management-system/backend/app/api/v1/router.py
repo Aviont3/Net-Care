@@ -30,6 +30,8 @@ from app.api.v1.endpoints import (
     checkin_codes,
     age_groups,
     email_templates,
+    leads,
+    public,
 )
 
 api_router = APIRouter()
@@ -59,6 +61,9 @@ api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enroll
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
 api_router.include_router(age_groups.router, prefix="/age-groups", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
 api_router.include_router(email_templates.router, prefix="/email-templates", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
+api_router.include_router(leads.router, prefix="/leads", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
+# Public, no login: the enrollment inquiry form. Guarded inside the handlers.
+api_router.include_router(public.router, prefix="/public", tags=["Public"])
 api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], dependencies=STAFF_ONLY)
 api_router.include_router(data_export.router, prefix="/data-export", tags=["Data Export"], dependencies=STAFF_ONLY)
 api_router.include_router(family_import.router, prefix="/imports", tags=["Family Import"], dependencies=STAFF_ONLY)
