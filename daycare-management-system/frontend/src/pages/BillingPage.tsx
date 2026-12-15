@@ -192,6 +192,9 @@ function InvoiceDetail({ invoice, onChange, onClose }: { invoice: Invoice; onCha
               if (r.status === 'failed' || r.status === 'skipped') throw { response: { data: { detail: r.error ?? 'Email not sent.' } } };
             }, 'Invoice emailed.')}>{invoice.sent_at ? 'Email again' : 'Email invoice'}</button>
           )}
+          {invoice.status !== 'void' && invoice.line_items.reduce((t, li) => t + (li.item_type === 'late_fee' ? Number(li.amount) : 0), 0) > 0 && (
+            <button disabled={busy} className={ghostBtn} onClick={() => run(() => billingService.waiveLateFee(invoice.id), 'Late fee waived.')}>Waive late fee</button>
+          )}
           <button className={ghostBtn} onClick={() => window.print()}>Print</button>
           {open && Number(invoice.amount_paid) === 0 && (
             <button disabled={busy} className={`${btn} border border-red-200 text-red-700 hover:bg-red-50`}
@@ -367,7 +370,17 @@ function PlansTab() {
         {err && <p className="text-sm text-red-700">{err}</p>}
         <button type="submit" className={primaryBtn}>Save plan</button>
       </form>
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white lg:col-span-2">
+      <div className="space-y-4 lg:col-span-2">
+      {children.length > 0 && (() => {
+        const withPlan = new Set(plans.map(p => p.child_id));
+        const missing = children.filter(c => !withPlan.has(c.id));
+        return missing.length > 0 ? (
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+            No tuition plan yet, so not billed: {missing.map(c => `${c.first_name} ${c.last_name}`).join(', ')}
+          </p>
+        ) : null;
+      })()}
+      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th className="px-4 py-2">Child</th><th className="px-4 py-2">Plan</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Since</th><th /></tr></thead>
           <tbody>
@@ -384,6 +397,7 @@ function PlansTab() {
           </tbody>
         </table>
       </div>
+      </div>
     </div>
   );
 }
@@ -397,7 +411,7 @@ function SubsidiesTab() {
   const now = new Date();
   const [rows, setRows] = useState<Subsidy[]>([]);
   const [report, setReport] = useState<SubsidyReportAgency[]>([]);
-  const [form, setForm] = useState({ child_id: '', agency_name: 'Illinois CCAP', case_number: '', amount_type: 'fixed', amount: '', start_date: today() });
+  const [form, setForm] = useState({ child_id: '', agency_name: 'Illinois CCAP', case_number: '', amount_type: 'fixed', amount: '', start_date: today(), end_date: '' });
   const [err, setErr] = useState('');
   const load = useCallback(() => {
     billingService.listSubsidies().then(setRows).catch(e => setErr(errText(e)));
@@ -408,7 +422,10 @@ function SubsidiesTab() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr('');
-    try { await billingService.createSubsidy({ ...form, case_number: form.case_number || undefined }); setForm({ ...form, child_id: '', amount: '', case_number: '' }); load(); } catch (ex) { setErr(errText(ex)); }
+    try {
+      await billingService.createSubsidy({ ...form, case_number: form.case_number || undefined, end_date: form.end_date || undefined });
+      setForm({ ...form, child_id: '', amount: '', case_number: '', end_date: '' }); load();
+    } catch (ex) { setErr(errText(ex)); }
   };
 
   return (
@@ -432,11 +449,23 @@ function SubsidiesTab() {
           </Field>
           <Field label="Amount"><input required inputMode="decimal" className={input} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></Field>
         </div>
-        <Field label="Starts"><input type="date" required className={input} value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Starts"><input type="date" required className={input} value={form.start_date} onChange={e => setForm({ ...form, start_date: e.target.value })} /></Field>
+          <Field label="Authorization ends"><input type="date" className={input} value={form.end_date} onChange={e => setForm({ ...form, end_date: e.target.value })} /></Field>
+        </div>
         {err && <p className="text-sm text-red-700">{err}</p>}
         <button type="submit" className={primaryBtn}>Save subsidy</button>
       </form>
       <div className="space-y-6 lg:col-span-2">
+        {(() => {
+          const soon = new Date(); soon.setDate(soon.getDate() + 30);
+          const ending = rows.filter(r => r.end_date && new Date(r.end_date) <= soon);
+          return ending.length > 0 ? (
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+              Ending within 30 days, renew with the agency: {ending.map(r => `${r.child_name} (${r.agency_name}, ${fmtDate(r.end_date)})`).join('; ')}
+            </p>
+          ) : null;
+        })()}
         <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th className="px-4 py-2">Child</th><th className="px-4 py-2">Agency</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Since</th><th /></tr></thead>

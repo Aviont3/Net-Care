@@ -63,6 +63,7 @@ from app.services.billing import (
     send_receipt_email,
     set_payment_status,
     subsidy_report,
+    waive_late_fee,
 )
 
 router = APIRouter()
@@ -371,6 +372,22 @@ async def add_invoice_line_item(
     invoice = _get_invoice(db, invoice_id)
     try:
         add_line_item(db, invoice, data.item_type, data.description.strip(), data.amount, data.child_id)
+    except BillingError as exc:
+        raise _bad_request(exc)
+    return _invoice_response(invoice)
+
+
+@router.post("/invoices/{invoice_id}/waive-late-fee", response_model=InvoiceResponse)
+async def waive_invoice_late_fee(
+    invoice_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Take the late fee off. A credit line records it, and no new fee is added later."""
+    _require_admin(current_user)
+    invoice = _get_invoice(db, invoice_id)
+    try:
+        waive_late_fee(db, invoice)
     except BillingError as exc:
         raise _bad_request(exc)
     return _invoice_response(invoice)

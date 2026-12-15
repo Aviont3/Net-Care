@@ -150,6 +150,7 @@ export const billingService = {
     api.post<Invoice>(`${B}/invoices/${id}/void`, { reason }).then(r => r.data),
   sendInvoice: (id: string) =>
     api.post<{ status: string; error?: string }>(`${B}/invoices/${id}/send`).then(r => r.data),
+  waiveLateFee: (id: string) => api.post<Invoice>(`${B}/invoices/${id}/waive-late-fee`).then(r => r.data),
   sendUnsent: () =>
     api.post<{ sent: number; skipped: number; failed: number }>(`${B}/invoices/send-unsent`).then(r => r.data),
   addLineItem: (id: string, body: { item_type: 'fee' | 'discount' | 'credit'; description: string; amount: string }) =>

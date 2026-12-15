@@ -232,6 +232,15 @@ class TestLateFees:
         assert Decimal(invoice["total"]) == Decimal("825.00")
         assert invoice["line_items"][-1]["item_type"] == "late_fee"
 
+    def test_waive_late_fee(self, client, admin_headers, db, one_invoice):
+        _policy(db, late_fee_enabled=True, late_fee_amount=Decimal("25"), late_fee_grace_days=0)
+        apply_late_fees(db, date(2026, 12, 6))
+        waived = client.post(f"{BASE}/invoices/{one_invoice}/waive-late-fee", headers=admin_headers)
+        assert waived.status_code == 200, waived.text
+        assert Decimal(waived.json()["total"]) == Decimal("800.00")
+        assert apply_late_fees(db, date(2026, 12, 20))["applied"] == []
+        assert client.post(f"{BASE}/invoices/{one_invoice}/waive-late-fee", headers=admin_headers).status_code == 400
+
     def test_percent_late_fee_on_balance(self, client, admin_headers, db, one_invoice):
         client.post(f"{BASE}/invoices/{one_invoice}/payments", headers=admin_headers,
                     json={"amount": "400", "method": "cash", "send_receipt": False})

@@ -142,7 +142,7 @@ def get_billing_settings(db: Session) -> BillingSettings:
 def recalculate_totals(invoice: Invoice) -> None:
     """subtotal is the charges before discounts and credits; total is what is owed."""
     charges = sum(
-        (money(i.amount) for i in invoice.line_items if i.item_type in CHARGE_TYPES),
+        (money(i.amount) for i in invoice.line_items if i.item_type in CHARGE_TYPES and money(i.amount) > 0),
         Decimal("0.00"),
     )
     total = sum((money(i.amount) for i in invoice.line_items), Decimal("0.00"))
@@ -518,6 +518,28 @@ def apply_late_fees(db: Session, today: date, dry_run: bool = False) -> Dict:
         db.commit()
     result["total_fees"] = str(money(total))
     return result
+
+
+def waive_late_fee(db: Session, invoice: Invoice) -> Invoice:
+    """Take the late fee off an invoice. It won't be added again."""
+    if invoice.status == "void":
+        raise BillingError("Can't change a void invoice")
+    net = sum((money(i.amount) for i in invoice.line_items if i.item_type == "late_fee"), Decimal("0.00"))
+    if net <= 0:
+        raise BillingError("This invoice has no late fee to waive")
+    order = max((i.sort_order for i in invoice.line_items), default=-1) + 1
+    invoice.line_items.append(InvoiceLineItem(
+        item_type="late_fee",
+        description="Late fee waived",
+        quantity=1,
+        unit_amount=-net,
+        amount=-net,
+        sort_order=order,
+    ))
+    recalculate_totals(invoice)
+    db.commit()
+    db.refresh(invoice)
+    return invoice
 
 
 def billing_summary(db: Session, today: date) -> Dict:
