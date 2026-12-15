@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Child, Parent, EmergencyContact, AuthorizedPickup } from '@/types';
 import { childrenService } from '@/services/childrenService';
+import { CustodyPanel } from './CustodyPanel';
 
 interface ChildDetailsModalProps {
   child: Child;
@@ -257,6 +258,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
 
           {activeTab === 'parents' && (
             <div className="space-y-4">
+              <CustodyPanel childId={child.id} />
               {loading ? (
                 <div className="text-center py-8">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
