@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     VACCINE_GRACE_PERIOD_DAYS: int = 30  # New enrollment grace period
     DCFS_LICENSE_NUMBER: str = ""
 
+    # Parent portal privacy (#27): staff entries reach parents only after this
+    # delay, so a mistake can be fixed before a parent sees it. 5 by default;
+    # a director can raise it (e.g. 15) for sensitive periods.
+    PARENT_FEED_DELAY_MINUTES: int = 5
+
     # File Upload
     MAX_UPLOAD_SIZE_MB: int = 10
     ALLOWED_FILE_EXTENSIONS: Union[str, List[str]] = ".pdf,.jpg,.jpeg,.png,.doc,.docx"

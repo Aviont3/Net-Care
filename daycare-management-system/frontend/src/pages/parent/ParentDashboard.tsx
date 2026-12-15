@@ -7,6 +7,7 @@ import {
   type ChildAttendanceRecord,
 } from '@/services/parentService';
 import { MyCheckinQR } from '@/components/checkin/MyCheckinQR';
+import { ChildFeed, CaregiversCard } from '@/components/parent/ChildFeed';
 
 const MOOD_EMOJI: Record<string, string> = {
   happy: '😊', energetic: '⚡', neutral: '😐', tired: '😴', sad: '😢', cranky: '😤',
@@ -67,6 +68,8 @@ function ChildDetail({ child }: { child: ParentChild }) {
           <p className="text-sm text-gray-400 italic">No reports in the last 14 days.</p>
         )}
       </div>
+
+      <ChildFeed childId={child.id} />
 
       {/* Attendance — last 7 days */}
       <div className="px-4 pb-4">
@@ -190,6 +193,8 @@ export const ParentDashboard: React.FC = () => {
             ))}
           </div>
         )}
+
+        <CaregiversCard />
       </main>
     </div>
   );
