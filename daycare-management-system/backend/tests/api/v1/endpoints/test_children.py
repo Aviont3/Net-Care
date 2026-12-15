@@ -38,7 +38,7 @@ class TestChildrenEndpoints:
             headers=auth_headers
         )
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
+        data = response.json()["children"]
         assert len(data) >= 1
         assert any(child["id"] == str(test_child.id) for child in data)
 
@@ -63,7 +63,7 @@ class TestChildrenEndpoints:
             headers=auth_headers
         )
         assert response.status_code == status.HTTP_200_OK
-        data = response.json()
+        data = response.json()["children"]
         assert all(child["is_active"] is True for child in data)
 
     def test_get_child_by_id(self, client, auth_headers, test_child):
@@ -147,25 +147,26 @@ class TestChildParentRelationships:
     def test_link_parent_to_child(self, client, auth_headers, test_child, test_parent):
         """Test linking a parent to a child"""
         response = client.post(
-            f"{settings.API_V1_PREFIX}/children/{test_child.id}/parents",
+            f"{settings.API_V1_PREFIX}/parents/relationships/",
             headers=auth_headers,
             json={
+                "child_id": str(test_child.id),
                 "parent_id": str(test_parent.id),
                 "relationship_type": "mother",
-                "is_primary_contact": True,
-                "is_authorized_pickup": True,
-                "has_legal_custody": True
+                "is_primary": True,
+                "can_pickup": True,
+                "has_custody": True
             }
         )
         assert response.status_code == status.HTTP_201_CREATED
         data = response.json()
         assert data["relationship_type"] == "mother"
-        assert data["is_primary_contact"] is True
+        assert data["is_primary"] is True
 
     def test_get_child_parents(self, client, auth_headers, test_child_with_parent):
         """Test getting all parents for a child"""
         response = client.get(
-            f"{settings.API_V1_PREFIX}/children/{test_child_with_parent.id}/parents",
+            f"{settings.API_V1_PREFIX}/parents/relationships/child/{test_child_with_parent.id}",
             headers=auth_headers
         )
         assert response.status_code == status.HTTP_200_OK

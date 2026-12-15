@@ -3,6 +3,7 @@
 # Fixed dependency injection for get_current_user
 
 import logging
+import uuid
 from datetime import datetime, timedelta
 from typing import Optional
 import bcrypt
@@ -65,7 +66,9 @@ def create_refresh_token(data: dict) -> str:
     """
     to_encode = data.copy()
     expire = datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    to_encode.update({"exp": expire, "type": "refresh"})
+    # jti makes every refresh token unique, so rotation always issues a new
+    # token even when two are minted in the same second.
+    to_encode.update({"exp": expire, "type": "refresh", "jti": uuid.uuid4().hex})
     
     secret = settings.REFRESH_SECRET_KEY or settings.SECRET_KEY
     encoded_jwt = jwt.encode(to_encode, secret, algorithm=settings.ALGORITHM)
