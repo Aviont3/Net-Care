@@ -9,10 +9,11 @@ from app.core.config import settings
 class TestUserRegistration:
     """Test user registration endpoint"""
 
-    def test_register_new_user(self, client):
+    def test_register_new_user(self, client, admin_headers):
         """Test successful user registration"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/register",
+            headers=admin_headers,
             json={
                 "email": "newuser@example.com",
                 "password": "securepassword123",
@@ -31,10 +32,11 @@ class TestUserRegistration:
         assert "id" in data
         assert "password" not in data
 
-    def test_register_duplicate_email(self, client, test_user):
+    def test_register_duplicate_email(self, client, test_user, admin_headers):
         """Test registration with existing email fails"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/register",
+            headers=admin_headers,
             json={
                 "email": "test@example.com",  # Already exists
                 "password": "password123",
@@ -46,10 +48,11 @@ class TestUserRegistration:
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert "already registered" in response.json()["detail"].lower()
 
-    def test_register_invalid_email(self, client):
+    def test_register_invalid_email(self, client, admin_headers):
         """Test registration with invalid email format"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/register",
+            headers=admin_headers,
             json={
                 "email": "not-an-email",
                 "password": "password123",
@@ -68,8 +71,8 @@ class TestUserLogin:
         """Test successful login"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={
-                "username": "test@example.com",
+            json={
+                "email": "test@example.com",
                 "password": "testpass123"
             }
         )
@@ -82,8 +85,8 @@ class TestUserLogin:
         """Test login with incorrect password"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={
-                "username": "test@example.com",
+            json={
+                "email": "test@example.com",
                 "password": "wrongpassword"
             }
         )
@@ -94,8 +97,8 @@ class TestUserLogin:
         """Test login with non-existent email"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={
-                "username": "nonexistent@example.com",
+            json={
+                "email": "nonexistent@example.com",
                 "password": "password123"
             }
         )
@@ -108,8 +111,8 @@ class TestUserLogin:
 
         response = client.post(
             f"{settings.API_V1_PREFIX}/auth/login",
-            data={
-                "username": "test@example.com",
+            json={
+                "email": "test@example.com",
                 "password": "testpass123"
             }
         )
@@ -136,7 +139,8 @@ class TestCurrentUser:
     def test_get_current_user_no_token(self, client):
         """Test getting current user without authentication fails"""
         response = client.get(f"{settings.API_V1_PREFIX}/auth/me")
-        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+        # FastAPI's HTTPBearer answers a missing header with 403
+        assert response.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
 
     def test_get_current_user_invalid_token(self, client):
         """Test getting current user with invalid token"""
