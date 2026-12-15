@@ -23,6 +23,7 @@ from app.api.v1.endpoints import (
     cacfp,
     data_export,
     family_import,
+    licensing,
     checkin_codes,
     age_groups,
     email_templates,
@@ -58,5 +59,6 @@ api_router.include_router(email_templates.router, prefix="/email-templates", tag
 api_router.include_router(cacfp.router, prefix="/cacfp", tags=["CACFP"], dependencies=STAFF_ONLY)
 api_router.include_router(data_export.router, prefix="/data-export", tags=["Data Export"], dependencies=STAFF_ONLY)
 api_router.include_router(family_import.router, prefix="/imports", tags=["Family Import"], dependencies=STAFF_ONLY)
+api_router.include_router(licensing.router, prefix="/licensing", tags=["Licensing"], dependencies=STAFF_ONLY)
 # Mixed router: /me is parent-only, /scan and rotate check staff in the handler.
 api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])
