@@ -37,6 +37,15 @@ SAMPLE_CONTEXT = {
     "tour_time": "Tuesday at 10:00 AM",
     "offer_expires": "Friday",
     "start_date": "Monday, January 5",
+    "invoice_number": "INV-202601-0001",
+    "billing_period": "Jan 1 to Jan 31, 2026",
+    "amount_due": "$850.00",
+    "due_date": "January 8, 2026",
+    "billing_link": "https://example.com/parent?tab=billing",
+    "amount_paid": "$850.00",
+    "payment_method": "card",
+    "paid_on": "January 6, 2026",
+    "balance_remaining": "$0.00",
 }
 
 

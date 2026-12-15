@@ -18,7 +18,8 @@ from app.models.child import Child, Parent, ChildParent
 API = settings.API_V1_PREFIX
 
 # Routes a parent token is allowed to reach (everything else is staff-only).
-PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/", f"{API}/checkin-codes/me")
+# /payment-webhooks is public (Stripe calls it) and checks the Stripe signature instead.
+PARENT_ALLOWED_PREFIXES = (f"{API}/auth", f"{API}/parent/", f"{API}/checkin-codes/me", f"{API}/payment-webhooks")
 
 
 def _token_headers(email: str) -> dict:

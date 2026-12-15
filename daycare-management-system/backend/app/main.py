@@ -51,6 +51,18 @@ app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 # Include API routes
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
+
+@app.on_event("startup")
+async def start_billing_scheduler():
+    from app.services import billing_scheduler
+    billing_scheduler.start()
+
+
+@app.on_event("shutdown")
+async def stop_billing_scheduler():
+    from app.services import billing_scheduler
+    await billing_scheduler.stop()
+
 @app.get("/")
 async def root():
     """Health check endpoint"""

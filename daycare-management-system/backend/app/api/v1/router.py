@@ -26,6 +26,9 @@ from app.api.v1.endpoints import (
     checkin_codes,
     age_groups,
     email_templates,
+    billing,
+    parent_billing,
+    payment_webhooks,
 )
 
 api_router = APIRouter()
@@ -51,6 +54,7 @@ api_router.include_router(medications.router, prefix="/medications", tags=["Medi
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"], dependencies=STAFF_ONLY)
 api_router.include_router(reports.router, prefix="/reports", tags=["Daily Reports"], dependencies=STAFF_ONLY)
 api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
+api_router.include_router(parent_billing.router, prefix="/parent/billing", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"], dependencies=STAFF_ONLY)
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
 api_router.include_router(age_groups.router, prefix="/age-groups", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
@@ -60,3 +64,6 @@ api_router.include_router(data_export.router, prefix="/data-export", tags=["Data
 api_router.include_router(family_import.router, prefix="/imports", tags=["Family Import"], dependencies=STAFF_ONLY)
 # Mixed router: /me is parent-only, /scan and rotate check staff in the handler.
 api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])
+api_router.include_router(billing.router, prefix="/billing", tags=["Billing"], dependencies=STAFF_ONLY)
+# Public: Stripe calls it; every request is checked against the webhook signing secret.
+api_router.include_router(payment_webhooks.router, prefix="/payment-webhooks", tags=["Billing"])

@@ -7,6 +7,7 @@ import {
   type ChildAttendanceRecord,
 } from '@/services/parentService';
 import { MyCheckinQR } from '@/components/checkin/MyCheckinQR';
+import { ParentBilling } from '@/components/parent/ParentBilling';
 
 const MOOD_EMOJI: Record<string, string> = {
   happy: '😊', energetic: '⚡', neutral: '😐', tired: '😴', sad: '😢', cranky: '😤',
@@ -138,6 +139,8 @@ export const ParentDashboard: React.FC = () => {
         )}
 
         <MyCheckinQR />
+
+        <ParentBilling />
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
