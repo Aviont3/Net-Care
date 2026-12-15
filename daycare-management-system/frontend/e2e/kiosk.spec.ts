@@ -1,0 +1,75 @@
+import { test, expect, type Page } from '@playwright/test';
+import QRCode from 'qrcode';
+import { authFile, FAMILY_A, FAMILY_B } from './accounts';
+
+// The kiosk runs on a staff-signed-in tablet.
+test.use({ storageState: authFile('staff') });
+
+const childTile = (page: Page, first: string) =>
+  page.getByRole('button').filter({ hasText: first }).filter({ hasText: /Tap to Check In|Checked In/ });
+
+test('manual check-in and check-out from the kiosk', async ({ page }) => {
+  await page.goto('/kiosk');
+  await page.getByPlaceholder('Search for a child...').fill(FAMILY_A.child.first);
+  const tile = childTile(page, FAMILY_A.child.first);
+  await expect(tile).toContainText('Tap to Check In');
+
+  await tile.click();
+  await expect(page.getByText(`Confirm Check-In`)).toBeVisible();
+  await page.getByRole('button', { name: 'Check In', exact: true }).click();
+  await expect(tile).toContainText('Checked In');
+
+  // Survives a reload: it was saved, not just changed on screen.
+  await page.reload();
+  await page.getByPlaceholder('Search for a child...').fill(FAMILY_A.child.first);
+  await expect(childTile(page, FAMILY_A.child.first)).toContainText('Checked In');
+
+  await childTile(page, FAMILY_A.child.first).click();
+  await expect(page.getByText('Confirm Check-Out')).toBeVisible();
+  await page.getByRole('button', { name: 'Check Out', exact: true }).click();
+  await expect(childTile(page, FAMILY_A.child.first)).toContainText('Tap to Check In');
+});
+
+test('QR check-in: scanning a family code checks the child in and out', async ({ page }) => {
+  // Stand in for the tablet camera: a video stream that shows family B's QR code.
+  const qr = await QRCode.toDataURL(`NETCARE:${FAMILY_B.checkinCode}`, { width: 320, margin: 4 });
+  await page.addInitScript((src: string) => {
+    const fakeCamera = async () => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d')!;
+      const draw = () => {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 160, 80, 320, 320);
+      };
+      draw();
+      setInterval(draw, 100);
+      return canvas.captureStream(10);
+    };
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: fakeCamera, enumerateDevices: async () => [] },
+    });
+  }, qr);
+
+  await page.goto('/kiosk');
+  await page.getByRole('button', { name: 'Scan QR code' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Scan QR code' });
+
+  await expect(dialog.getByRole('heading', { name: `Hi, ${FAMILY_B.parent}` })).toBeVisible({ timeout: 15_000 });
+  await expect(dialog).toContainText(FAMILY_B.child.first);
+
+  await dialog.getByRole('button', { name: 'Check in' }).click();
+  await expect(dialog.getByRole('button', { name: 'Check out' })).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Check out' }).click();
+  await expect(dialog.getByRole('button', { name: 'Picked up' })).toBeDisabled();
+
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toBeHidden();
+});

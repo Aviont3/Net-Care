@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     REFRESH_SECRET_KEY: str = ""  # Falls back to SECRET_KEY if not set
     
+    # Rate limits (requests per minute per client IP). E2E runs raise these
+    # because one browser session makes many API calls from 127.0.0.1.
+    RATE_LIMIT_PER_MINUTE: int = 100
+    LOGIN_RATE_LIMIT_PER_MINUTE: int = 30
+
     # OpenAI
     OPENAI_API_KEY: str
     OPENAI_MODEL: str = "gpt-4"  # Can switch to gpt-3.5-turbo for cost savings
