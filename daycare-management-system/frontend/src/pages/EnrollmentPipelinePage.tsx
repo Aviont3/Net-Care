@@ -50,6 +50,7 @@ function eventText(type: string, detail?: string | null): string {
     case 'offer_withdrawn': return `Offer to ${String(d.child)} withdrawn: ${String(d.reason ?? '')}`;
     case 'offer_expired': return `Offer to ${String(d.child)} expired without an answer`;
     case 'interest_confirmed': return 'Parent confirmed they are still interested';
+    case 'enrolled': return `${String(d.child)} enrolled, starting ${new Date(String(d.start_date) + 'T00:00').toLocaleDateString()}`;
     case 'parent_withdrew': return `Parent left the waitlist${d.reason ? `: ${d.reason}` : ''}`;
     default: return type;
   }
