@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 import bcrypt
 from jose import JWTError, jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from app.core.config import settings
@@ -123,6 +123,7 @@ def token_revoked(user, payload: dict) -> bool:
 
 
 async def get_current_user(
+    request: Request,
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ):
@@ -175,6 +176,9 @@ async def get_current_user(
             detail="User account is inactive"
         )
 
+    # Read by AccessLogMiddleware (#31) to record who touched which record.
+    request.state.access_user_id = user.id
+    request.state.access_user_role = user.role
     logger.debug("Authentication successful for: %s", email)
     return user
 

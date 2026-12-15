@@ -21,11 +21,13 @@ import { PricingPage } from '@/pages/PricingPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
 import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { IdleTimeout } from '@/components/auth/IdleTimeout';
 
 function App() {
   return (
     <Router>
       <AuthProvider>
+        <IdleTimeout />
         <Routes>
           {/* Public Routes */}
           <Route path="/login" element={<LoginPage />} />

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { dataExportService } from '@/services/dataExportService';
 import { FamilyImportCard } from '@/components/settings/FamilyImportCard';
+import { AccessLogCard } from '@/components/settings/AccessLogCard';
 
 export const SettingsPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,10 @@ export const SettingsPage: React.FC = () => {
 
       <div className="mt-6">
         <FamilyImportCard />
+      </div>
+
+      <div className="mt-6">
+        <AccessLogCard />
       </div>
     </AdminLayout>
   );

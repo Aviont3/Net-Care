@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.middleware.security import RateLimitMiddleware, SecurityHeadersMiddleware, CSRFMiddleware
+from app.middleware.access_log import AccessLogMiddleware
 from app.api.v1.router import api_router
 
 app = FastAPI(
@@ -22,7 +23,9 @@ app = FastAPI(
 # CORSMiddleware MUST be outermost to handle OPTIONS preflight before other
 # middleware can interfere. So we add it LAST.
 
-# 1. Inner middleware: Security headers (wraps response)
+# 0. Innermost: record-access audit trail (#31), sees the final status code
+app.add_middleware(AccessLogMiddleware)
+# 1. Security headers (wraps response)
 app.add_middleware(SecurityHeadersMiddleware)
 # 2. CSRF protection (validates origin on state-changing requests)
 app.add_middleware(CSRFMiddleware)
