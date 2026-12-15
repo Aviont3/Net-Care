@@ -1,0 +1,203 @@
+name: CI/CD
+
+# CI runs on every pull request and every push to main.
+# CD (deploy to Railway + Vercel) runs only on pushes to main, and only after
+# every CI job passes. See docs/DEPLOYMENT.md for the one-time setup.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  BACKEND_DIR: daycare-management-system/backend
+  FRONTEND_DIR: daycare-management-system/frontend
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  backend-tests:
+    name: Backend tests (incl. security)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ env.BACKEND_DIR }}
+    env:
+      # Throwaway values so Settings() loads. Tests use in-memory SQLite.
+      DATABASE_URL: sqlite:///./ci.db
+      SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
+      OPENAI_API_KEY: ci-dummy
+      SENDGRID_API_KEY: ci-dummy
+      ENVIRONMENT: test
+      DEBUG: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            ${{ env.BACKEND_DIR }}/requirements.txt
+            ${{ env.BACKEND_DIR }}/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Ignore the committed dev .env (CI uses only the env above)
+        run: rm -f .env
+      - name: Security tests (access control + OWASP Top 10)
+        run: python -m pytest tests/security -q
+      - name: Full test suite
+        run: python -m pytest -q
+
+  migrations:
+    name: Migrations on Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ${{ env.BACKEND_DIR }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: netcare
+          POSTGRES_PASSWORD: netcare
+          POSTGRES_DB: netcare
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U netcare"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://netcare:netcare@localhost:5432/netcare
+      SECRET_KEY: ci-only-secret-key-not-used-anywhere-else
+      OPENAI_API_KEY: ci-dummy
+      SENDGRID_API_KEY: ci-dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ env.BACKEND_DIR }}/requirements.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Ignore the committed dev .env (CI uses only the env above)
+        run: rm -f .env
+      - name: Upgrade a fresh database to head
+        run: alembic upgrade head
+      - name: Downgrade to base and upgrade again (round trip)
+        run: |
+          alembic downgrade base
+          alembic upgrade head
+
+  backend-image:
+    name: Backend Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (not pushed)
+        run: docker build -t netcare-api:ci ${{ env.BACKEND_DIR }}
+
+  frontend-build:
+    name: Frontend typecheck + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ${{ env.FRONTEND_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND_DIR }}/package-lock.json
+      - run: npm ci
+      - name: Typecheck and build (tsc && vite build)
+        run: npm run build
+
+  deploy-backend:
+    name: Deploy backend (Railway)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend-tests, migrations, backend-image, frontend-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+    concurrency:
+      group: deploy-backend
+      cancel-in-progress: false
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+    steps:
+      - name: Skip if Railway is not configured yet
+        if: env.RAILWAY_TOKEN == '' || env.RAILWAY_SERVICE == ''
+        run: echo "::notice::RAILWAY_TOKEN secret or RAILWAY_SERVICE variable not set; skipping backend deploy. See docs/DEPLOYMENT.md."
+      - uses: actions/checkout@v4
+        if: env.RAILWAY_TOKEN != '' && env.RAILWAY_SERVICE != ''
+      - name: Install Railway CLI
+        if: env.RAILWAY_TOKEN != '' && env.RAILWAY_SERVICE != ''
+        run: npm install -g @railway/cli
+      - name: Deploy (Dockerfile build; migrations run on container start)
+        if: env.RAILWAY_TOKEN != '' && env.RAILWAY_SERVICE != ''
+        run: railway up "$BACKEND_DIR" --path-as-root --service "$RAILWAY_SERVICE" --ci --message "Deploy ${GITHUB_SHA::7} from main"
+      - name: Health check
+        if: env.RAILWAY_TOKEN != '' && env.RAILWAY_SERVICE != '' && env.PRODUCTION_API_URL != ''
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "$PRODUCTION_API_URL/api/v1/health"; then echo; exit 0; fi
+            sleep 15
+          done
+          echo "::error::Backend health check failed at $PRODUCTION_API_URL/api/v1/health"
+          exit 1
+
+  deploy-frontend:
+    name: Deploy frontend (Vercel)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [deploy-backend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+    concurrency:
+      group: deploy-frontend
+      cancel-in-progress: false
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Skip if Vercel is not configured yet
+        if: env.VERCEL_TOKEN == '' || env.VERCEL_PROJECT_ID == ''
+        run: echo "::notice::VERCEL_TOKEN secret or VERCEL_PROJECT_ID variable not set; skipping frontend deploy. See docs/DEPLOYMENT.md."
+      - uses: actions/checkout@v4
+        if: env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != ''
+      - uses: actions/setup-node@v4
+        if: env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != ''
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install Vercel CLI
+        if: env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != ''
+        run: npm install -g vercel
+      - name: Pull production settings and env vars (incl. VITE_API_URL)
+        if: env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != ''
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build
+        if: env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != ''
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy
+        if: env.VERCEL_TOKEN != '' && env.VERCEL_PROJECT_ID != ''
+        run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"

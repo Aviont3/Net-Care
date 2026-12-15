@@ -231,6 +231,9 @@ export const LoginPage: React.FC = () => {
                   Register here
                 </Link>
               </p>
+              <p className="mt-2 text-sm text-gray-600">
+                <Link to="/pricing" className="font-medium text-primary-600 hover:text-primary-500">See plans and pricing</Link>
+              </p>
             </div>
           </form>
         </div>

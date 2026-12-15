@@ -74,6 +74,7 @@ async def root():
     }
 
 @app.get("/health")
+@app.get(f"{settings.API_V1_PREFIX}/health")
 async def health_check():
-    """Health check for monitoring"""
+    """Health check for monitoring and the Railway deploy healthcheck"""
     return {"status": "healthy"}

@@ -210,6 +210,10 @@ export const AdminDashboard: React.FC = () => {
               className="inline-flex items-center px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors">
               Open Compliance Dashboard →
             </Link>
+            <Link to="/licensing-report"
+              className="ml-2 inline-flex items-center px-4 py-2 border border-primary-600 text-primary-700 text-sm font-medium rounded-lg hover:bg-primary-50 transition-colors">
+              Licensing visit report →
+            </Link>
           </div>
         </div>
       )}

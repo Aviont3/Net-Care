@@ -30,6 +30,19 @@ class TestEnrollmentForms:
     def test_get_enrollment_forms(self, client, auth_headers, test_child, db):
         """Test getting all enrollment forms"""
         from app.models.compliance import EnrollmentForm
+        from app.models.child import Child
+
+        # One enrollment form per child, so the second form needs a second child
+        sibling = Child(
+            first_name="Liam",
+            last_name="Johnson",
+            date_of_birth=date(2021, 3, 1),
+            gender="male",
+            enrollment_date=date.today(),
+            is_active=True,
+        )
+        db.add(sibling)
+        db.commit()
 
         # Create test forms
         form1 = EnrollmentForm(
@@ -38,7 +51,7 @@ class TestEnrollmentForms:
             is_complete=True
         )
         form2 = EnrollmentForm(
-            child_id=test_child.id,
+            child_id=sibling.id,
             enrollment_date=date.today(),
             is_complete=False
         )
