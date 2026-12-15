@@ -3,8 +3,9 @@
 # Fixed dependency injection for get_current_user
 
 import logging
+import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 import bcrypt
 from jose import JWTError, jwt
@@ -48,7 +49,8 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     else:
         expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     
-    to_encode.update({"exp": expire})
+    # iat (float, sub-second) lets "sign out everywhere" reject older tokens.
+    to_encode.update({"exp": expire, "iat": time.time()})
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     
     return encoded_jwt
@@ -68,7 +70,7 @@ def create_refresh_token(data: dict) -> str:
     expire = datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     # jti makes every refresh token unique, so rotation always issues a new
     # token even when two are minted in the same second.
-    to_encode.update({"exp": expire, "type": "refresh", "jti": uuid.uuid4().hex})
+    to_encode.update({"exp": expire, "type": "refresh", "jti": uuid.uuid4().hex, "iat": time.time()})
     
     secret = settings.REFRESH_SECRET_KEY or settings.SECRET_KEY
     encoded_jwt = jwt.encode(to_encode, secret, algorithm=settings.ALGORITHM)
@@ -105,6 +107,19 @@ def decode_access_token(token: str) -> Optional[dict]:
     if payload.get("type") == "refresh":
         return None
     return payload
+
+
+def token_revoked(user, payload: dict) -> bool:
+    """
+    True when the token was issued before the user's sessions were revoked
+    (User.sessions_valid_after, set e.g. on a custody change, #26). Tokens
+    without an iat claim predate this check and count as revoked too.
+    """
+    cutoff = getattr(user, "sessions_valid_after", None)
+    if cutoff is None:
+        return False
+    issued = payload.get("iat") or 0
+    return float(issued) < cutoff.replace(tzinfo=timezone.utc).timestamp()
 
 
 async def get_current_user(
@@ -147,6 +162,10 @@ async def get_current_user(
     user = db.query(User).filter(User.email == email).first()
     if user is None:
         logger.warning("User not found for email in token")
+        raise credentials_exception
+
+    if token_revoked(user, payload):
+        logger.warning("Revoked session token used for: %s", email)
         raise credentials_exception
 
     if not user.is_active:

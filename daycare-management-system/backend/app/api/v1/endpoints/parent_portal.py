@@ -10,6 +10,7 @@ from app.models.child import Child, Parent, ChildParent
 from app.models.communication import DailyReport
 from app.models.daily_operations import Activity, Attendance
 from app.models.health_safety import IncidentReport
+from app.services.custody import portal_allowed
 from app.services.parent_privacy import LICENSING_STATEMENT, Redactor, caregiver, feed_cutoff
 
 router = APIRouter()
@@ -46,9 +47,11 @@ def _get_parent_children(db: Session, current_user: User):
     if not parents:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No parent profile found for this account")
     parent_ids = [p.id for p in parents]
+    # Custody-first (#26): a revoked guardian link hides the child completely.
     child_ids = [
         cp.child_id
         for cp in db.query(ChildParent).filter(ChildParent.parent_id.in_(parent_ids)).all()
+        if portal_allowed(cp)
     ]
     if not child_ids:
         return []
@@ -60,6 +63,13 @@ def _verify_child_access(db: Session, current_user: User, child_id: UUID) -> Chi
     children = _get_parent_children(db, current_user)
     child = next((c for c in children if c.id == child_id), None)
     if not child:
+        # A revoked guardian gets 404, as if the child did not exist (#26).
+        parent_ids = [p.id for p in _get_parent_records(db, current_user)]
+        revoked = db.query(ChildParent).filter(
+            ChildParent.parent_id.in_(parent_ids), ChildParent.child_id == child_id
+        ).first() if parent_ids else None
+        if revoked is not None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this child's records")
     return child
 

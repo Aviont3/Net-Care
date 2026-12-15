@@ -1,7 +1,7 @@
 # User/Staff Model
 # ============================================
 
-from sqlalchemy import Column, String, Boolean, Index
+from sqlalchemy import Column, String, Boolean, DateTime, Index
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
 
@@ -18,6 +18,9 @@ class User(BaseModel):
     last_name = Column(String(100), nullable=False)
     role = Column(String(20), nullable=False, index=True)  # admin, staff
     is_active = Column(Boolean, default=True, nullable=False, index=True)
+    # Tokens issued before this moment (UTC) are rejected: "sign out everywhere".
+    # Set on custody changes (#26) and usable by future session rules (#31).
+    sessions_valid_after = Column(DateTime, nullable=True)
 
     # Relationships
     credentials = relationship("StaffCredential", back_populates="user", cascade="all, delete-orphan")

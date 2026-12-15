@@ -3,6 +3,7 @@
 
 from app.models.base import BaseModel
 from app.models.user import User
+from app.models.audit import AuditLog
 
 # Children & Family Models
 from app.models.child import (
@@ -52,6 +53,7 @@ from app.models.enrollment_crm import AgeGroup, EmailTemplate, EmailLog
 __all__ = [
     "BaseModel",
     "User",
+    "AuditLog",
     # Children & Family
     "Child",
     "Parent",
