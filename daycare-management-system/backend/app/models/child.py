@@ -1,7 +1,7 @@
 # Children & Family Models
 # ============================================
 
-from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer
+from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
@@ -26,6 +26,17 @@ class Child(BaseModel):
     withdrawal_date = Column(Date)
     is_active = Column(Boolean, default=True, nullable=False)
     created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"))
+
+    # School info for school-age children (who drops off, who picks up, who to call).
+    school_name = Column(String(255))
+    school_grade = Column(String(50))
+    school_teacher = Column(String(255))
+    school_phone = Column(String(20))
+    school_address = Column(String(255))
+    school_start_time = Column(Time)      # school bell; when the child must be dropped off
+    school_dismissal_time = Column(Time)  # when the child is picked up from school
+    school_transport = Column(String(50))  # daycare_van, school_bus, parent, walks, other
+    school_notes = Column(Text)
 
     # Relationships
     creator = relationship("User", foreign_keys=[created_by])

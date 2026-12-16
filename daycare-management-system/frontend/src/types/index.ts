@@ -40,7 +40,28 @@ export interface AuthResponse {
 }
 
 // Child Types
-export interface Child {
+// School info for school-age children (#39)
+export interface SchoolInfo {
+  school_name?: string | null;
+  school_grade?: string | null;
+  school_teacher?: string | null;
+  school_phone?: string | null;
+  school_address?: string | null;
+  school_start_time?: string | null;
+  school_dismissal_time?: string | null;
+  school_transport?: string | null;
+  school_notes?: string | null;
+}
+
+export const SCHOOL_TRANSPORT_LABELS: Record<string, string> = {
+  daycare_van: 'Daycare van',
+  school_bus: 'School bus',
+  parent: 'Parent / guardian',
+  walks: 'Walks',
+  other: 'Other',
+};
+
+export interface Child extends SchoolInfo {
   id: string;
   first_name: string;
   last_name: string;
@@ -59,7 +80,7 @@ export interface Child {
   updated_at: string;
 }
 
-export interface ChildCreate {
+export interface ChildCreate extends SchoolInfo {
   first_name: string;
   last_name: string;
   date_of_birth: string;
@@ -74,7 +95,7 @@ export interface ChildCreate {
   is_active?: boolean;
 }
 
-export interface ChildUpdate {
+export interface ChildUpdate extends SchoolInfo {
   first_name?: string;
   last_name?: string;
   date_of_birth?: string;

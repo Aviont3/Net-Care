@@ -11,6 +11,8 @@ import { ActivitiesPage } from '@/pages/ActivitiesPage';
 import { IncidentsPage } from '@/pages/IncidentsPage';
 import { MedicationsPage } from '@/pages/MedicationsPage';
 import { CalendarPage } from '@/pages/CalendarPage';
+import { MessagesPage } from '@/pages/MessagesPage';
+import { AnnouncementsPage } from '@/pages/AnnouncementsPage';
 import { ParentDashboard } from '@/pages/parent/ParentDashboard';
 import { CompliancePage } from '@/pages/CompliancePage';
 import { CACFPClaimsPage } from '@/pages/CACFPClaimsPage';
@@ -75,6 +77,24 @@ function App() {
             element={
               <ProtectedRoute>
                 <CalendarPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/messages"
+            element={
+              <ProtectedRoute>
+                <MessagesPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/alerts"
+            element={
+              <ProtectedRoute>
+                <AnnouncementsPage />
               </ProtectedRoute>
             }
           />

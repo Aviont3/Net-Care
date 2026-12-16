@@ -216,6 +216,41 @@ def claim_readiness(db: Session, year: int, month: int, today: date | None = Non
         checks.append(_check("meals_vs_attendance", "Meals match attendance", PASS,
                              "No meal service exceeds the children present, on any day."))
 
+    # ── 6b. No meals for children reported absent, none on closed days (#39) ──
+    from app.services.family_comms import absent_children_by_day, closed_dates
+    month_start = date(year, month, 1)
+    absent_by_day = absent_children_by_day(db, month_start, month_end)
+    closed = closed_dates(db, month_start, month_end)
+    present_pairs = {
+        (_as_uuid(cid), _as_date(d)) for cid, d in
+        db.query(Attendance.child_id, Attendance.attendance_date)
+        .filter(*_month_filter(Attendance.attendance_date, year, month)).all()
+    }
+    flagged = []
+    for cid, d in (
+        db.query(Activity.child_id, Activity.activity_date)
+        .filter(Activity.activity_type == "meal", *_month_filter(Activity.activity_date, year, month))
+        .distinct().all()
+    ):
+        cid, d = _as_uuid(cid), _as_date(d)
+        if d in closed:
+            flagged.append((cid, d, "center closed"))
+        elif cid in absent_by_day.get(d, ()) and (cid, d) not in present_pairs:
+            flagged.append((cid, d, "reported absent"))
+    if flagged:
+        names_flagged = _child_names(db, {c for c, _, _ in flagged})
+        flagged.sort(key=lambda r: (r[1], names_flagged.get(r[0], "")))
+        checks.append(_check(
+            "absent_meals", "No meals for absent children", FAIL,
+            f"{len(flagged)} meal day(s) were logged for a child reported absent or on a closed day. "
+            "Fix or remove them before claiming.",
+            items=[{"date": d.isoformat(), "child": names_flagged.get(c, ""), "why": why} for c, d, why in flagged],
+            count=len(flagged),
+        ))
+    else:
+        checks.append(_check("absent_meals", "No meals for absent children", PASS,
+                             "No meals were logged for children reported absent or on closed days."))
+
     # ── 7. Claim saved ────────────────────────────────────────────────────
     claim = (
         db.query(CACFPMonthlyClaim)

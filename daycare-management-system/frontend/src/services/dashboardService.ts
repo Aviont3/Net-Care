@@ -6,6 +6,7 @@ export interface DashboardSummary {
   staff_on_duty: number;
   pending_alerts: number;
   attendance_percentage: number;
+  absent_today?: number;
 }
 
 export interface CalendarDay {

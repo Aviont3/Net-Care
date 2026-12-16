@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import type { Child, ChildCreate, ChildUpdate } from '@/types';
+import type { Child, ChildCreate, ChildUpdate, SchoolInfo } from '@/types';
+import { SCHOOL_TRANSPORT_LABELS } from '@/types';
 import { childrenService } from '@/services/childrenService';
+
+const SCHOOL_KEYS: (keyof SchoolInfo)[] = [
+  'school_name', 'school_grade', 'school_teacher', 'school_phone', 'school_address',
+  'school_start_time', 'school_dismissal_time', 'school_transport', 'school_notes',
+];
 
 interface AddEditChildModalProps {
   child?: Child | null;
@@ -50,6 +56,15 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
         enrollment_date: child.enrollment_date,
         withdrawal_date: child.withdrawal_date,
         is_active: child.is_active,
+        school_name: child.school_name || '',
+        school_grade: child.school_grade || '',
+        school_teacher: child.school_teacher || '',
+        school_phone: child.school_phone || '',
+        school_address: child.school_address || '',
+        school_start_time: child.school_start_time ? child.school_start_time.slice(0, 5) : '',
+        school_dismissal_time: child.school_dismissal_time ? child.school_dismissal_time.slice(0, 5) : '',
+        school_transport: child.school_transport || '',
+        school_notes: child.school_notes || '',
       });
     }
   }, [child]);
@@ -113,20 +128,28 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
     try {
       setSaving(true);
 
+      // Empty school fields are sent as null (the API rejects "" for a time).
+      const payload: ChildCreate = { ...formData };
+      SCHOOL_KEYS.forEach(k => { if (!payload[k]) (payload as any)[k] = null; });
+
       if (isEditMode && child) {
         // Update existing child
         const updateData: ChildUpdate = {};
-        Object.keys(formData).forEach(key => {
+        Object.keys(payload).forEach(key => {
           const k = key as keyof ChildCreate;
-          if (formData[k] !== (child as any)[k]) {
-            (updateData as any)[k] = formData[k];
+          const before = (child as any)[k];
+          const same = SCHOOL_KEYS.includes(k as keyof SchoolInfo)
+            ? (before || null) === payload[k] || (typeof before === 'string' && before.slice(0, 5) === payload[k])
+            : payload[k] === before;
+          if (!same) {
+            (updateData as any)[k] = payload[k];
           }
         });
 
         await childrenService.updateChild(child.id, updateData);
       } else {
         // Create new child
-        await childrenService.createChild(formData);
+        await childrenService.createChild(payload);
       }
 
       onSuccess();
@@ -345,6 +368,53 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     placeholder="List any special needs or accommodations..."
                     className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
                   />
+                </div>
+              </div>
+            </div>
+
+            {/* School (school-age children) */}
+            <div>
+              <h4 className="text-sm font-semibold text-gray-900 mb-1">School</h4>
+              <p className="text-xs text-gray-500 mb-3">For school-age children. Parents can see and update this in their portal.</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="school_name" className="block text-sm font-medium text-gray-700 mb-1">School name</label>
+                  <input id="school_name" name="school_name" value={formData.school_name || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                </div>
+                <div>
+                  <label htmlFor="school_grade" className="block text-sm font-medium text-gray-700 mb-1">Grade</label>
+                  <input id="school_grade" name="school_grade" value={formData.school_grade || ''} onChange={handleChange} placeholder="e.g. Kindergarten, 2nd" className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                </div>
+                <div>
+                  <label htmlFor="school_teacher" className="block text-sm font-medium text-gray-700 mb-1">Teacher</label>
+                  <input id="school_teacher" name="school_teacher" value={formData.school_teacher || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                </div>
+                <div>
+                  <label htmlFor="school_phone" className="block text-sm font-medium text-gray-700 mb-1">School phone</label>
+                  <input id="school_phone" name="school_phone" type="tel" value={formData.school_phone || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                </div>
+                <div className="md:col-span-2">
+                  <label htmlFor="school_address" className="block text-sm font-medium text-gray-700 mb-1">School address</label>
+                  <input id="school_address" name="school_address" value={formData.school_address || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                </div>
+                <div>
+                  <label htmlFor="school_start_time" className="block text-sm font-medium text-gray-700 mb-1">School starts</label>
+                  <input id="school_start_time" name="school_start_time" type="time" value={formData.school_start_time || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                </div>
+                <div>
+                  <label htmlFor="school_dismissal_time" className="block text-sm font-medium text-gray-700 mb-1">Dismissal</label>
+                  <input id="school_dismissal_time" name="school_dismissal_time" type="time" value={formData.school_dismissal_time || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                </div>
+                <div>
+                  <label htmlFor="school_transport" className="block text-sm font-medium text-gray-700 mb-1">Gets to and from school by</label>
+                  <select id="school_transport" name="school_transport" value={formData.school_transport || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">Not set</option>
+                    {Object.entries(SCHOOL_TRANSPORT_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <label htmlFor="school_notes" className="block text-sm font-medium text-gray-700 mb-1">School notes</label>
+                  <textarea id="school_notes" name="school_notes" rows={2} value={formData.school_notes || ''} onChange={handleChange} placeholder="Early dismissal days, bus number, who to call..." className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
                 </div>
               </div>
             </div>

@@ -1,4 +1,5 @@
 import api from './api';
+import type { SchoolInfo } from '@/types';
 
 export interface ParentChild {
   id: string;
@@ -9,6 +10,8 @@ export interface ParentChild {
   today_mood?: string;
   today_checked_in: boolean;
   today_checked_out: boolean;
+  today_absent?: { id: string; reason: string; end_date: string } | null;
+  school?: SchoolInfo;
 }
 
 export interface ChildReport {

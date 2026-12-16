@@ -11,6 +11,8 @@ from app.models.child import Child
 from app.models.daily_operations import Attendance, Activity
 from app.models.health_safety import IncidentReport
 
+from app.services.family_comms import absences_between
+
 router = APIRouter()
 
 
@@ -44,6 +46,7 @@ async def get_dashboard_summary(
         "staff_on_duty": staff_count,
         "pending_alerts": pending_alerts,
         "attendance_percentage": attendance_pct,
+        "absent_today": len({a.child_id for a in absences_between(db, today, today)}),
     }
 
 

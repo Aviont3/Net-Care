@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { inboxService } from '@/services/familyCommsService';
 
 interface AdminSidebarProps {
   isOpen: boolean;
@@ -12,6 +13,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  const isStaff = user?.role === 'admin' || user?.role === 'staff';
+
+  // Unread parent messages badge; refreshes every minute and when the inbox is read.
+  useEffect(() => {
+    if (!isStaff) return;
+    let alive = true;
+    const refresh = () => inboxService.unreadCount().then(r => { if (alive) setUnreadMessages(r.unread); }).catch(() => {});
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener('netcare:inbox-read', refresh);
+    return () => { alive = false; window.clearInterval(timer); window.removeEventListener('netcare:inbox-read', refresh); };
+  }, [isStaff]);
+
   const isActive = (path: string) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
@@ -21,7 +36,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
     navigate('/login');
   };
 
-  const navigationItems = [
+  const navigationItems: { name: string; path: string; icon: React.ReactNode; roles: string[]; badge?: number }[] = [
     {
       name: 'Dashboard',
       path: '/dashboard',
@@ -71,6 +86,27 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
         </svg>
       ),
       roles: ['admin', 'staff']
+    },
+    {
+      name: 'Messages',
+      path: '/messages',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+      ),
+      roles: ['admin', 'staff'],
+      badge: unreadMessages,
+    },
+    {
+      name: 'Parent Alerts',
+      path: '/alerts',
+      icon: (
+        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
+        </svg>
+      ),
+      roles: ['admin', 'staff'],
     },
     {
       name: 'Activities',
@@ -275,7 +311,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
                     `}
                   >
                     {item.icon}
-                    <span className="font-medium text-sm">{item.name}</span>
+                    <span className="font-medium text-sm flex-1">{item.name}</span>
+                    {!!item.badge && (
+                      <span className="ml-auto min-w-[1.25rem] px-1.5 py-0.5 rounded-full bg-amber-400 text-primary-900 text-xs font-bold text-center" aria-label={`${item.badge} unread`}>
+                        {item.badge}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}

@@ -1,7 +1,7 @@
 # Children & Family Schemas
 # ============================================
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Optional, List
 from uuid import UUID
 from pydantic import BaseModel, EmailStr, field_validator
@@ -25,6 +25,16 @@ class ChildBase(BaseModel):
     enrollment_date: date
     withdrawal_date: Optional[date] = None
     is_active: bool = True
+    # School info (school-age children)
+    school_name: Optional[str] = None
+    school_grade: Optional[str] = None
+    school_teacher: Optional[str] = None
+    school_phone: Optional[str] = None
+    school_address: Optional[str] = None
+    school_start_time: Optional[time] = None
+    school_dismissal_time: Optional[time] = None
+    school_transport: Optional[str] = None
+    school_notes: Optional[str] = None
 
 
 class ChildCreate(ChildBase):
@@ -46,6 +56,16 @@ class ChildUpdate(BaseModel):
     enrollment_date: Optional[date] = None
     withdrawal_date: Optional[date] = None
     is_active: Optional[bool] = None
+    # School info (school-age children)
+    school_name: Optional[str] = None
+    school_grade: Optional[str] = None
+    school_teacher: Optional[str] = None
+    school_phone: Optional[str] = None
+    school_address: Optional[str] = None
+    school_start_time: Optional[time] = None
+    school_dismissal_time: Optional[time] = None
+    school_transport: Optional[str] = None
+    school_notes: Optional[str] = None
 
 
 class ChildResponse(ChildBase):
