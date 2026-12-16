@@ -129,6 +129,42 @@ EMAIL_TEMPLATE_DEFAULTS: Dict[str, dict] = {
         ),
         "placeholders": ["parent_first_name", "amount_paid", "payment_method", "paid_on", "invoice_number", "balance_remaining", "billing_link", "center_name"],
     },
+    "plan_trial_ending": {
+        "name": "Net Care plan: free trial ending (to admins)",
+        "subject": "Your Net Care free trial ends in {{trial_days_left}} days",
+        "body": (
+            "Hi,\n\n"
+            "Your free Net Care trial for {{center_name}} ends on {{trial_end_date}}. "
+            "Choose a plan in Settings to keep everything running: {{settings_link}}\n\n"
+            "No card is charged until the trial is over, and you can cancel any time from Settings.\n\n"
+            "Net Care"
+        ),
+        "placeholders": ["center_name", "trial_end_date", "trial_days_left", "settings_link"],
+    },
+    "plan_trial_ended": {
+        "name": "Net Care plan: free trial ended (to admins)",
+        "subject": "Your Net Care free trial has ended",
+        "body": (
+            "Hi,\n\n"
+            "The free Net Care trial for {{center_name}} ended on {{trial_end_date}}. "
+            "Choose a plan in Settings to keep using Net Care: {{settings_link}}\n\n"
+            "Your records are safe, and you can download all of them from Settings at any time.\n\n"
+            "Net Care"
+        ),
+        "placeholders": ["center_name", "trial_end_date", "settings_link"],
+    },
+    "plan_payment_failed": {
+        "name": "Net Care plan: payment failed (to admins)",
+        "subject": "Your Net Care payment didn't go through",
+        "body": (
+            "Hi,\n\n"
+            "We couldn't charge {{amount_due}} for {{center_name}}'s Net Care plan. "
+            "Stripe will try again over the next few days. To update your card, open Settings: {{settings_link}}\n\n"
+            "The bill: {{invoice_link}}\n\n"
+            "Net Care"
+        ),
+        "placeholders": ["center_name", "amount_due", "settings_link", "invoice_link"],
+    },
     "center_announcement": {
         "name": "Parent alert (closures, events)",
         "subject": "{{center_name}}: {{announcement_title}}",
