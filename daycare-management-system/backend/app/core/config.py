@@ -64,6 +64,15 @@ class Settings(BaseSettings):
     # apply late fees) inside the API process. Turn on in production.
     BILLING_SCHEDULER_ENABLED: bool = False
 
+    # Web push notifications (#38). Off until both VAPID keys are set.
+    # Generate a pair with: python scripts/generate_vapid_keys.py
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    # Contact the push services can reach if something goes wrong (mailto: or https:).
+    VAPID_SUBJECT: str = "mailto:admin@example.com"
+    # How often the push sender checks for queued notifications.
+    PUSH_SEND_INTERVAL_SECONDS: int = 10
+
     # Twilio SMS (Optional but recommended for emergency alerts)
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""

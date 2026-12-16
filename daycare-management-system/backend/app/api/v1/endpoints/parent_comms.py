@@ -22,6 +22,7 @@ from app.models.child import ChildParent
 from app.models.communication import Announcement, AnnouncementRead, ChildAbsence, Message, MessageThread
 from app.models.daily_operations import Attendance
 from app.models.user import User
+from app.services import push
 from app.services.family_comms import (
     ABSENCE_REASONS, TRANSPORT_OPTIONS, absence_dict, absences_between, active_announcements_q, event_dict,
     events_between, notify_center, validate_absence_dates,
@@ -180,6 +181,7 @@ async def report_absence(
     db.commit()
     db.refresh(a)
     dates = a.start_date.strftime("%b %-d") + ("" if a.end_date == a.start_date else " to " + a.end_date.strftime("%b %-d"))
+    push.absence_to_staff(db, child, dates, a.reason)
     notify_center(db, "absence_reported_center", {
         "parent_name": f"{current_user.first_name} {current_user.last_name}",
         "child_first_name": child.first_name, "absence_dates": dates, "absence_reason": a.reason,
@@ -306,6 +308,7 @@ async def new_thread(body: ParentThreadIn, db: Session = Depends(get_db), curren
     db.add(Message(thread_id=t.id, sender_id=current_user.id, sender_role="parent", body=body.body.strip()))
     db.commit()
     db.refresh(t)
+    push.message_to_staff(db, f"{current_user.first_name} {current_user.last_name}", t.id)
     notify_center(db, "new_message_center", {
         "parent_name": f"{current_user.first_name} {current_user.last_name}", "thread_subject": t.subject,
     })
@@ -324,6 +327,7 @@ async def reply_thread(
     t.status = "open"
     db.commit()
     db.refresh(t)
+    push.message_to_staff(db, f"{current_user.first_name} {current_user.last_name}", t.id)
     notify_center(db, "new_message_center", {
         "parent_name": f"{current_user.first_name} {current_user.last_name}", "thread_subject": t.subject,
     })

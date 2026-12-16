@@ -18,6 +18,7 @@ from app.database import get_db
 from app.models.child import Child, ChildParent, Parent
 from app.models.communication import Message, MessageThread
 from app.models.user import User
+from app.services import push
 from app.services.custody import portal_allowed
 from app.services.email_service import send_email
 from app.services.family_comms import parent_email, portal_link, visible_links
@@ -109,6 +110,7 @@ def _parent_can_see_child(db: Session, parent_id: UUID, child_id: Optional[UUID]
 
 
 def _email_parent(db: Session, parent: Parent, t: MessageThread) -> None:
+    push.message_to_parent(db, parent, t.id, t.child_id)
     to = parent_email(db, parent)
     if to:
         send_email(db, to, "new_message_parent", {

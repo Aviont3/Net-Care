@@ -46,7 +46,7 @@ export const IdleTimeout: React.FC = () => {
       const idle = Date.now() - lastActivity();
       if (idle >= TIMEOUT_MS) {
         localStorage.removeItem(KEY);
-        logout();
+        logout({ keepDevice: true });
         navigate('/login?reason=idle', { replace: true });
       } else if (idle >= TIMEOUT_MS - WARN_MS) {
         setSecondsLeft(Math.ceil((TIMEOUT_MS - idle) / 1000));

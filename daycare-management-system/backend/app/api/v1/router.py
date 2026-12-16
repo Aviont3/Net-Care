@@ -42,6 +42,7 @@ from app.api.v1.endpoints import (
     announcements,
     messages,
     parent_comms,
+    notifications,
 )
 
 api_router = APIRouter()
@@ -70,6 +71,8 @@ api_router.include_router(reports.router, prefix="/reports", tags=["Daily Report
 api_router.include_router(report_center.router, prefix="/report-center", tags=["Reports"], dependencies=STAFF_ONLY)
 api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(parent_comms.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
+# Push notification settings (#38): each person manages only their own devices.
+api_router.include_router(notifications.parent_router, prefix="/parent/notifications", tags=["Notifications"], dependencies=PARENT_ONLY)
 api_router.include_router(parent_billing.router, prefix="/parent/billing", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"], dependencies=STAFF_ONLY)
 api_router.include_router(calendar.router, prefix="/calendar", tags=["Calendar"], dependencies=STAFF_ONLY)
@@ -77,6 +80,7 @@ api_router.include_router(center_events.router, prefix="/center-events", tags=["
 api_router.include_router(absences.router, prefix="/absences", tags=["Absences"], dependencies=STAFF_ONLY)
 api_router.include_router(announcements.router, prefix="/announcements", tags=["Parent Messaging"], dependencies=STAFF_ONLY)
 api_router.include_router(messages.router, prefix="/messages", tags=["Parent Messaging"], dependencies=STAFF_ONLY)
+api_router.include_router(notifications.staff_router, prefix="/notifications", tags=["Notifications"], dependencies=STAFF_ONLY)
 api_router.include_router(age_groups.router, prefix="/age-groups", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
 api_router.include_router(email_templates.router, prefix="/email-templates", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)
 api_router.include_router(leads.router, prefix="/leads", tags=["Enrollment CRM"], dependencies=STAFF_ONLY)

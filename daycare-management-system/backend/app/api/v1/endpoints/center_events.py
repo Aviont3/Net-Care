@@ -15,6 +15,7 @@ from app.core.security import get_current_user
 from app.database import get_db
 from app.models.communication import Announcement, CenterEvent
 from app.models.user import User
+from app.services import push
 from app.services.family_comms import EVENT_TYPES, email_announcement, event_dict, events_between
 
 router = APIRouter()
@@ -130,6 +131,8 @@ async def create_event(
         db.commit()
         db.refresh(ann)
         out["announcement_id"] = str(ann.id)
+        push.center_alert(db, ann)
+        db.refresh(ann)
         if body.send_email:
             out["emailed"] = email_announcement(db, ann)
     return out

@@ -14,6 +14,7 @@ import { ParentCalendar } from '@/components/parent/ParentCalendar';
 import { ParentMessages } from '@/components/parent/ParentMessages';
 import { UpcomingAbsences } from '@/components/parent/UpcomingAbsences';
 import { SchoolSection } from '@/components/parent/SchoolSection';
+import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { AbsenceForm } from '@/components/calendar/AbsenceForm';
 import { parentCommsService } from '@/services/parentCommsService';
 import { ABSENCE_REASONS } from '@/services/familyCommsService';
@@ -130,7 +131,11 @@ export const ParentDashboard: React.FC = () => {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<Tab>('home');
+  // A tapped notification can open a tab directly (/parent?tab=messages).
+  const [tab, setTab] = useState<Tab>(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    return t === 'messages' || t === 'calendar' ? t : 'home';
+  });
   const [unread, setUnread] = useState({ announcements: 0, messages: 0 });
   const [absenceDate, setAbsenceDate] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -173,7 +178,7 @@ export const ParentDashboard: React.FC = () => {
               Welcome, {user?.first_name}!
             </h1>
           </div>
-          <button onClick={logout}
+          <button onClick={() => logout()}
             className="text-sm text-gray-500 hover:text-gray-700 px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
             Sign out
           </button>
@@ -216,6 +221,8 @@ export const ParentDashboard: React.FC = () => {
         {tab === 'home' && (
           <>
             <ParentAlerts onChange={refreshUnread} />
+
+            <NotificationSettings audience="parent" />
 
             <MyCheckinQR />
 
