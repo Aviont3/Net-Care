@@ -64,6 +64,13 @@ class Settings(BaseSettings):
     # apply late fees) inside the API process. Turn on in production.
     BILLING_SCHEDULER_ENABLED: bool = False
 
+    # Net Care plan billing (#99): the provider paying Net Care for the app.
+    # These are Net Care's own Stripe keys, not the daycare's (the
+    # STRIPE_* keys above). Off until both are set: no trial banner, no
+    # plan card, nothing charged.
+    NETCARE_STRIPE_SECRET_KEY: str = ""
+    NETCARE_STRIPE_WEBHOOK_SECRET: str = ""
+
     # Twilio SMS (Optional but recommended for emergency alerts)
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""

@@ -13,6 +13,7 @@ the database and seeds fixed accounts (`backend/scripts/seed_e2e.py`).
 | `quick-log.spec.ts` | Pick a child, tap a quick-log button, see "Logged …" |
 | `cacfp.spec.ts` | CACFP claims page with the claim-ready checklist |
 | `settings.spec.ts` | "Export all data" downloads a ZIP; CSV family import preview + import |
+| `plan.spec.ts` | Net Care plan card (API stood in): trial banner, plan choices, cancel and undo |
 | `parent-portal.spec.ts` | Parent sees their child and their check-in QR code |
 | `family-comms.spec.ts` | Staff calendar month/week views; admin closure reaches the parent as an alert and calendar entry; parent absence shows on the staff calendar; parent ↔ center messaging |
 

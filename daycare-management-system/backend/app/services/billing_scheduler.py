@@ -42,6 +42,24 @@ def _run_once() -> None:
         db.rollback()
     finally:
         db.close()
+    _run_plan_upkeep()
+
+
+def _run_plan_upkeep() -> None:
+    """Net Care plan: trial reminders and the per-child count (#99)."""
+    from app.database import SessionLocal
+    from app.services.provider_plan import run_daily_upkeep
+
+    db = SessionLocal()
+    try:
+        result = run_daily_upkeep(db)
+        if result["emails"] or result["children"]:
+            logger.info("Plan upkeep: %s", result)
+    except Exception:
+        logger.exception("Plan upkeep failed")
+        db.rollback()
+    finally:
+        db.close()
 
 
 async def _loop() -> None:
