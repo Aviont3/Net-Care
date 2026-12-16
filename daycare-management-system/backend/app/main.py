@@ -47,8 +47,11 @@ app.add_middleware(
 
 # Uploaded files are NOT served publicly. Photos are reached only through
 # signed, expiring links at /api/v1/media/<token> (#28, app/services/media.py).
+# Files live in local backend/uploads (dev) or a private bucket
+# (STORAGE_BACKEND=s3, production); see app/services/storage.py.
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+if settings.STORAGE_BACKEND.lower() == "local":
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 # Include API routes
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
@@ -93,3 +96,17 @@ async def start_enrollment_scheduler():
 async def stop_enrollment_scheduler():
     from app.services import enrollment_scheduler
     await enrollment_scheduler.stop()
+
+
+# Daily privacy upkeep: access alerts, log retention, photo purge (#28, #31).
+# Off unless MAINTENANCE_SCHEDULER_ENABLED.
+@app.on_event("startup")
+async def start_maintenance_scheduler():
+    from app.services import maintenance_scheduler
+    maintenance_scheduler.start()
+
+
+@app.on_event("shutdown")
+async def stop_maintenance_scheduler():
+    from app.services import maintenance_scheduler
+    await maintenance_scheduler.stop()

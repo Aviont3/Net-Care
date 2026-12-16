@@ -1,6 +1,7 @@
 # Activities Management Endpoints
 # ============================================
 
+import mimetypes
 import os
 import uuid as uuid_lib
 from datetime import date, datetime
@@ -536,7 +537,6 @@ async def correct_meal_activity(
     db.refresh(activity)
     return activity
 
-UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "uploads", "activities")
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic"}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 
@@ -571,16 +571,24 @@ async def upload_activity_photo(
     if len(contents) > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail="File too large. Max 10MB.")
 
-    # Save file
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
-    filename = f"{uuid_lib.uuid4().hex}{ext}"
-    filepath = os.path.join(UPLOAD_DIR, filename)
-    with open(filepath, "wb") as f:
-        f.write(contents)
+    # Save file (local folder in dev, private bucket in production)
+    from app.services.media import stored_path
+    from app.services.storage import get_storage
 
-    # Update activity with photo URL
-    photo_url = f"/uploads/activities/{filename}"
-    activity.photo_url = photo_url
+    storage = get_storage()
+    filename = f"{uuid_lib.uuid4().hex}{ext}"
+    key = f"activities/{filename}"
+    storage.save(key, contents, content_type=mimetypes.guess_type(filename)[0])
+
+    # Replacing a photo removes the old file
+    old_key = stored_path(activity.photo_url)
+    if old_key and old_key != key:
+        try:
+            storage.delete(old_key)
+        except Exception:
+            pass
+
+    activity.photo_url = f"/uploads/{key}"
     db.commit()
     db.refresh(activity)
 

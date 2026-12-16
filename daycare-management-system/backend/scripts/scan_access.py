@@ -3,7 +3,9 @@ Raise access anomaly alerts and purge old access logs (#31).
 
     python -m scripts.scan_access
 
-Schedule it daily, early morning (e.g. a Railway cron job). Alerts appear with
+Runs daily inside the API when MAINTENANCE_SCHEDULER_ENABLED=true
+(app/services/maintenance_scheduler.py), or schedule this script as a cron
+job, early morning. Alerts appear with
 the other compliance alerts on the director's dashboard.
 """
 import json

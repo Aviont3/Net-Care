@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -174,6 +175,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
           <p className="text-center text-sm text-gray-500">
             &copy; {new Date().getFullYear()} Netta's Bounce Around Daycare Management System. All rights reserved.
           </p>
+          <LegalLinks className="mt-2" />
         </div>
       </footer>
     </div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AdminSidebar } from './AdminSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
 import { useAuth } from '@/context/AuthContext';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -80,6 +81,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           <p className="text-center text-sm text-gray-500">
             &copy; {new Date().getFullYear()} Netta's Bounce Around. All rights reserved.
           </p>
+          <LegalLinks className="mt-2" />
         </div>
       </footer>
     </div>

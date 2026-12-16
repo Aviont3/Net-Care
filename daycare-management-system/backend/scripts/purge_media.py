@@ -4,7 +4,8 @@ Delete photos of children disenrolled more than 90 days ago (#28).
     python -m scripts.purge_media            # delete
     python -m scripts.purge_media --dry-run  # report only
 
-Schedule it daily (e.g. a Railway cron job).
+Runs daily inside the API when MAINTENANCE_SCHEDULER_ENABLED=true
+(app/services/maintenance_scheduler.py), or schedule this script as a cron job.
 """
 import json
 import sys
