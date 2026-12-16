@@ -34,6 +34,7 @@ from app.api.v1.endpoints import (
     billing,
     parent_billing,
     payment_webhooks,
+    provider_plan,
     leads,
     public,
     waitlist,
@@ -95,4 +96,5 @@ api_router.include_router(media.router, prefix="/media", tags=["Media"])
 api_router.include_router(checkin_codes.router, prefix="/checkin-codes", tags=["QR Check-in"])
 api_router.include_router(billing.router, prefix="/billing", tags=["Billing"], dependencies=STAFF_ONLY)
 # Public: Stripe calls it; every request is checked against the webhook signing secret.
+api_router.include_router(provider_plan.router, prefix="/plan", tags=["Net Care Plan"], dependencies=STAFF_ONLY)
 api_router.include_router(payment_webhooks.router, prefix="/payment-webhooks", tags=["Billing"])
