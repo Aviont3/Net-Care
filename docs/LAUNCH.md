@@ -1,7 +1,7 @@
 # Launch checklist
 
 Everything needed to take Net Care from "green CI" to "first family on the live site".
-How the pipeline itself works is in [DEPLOYMENT.md](DEPLOYMENT.md); billing details are in [BILLING.md](BILLING.md).
+How the pipeline itself works is in [DEPLOYMENT.md](DEPLOYMENT.md); billing details are in [BILLING.md](BILLING.md) and [PLAN_BILLING.md](PLAN_BILLING.md).
 Board issue: #97 (go-live setup).
 
 Work top to bottom. Each section says **where** the setting lives.
@@ -92,6 +92,15 @@ Railway's disk is wiped on every deploy, so photos must go to a bucket. Any S3-c
 | `STRIPE_SECRET_KEY` | Live secret key (`sk_live_...`) |
 | `STRIPE_WEBHOOK_SECRET` | From the webhook endpoint `https://<api>/api/v1/payment-webhooks/stripe` |
 | `STRIPE_PAYMENT_METHODS` | `card,us_bank_account` |
+
+### Net Care plan billing (providers paying for the app, see PLAN_BILLING.md)
+
+These are Net Care's own Stripe account keys, not the daycare's.
+
+| Variable | Value |
+|---|---|
+| `NETCARE_STRIPE_SECRET_KEY` | Net Care's live secret key |
+| `NETCARE_STRIPE_WEBHOOK_SECRET` | From the webhook endpoint `https://<api>/api/v1/payment-webhooks/netcare-plan` |
 
 Optional: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` for SMS.
 
