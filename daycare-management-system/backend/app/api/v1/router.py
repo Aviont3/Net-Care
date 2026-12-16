@@ -17,6 +17,7 @@ from app.api.v1.endpoints import (
     medications,
     dashboard,
     reports,
+    report_center,
     parent_portal,
     enrollment,
     calendar,
@@ -60,6 +61,8 @@ api_router.include_router(incidents.router, prefix="/incidents", tags=["Incident
 api_router.include_router(medications.router, prefix="/medications", tags=["Medications"], dependencies=STAFF_ONLY)
 api_router.include_router(dashboard.router, prefix="/dashboard", tags=["Dashboard"], dependencies=STAFF_ONLY)
 api_router.include_router(reports.router, prefix="/reports", tags=["Daily Reports"], dependencies=STAFF_ONLY)
+# Reports hub (attendance, enrollment, meals, health & safety; billing is admin-only in the handler).
+api_router.include_router(report_center.router, prefix="/report-center", tags=["Reports"], dependencies=STAFF_ONLY)
 api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(parent_billing.router, prefix="/parent/billing", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(enrollment.router, prefix="/enrollment", tags=["Enrollment"], dependencies=STAFF_ONLY)
