@@ -27,26 +27,55 @@ const STATUS_COLORS: Record<string, string> = {
   incident: 'bg-red-500',
 };
 
+function isoDate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function mondayOf(d: Date): Date {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return m;
+}
+
+function emptyDay(date: string): CalendarMonthDay {
+  return { date, attendance_count: 0, meal_count: 0, activity_count: 0, incident_count: 0, medication_count: 0, report_count: 0, status: 'normal' };
+}
+
 // ─── Component ────────────────────────────────────────────────────
 export const CalendarPage: React.FC = () => {
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth() + 1);
+  const [weekStart, setWeekStart] = useState<Date>(mondayOf(today));
   const [monthData, setMonthData] = useState<CalendarMonthDay[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [dayDetail, setDayDetail] = useState<CalendarDayDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [dayLoading, setDayLoading] = useState(false);
   const [view, setView] = useState<'month' | 'week'>('month');
 
-  // Fetch month data
+  // The months to load: the visible month, or both months a week spans.
+  const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const monthsKey = view === 'month'
+    ? `${year}-${month}`
+    : Array.from(new Set([
+        `${weekStart.getFullYear()}-${weekStart.getMonth() + 1}`,
+        `${weekEnd.getFullYear()}-${weekEnd.getMonth() + 1}`,
+      ])).join(',');
+
+  // Fetch month data. The API returns { days: [...] } for each month.
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
-    calendarService.getMonth(year, month)
-      .then(data => setMonthData(data))
-      .catch(() => setMonthData([]))
-      .finally(() => setLoading(false));
-  }, [year, month]);
+    setLoadError('');
+    const months = monthsKey.split(',').map(k => k.split('-').map(Number));
+    Promise.all(months.map(([y, m]) => calendarService.getMonth(y, m)))
+      .then(results => { if (!cancelled) setMonthData(results.flatMap(r => r.days ?? [])); })
+      .catch(() => { if (!cancelled) { setMonthData([]); setLoadError('Could not load the calendar. Try again in a moment.'); } })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [monthsKey]);
 
   // Fetch day detail when selected
   useEffect(() => {
@@ -62,32 +91,66 @@ export const CalendarPage: React.FC = () => {
   }, [selectedDate]);
 
   // Navigation
-  const prevMonth = () => {
+  const prev = () => {
+    if (view === 'week') {
+      setWeekStart(w => new Date(w.getFullYear(), w.getMonth(), w.getDate() - 7));
+      return;
+    }
     if (month === 1) { setMonth(12); setYear(y => y - 1); }
     else setMonth(m => m - 1);
     setSelectedDate(null);
   };
-  const nextMonth = () => {
+  const next = () => {
+    if (view === 'week') {
+      setWeekStart(w => new Date(w.getFullYear(), w.getMonth(), w.getDate() + 7));
+      return;
+    }
     if (month === 12) { setMonth(1); setYear(y => y + 1); }
     else setMonth(m => m + 1);
     setSelectedDate(null);
   };
+  const goToday = () => {
+    setYear(today.getFullYear());
+    setMonth(today.getMonth() + 1);
+    setWeekStart(mondayOf(today));
+    setSelectedDate(isoDate(today));
+  };
+  const switchView = (v: 'month' | 'week') => {
+    if (v === 'week') {
+      // Open the week of the selected day, or of today when it is in view.
+      const focus = selectedDate ? new Date(selectedDate + 'T12:00:00')
+        : (today.getFullYear() === year && today.getMonth() + 1 === month ? today : new Date(year, month - 1, 1));
+      setWeekStart(mondayOf(focus));
+    } else {
+      setYear(weekStart.getFullYear());
+      setMonth(weekStart.getMonth() + 1);
+    }
+    setView(v);
+  };
 
   // Build calendar grid
-  const daysInMonth = getDaysInMonth(year, month);
-  const firstDay = getFirstDayOfMonth(year, month);
   const dayMap = new Map(monthData.map(d => [d.date, d]));
-
   const calendarCells: (CalendarMonthDay | null)[] = [];
-  // Padding for days before the 1st
-  for (let i = 0; i < firstDay; i++) calendarCells.push(null);
-  // Actual days
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    calendarCells.push(dayMap.get(dateStr) || { date: dateStr, attendance_count: 0, meal_count: 0, activity_count: 0, incident_count: 0, medication_count: 0, report_count: 0, status: 'normal' });
+  if (view === 'month') {
+    const daysInMonth = getDaysInMonth(year, month);
+    const firstDay = getFirstDayOfMonth(year, month);
+    for (let i = 0; i < firstDay; i++) calendarCells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      calendarCells.push(dayMap.get(dateStr) || emptyDay(dateStr));
+    }
+  } else {
+    for (let i = 0; i < 7; i++) {
+      const dateStr = isoDate(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
+      calendarCells.push(dayMap.get(dateStr) || emptyDay(dateStr));
+    }
   }
 
-  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const todayStr = isoDate(today);
+  const heading = view === 'month'
+    ? `${MONTH_NAMES[month - 1]} ${year}`
+    : `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  const cellHeight = view === 'week' ? 'h-40' : 'h-24';
 
   return (
     <AdminLayout>
@@ -98,18 +161,21 @@ export const CalendarPage: React.FC = () => {
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-2xl font-bold text-gray-900">📅 Unified Calendar</h1>
             <div className="flex items-center gap-2">
-              <button onClick={() => setView('month')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${view === 'month' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Month</button>
-              <button onClick={() => setView('week')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${view === 'week' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Week</button>
+              <button onClick={() => switchView('month')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${view === 'month' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Month</button>
+              <button onClick={() => switchView('week')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${view === 'week' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Week</button>
             </div>
           </div>
 
           {/* Month Navigation */}
           <div className="flex items-center justify-between mb-4 bg-white rounded-xl shadow-sm p-4">
-            <button onClick={prevMonth} className="p-2 hover:bg-gray-100 rounded-lg transition">
+            <button onClick={prev} aria-label="Previous" className="p-2 hover:bg-gray-100 rounded-lg transition">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
             </button>
-            <h2 className="text-lg font-semibold text-gray-800">{MONTH_NAMES[month - 1]} {year}</h2>
-            <button onClick={nextMonth} className="p-2 hover:bg-gray-100 rounded-lg transition">
+            <div className="flex items-center gap-3">
+              <h2 className="text-lg font-semibold text-gray-800">{heading}</h2>
+              <button onClick={goToday} className="text-xs px-2 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50">Today</button>
+            </div>
+            <button onClick={next} aria-label="Next" className="p-2 hover:bg-gray-100 rounded-lg transition">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
             </button>
           </div>
@@ -126,21 +192,24 @@ export const CalendarPage: React.FC = () => {
             {/* Day Cells */}
             {loading ? (
               <div className="p-12 text-center text-gray-400">Loading calendar...</div>
+            ) : loadError ? (
+              <div className="p-12 text-center text-red-600">{loadError}</div>
             ) : (
               <div className="grid grid-cols-7">
                 {calendarCells.map((cell, idx) => {
-                  if (!cell) return <div key={idx} className="h-24 border-b border-r bg-gray-50" />;
+                  if (!cell) return <div key={idx} className={`${cellHeight} border-b border-r bg-gray-50`} />;
 
                   const dayNum = parseInt(cell.date.split('-')[2]);
                   const isToday = cell.date === todayStr;
                   const isSelected = cell.date === selectedDate;
-                  const hasData = cell.attendance_count > 0 || cell.activity_count > 0 || cell.incident_count > 0;
+                  const hasData = cell.attendance_count > 0 || cell.activity_count > 0 || cell.incident_count > 0 || cell.medication_count > 0;
 
                   return (
                     <button
                       key={cell.date}
                       onClick={() => setSelectedDate(cell.date === selectedDate ? null : cell.date)}
-                      className={`h-24 border-b border-r p-2 text-left hover:bg-indigo-50 transition relative ${isSelected ? 'bg-indigo-50 ring-2 ring-indigo-500 ring-inset' : ''}`}
+                      data-testid={`calendar-day-${cell.date}`}
+                      className={`${cellHeight} border-b border-r p-2 text-left hover:bg-indigo-50 transition relative ${isSelected ? 'bg-indigo-50 ring-2 ring-indigo-500 ring-inset' : ''}`}
                     >
                       <span className={`text-sm font-medium ${isToday ? 'bg-indigo-600 text-white w-7 h-7 rounded-full inline-flex items-center justify-center' : 'text-gray-700'}`}>
                         {dayNum}
@@ -158,6 +227,12 @@ export const CalendarPage: React.FC = () => {
                             <div className="text-[10px] text-gray-500 flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
                               {cell.meal_count} meals
+                            </div>
+                          )}
+                          {cell.medication_count > 0 && (
+                            <div className="text-[10px] text-gray-500 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
+                              {cell.medication_count} med{cell.medication_count > 1 ? 's' : ''}
                             </div>
                           )}
                           {cell.incident_count > 0 && (
@@ -189,6 +264,10 @@ export const CalendarPage: React.FC = () => {
 
         {/* Day Detail Panel */}
         <div className="w-full lg:w-96 shrink-0">
+          {selectedDate && !dayLoading && !dayDetail && (
+            <div className="bg-white rounded-xl shadow-sm p-6 text-center text-red-600">Could not load this day. Try again.</div>
+          )}
+
           {selectedDate && dayLoading && (
             <div className="bg-white rounded-xl shadow-sm p-6 text-center text-gray-400">Loading day details...</div>
           )}
@@ -303,7 +382,8 @@ export const CalendarPage: React.FC = () => {
                 )}
 
                 {/* Empty state */}
-                {dayDetail.summary.total_attendance === 0 && dayDetail.summary.total_activities === 0 && (
+                {dayDetail.summary.total_attendance === 0 && dayDetail.summary.total_activities === 0
+                  && dayDetail.summary.total_incidents === 0 && dayDetail.summary.total_medications === 0 && (
                   <div className="p-8 text-center text-gray-400">
                     <p className="text-lg">No data for this day</p>
                     <p className="text-sm mt-1">Activities will show up here once staff logs them</p>

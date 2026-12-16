@@ -120,6 +120,23 @@ class DayDetailResponse(PydanticBaseModel):
     summary: DaySummary
 
 
+def _day_status(day: date, attendance: int, incidents: int, expected: float) -> str:
+    """
+    "incident" if anything was reported, "attention" if a past or current
+    weekday had fewer than `expected` check-ins, otherwise "normal".
+
+    Future days and weekends are never flagged: there is nothing to check yet,
+    and the center is closed on weekends.
+    """
+    if incidents > 0:
+        return "incident"
+    if day > date.today() or day.weekday() >= 5:
+        return "normal"
+    if expected > 0 and attendance < expected:
+        return "attention"
+    return "normal"
+
+
 # ============================================
 # Endpoints
 # ============================================
@@ -270,13 +287,7 @@ async def get_month_overview(
         att_count = attendance_map.get(current_date, 0)
         inc_count = incidents_map.get(current_date, 0)
 
-        # Determine status
-        if inc_count > 0:
-            day_status = "incident"
-        elif total_active_children > 0 and att_count < (total_active_children * 0.5):
-            day_status = "attention"
-        else:
-            day_status = "normal"
+        day_status = _day_status(current_date, att_count, inc_count, total_active_children * 0.5)
 
         days.append(
             CalendarDayOverview(
@@ -607,13 +618,8 @@ async def get_child_month_overview(
         att_count = attendance_map.get(current_date, 0)
         inc_count = incidents_map.get(current_date, 0)
 
-        # Determine status: for a single child, attendance < 1 means absent
-        if inc_count > 0:
-            day_status = "incident"
-        elif att_count < 1:
-            day_status = "attention"
-        else:
-            day_status = "normal"
+        # For a single child, no attendance on a past weekday means absent.
+        day_status = _day_status(current_date, att_count, inc_count, 1)
 
         days.append(
             CalendarDayOverview(

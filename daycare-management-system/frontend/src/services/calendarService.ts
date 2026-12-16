@@ -68,10 +68,17 @@ export interface CalendarDayDetail {
   };
 }
 
+export interface CalendarMonth {
+  year: number;
+  month: number;
+  total_active_children: number;
+  days: CalendarMonthDay[];
+}
+
 // ─── Service ──────────────────────────────────────────────────────
 export const calendarService = {
   getMonth: (year: number, month: number) =>
-    apiRequest<CalendarMonthDay[]>({
+    apiRequest<CalendarMonth>({
       method: 'GET',
       url: '/api/v1/calendar/month',
       params: { year, month },
@@ -85,7 +92,7 @@ export const calendarService = {
     }),
 
   getChildMonth: (childId: string, year: number, month: number) =>
-    apiRequest<CalendarMonthDay[]>({
+    apiRequest<CalendarMonth>({
       method: 'GET',
       url: `/api/v1/calendar/child/${childId}/month`,
       params: { year, month },
