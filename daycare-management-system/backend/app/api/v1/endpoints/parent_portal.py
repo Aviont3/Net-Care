@@ -11,10 +11,16 @@ from app.models.communication import DailyReport
 from app.models.daily_operations import Activity, Attendance
 from app.models.health_safety import IncidentReport
 from app.services.custody import portal_allowed
+from app.services.family_comms import absences_between
 from app.services.media import signed_url, stored_path
 from app.services.parent_privacy import LICENSING_STATEMENT, Redactor, caregiver, feed_cutoff
 
 router = APIRouter()
+
+
+def school_dict(child) -> dict:
+    from app.api.v1.endpoints.parent_comms import school_dict as _sd  # avoid a circular import
+    return _sd(child)
 
 
 def _get_parent_records(db: Session, current_user: User):
@@ -83,6 +89,10 @@ async def get_my_children(
     """Get children linked to the current parent account."""
     children = _get_parent_children(db, current_user)
     today = date.today()
+    absent_today = {
+        a.child_id: {"id": str(a.id), "reason": a.reason, "end_date": a.end_date.isoformat()}
+        for a in absences_between(db, today, today, [c.id for c in children])
+    }
     result = []
     for c in children:
         attendance = db.query(Attendance).filter(
@@ -102,6 +112,8 @@ async def get_my_children(
             "today_mood": report.overall_mood if report else None,
             "today_checked_in": attendance is not None,
             "today_checked_out": attendance.check_out_time is not None if attendance else False,
+            "today_absent": absent_today.get(c.id),
+            "school": school_dict(c),
         })
     return result
 

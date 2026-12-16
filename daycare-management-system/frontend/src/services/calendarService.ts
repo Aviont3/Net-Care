@@ -9,7 +9,10 @@ export interface CalendarMonthDay {
   incident_count: number;
   medication_count: number;
   report_count: number;
-  status: 'normal' | 'attention' | 'incident';
+  absence_count?: number;
+  closed?: boolean;
+  events?: { id: string; title: string; event_type: string }[];
+  status: 'normal' | 'attention' | 'incident' | 'closed';
 }
 
 export interface DayAttendance {
@@ -58,6 +61,25 @@ export interface CalendarDayDetail {
   incidents: DayIncident[];
   medications: DayMedication[];
   reports: DayReport[];
+  absences?: {
+    id: string;
+    child_name: string;
+    reason: string;
+    note: string | null;
+    reported_by_role: string;
+    start_date: string;
+    end_date: string;
+  }[];
+  events?: {
+    id: string;
+    title: string;
+    event_type: string;
+    start_time: string | null;
+    end_time: string | null;
+    location: string | null;
+    description: string | null;
+  }[];
+  closed?: boolean;
   summary: {
     total_attendance: number;
     total_activities: number;
@@ -65,6 +87,7 @@ export interface CalendarDayDetail {
     total_incidents: number;
     total_medications: number;
     total_reports: number;
+    total_absences?: number;
   };
 }
 

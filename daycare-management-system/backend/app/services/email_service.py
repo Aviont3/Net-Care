@@ -129,6 +129,47 @@ EMAIL_TEMPLATE_DEFAULTS: Dict[str, dict] = {
         ),
         "placeholders": ["parent_first_name", "amount_paid", "payment_method", "paid_on", "invoice_number", "balance_remaining", "billing_link", "center_name"],
     },
+    "center_announcement": {
+        "name": "Parent alert (closures, events)",
+        "subject": "{{center_name}}: {{announcement_title}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "{{announcement_body}}\n\n"
+            "See all alerts and the calendar in the parent portal: {{portal_link}}\n\n"
+            "{{center_name}}\n{{center_phone}}"
+        ),
+        "placeholders": ["parent_first_name", "announcement_title", "announcement_body", "portal_link", "center_name", "center_phone"],
+    },
+    "new_message_parent": {
+        "name": "New message for a parent",
+        "subject": "New message from {{center_name}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "You have a new message about \"{{thread_subject}}\". "
+            "For privacy, sign in to the parent portal to read it: {{portal_link}}\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_first_name", "thread_subject", "portal_link", "center_name"],
+    },
+    "new_message_center": {
+        "name": "New parent message (to the center)",
+        "subject": "New parent message: {{thread_subject}}",
+        "body": (
+            "{{parent_name}} sent a message about \"{{thread_subject}}\".\n\n"
+            "Read and reply in the inbox: {{inbox_link}}"
+        ),
+        "placeholders": ["parent_name", "thread_subject", "inbox_link", "center_name"],
+    },
+    "absence_reported_center": {
+        "name": "Absence reported (to the center)",
+        "subject": "{{child_first_name}} will be absent {{absence_dates}}",
+        "body": (
+            "{{parent_name}} reported that {{child_first_name}} will not attend {{absence_dates}}.\n"
+            "Reason: {{absence_reason}}\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_name", "child_first_name", "absence_dates", "absence_reason", "center_name"],
+    },
 }
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")

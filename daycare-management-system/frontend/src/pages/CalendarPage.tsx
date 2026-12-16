@@ -2,6 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { calendarService } from '@/services/calendarService';
 import type { CalendarMonthDay, CalendarDayDetail } from '@/services/calendarService';
+import { useAuth } from '@/context/AuthContext';
+import { childrenService } from '@/services/childrenService';
+import {
+  absenceService, centerEventService, ABSENCE_REASONS, EVENT_COLORS, EVENT_TYPE_LABELS, fmtClock, fmtDateRange,
+  type EventType,
+} from '@/services/familyCommsService';
+import { EventModal } from '@/components/calendar/EventModal';
+import { AbsenceForm } from '@/components/calendar/AbsenceForm';
 
 // ─── Helpers ──────────────────────────────────────────────────────
 function getDaysInMonth(year: number, month: number): number {
@@ -25,6 +33,7 @@ const STATUS_COLORS: Record<string, string> = {
   normal: 'bg-emerald-500',
   attention: 'bg-amber-500',
   incident: 'bg-red-500',
+  closed: 'bg-rose-400',
 };
 
 function isoDate(d: Date): string {
@@ -43,6 +52,8 @@ function emptyDay(date: string): CalendarMonthDay {
 
 // ─── Component ────────────────────────────────────────────────────
 export const CalendarPage: React.FC = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth() + 1);
@@ -54,6 +65,45 @@ export const CalendarPage: React.FC = () => {
   const [loadError, setLoadError] = useState('');
   const [dayLoading, setDayLoading] = useState(false);
   const [view, setView] = useState<'month' | 'week'>('month');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [showEventModal, setShowEventModal] = useState(false);
+  const [showAbsenceForm, setShowAbsenceForm] = useState(false);
+  const [kids, setKids] = useState<{ id: string; name: string }[]>([]);
+  const [notice, setNotice] = useState('');
+
+  const reload = (msg?: string) => {
+    setReloadKey(k => k + 1);
+    if (msg) setNotice(msg);
+  };
+
+  const openAbsenceForm = async () => {
+    if (kids.length === 0) {
+      try {
+        const res = await childrenService.getChildren({ is_active: true, page_size: 200 });
+        setKids(res.children.map(c => ({ id: c.id, name: `${c.first_name} ${c.last_name}` }))
+          .sort((a, b) => a.name.localeCompare(b.name)));
+      } catch { /* the form shows an empty list */ }
+    }
+    setShowAbsenceForm(true);
+  };
+
+  const removeEvent = async (id: string, title: string) => {
+    try {
+      await centerEventService.remove(id);
+      reload(`Removed "${title}" from the calendar.`);
+    } catch {
+      setNotice('Could not remove that event.');
+    }
+  };
+
+  const cancelAbsence = async (id: string) => {
+    try {
+      await absenceService.cancel(id);
+      reload('Absence removed.');
+    } catch {
+      setNotice('Could not remove that absence.');
+    }
+  };
 
   // The months to load: the visible month, or both months a week spans.
   const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
@@ -75,7 +125,7 @@ export const CalendarPage: React.FC = () => {
       .catch(() => { if (!cancelled) { setMonthData([]); setLoadError('Could not load the calendar. Try again in a moment.'); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [monthsKey]);
+  }, [monthsKey, reloadKey]);
 
   // Fetch day detail when selected
   useEffect(() => {
@@ -88,7 +138,7 @@ export const CalendarPage: React.FC = () => {
       .then(data => setDayDetail(data))
       .catch(() => setDayDetail(null))
       .finally(() => setDayLoading(false));
-  }, [selectedDate]);
+  }, [selectedDate, reloadKey]);
 
   // Navigation
   const prev = () => {
@@ -161,10 +211,22 @@ export const CalendarPage: React.FC = () => {
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-2xl font-bold text-gray-900">📅 Unified Calendar</h1>
             <div className="flex items-center gap-2">
+              {isAdmin && (
+                <button onClick={() => setShowEventModal(true)} className="px-3 py-1.5 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700">
+                  + Add event
+                </button>
+              )}
               <button onClick={() => switchView('month')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${view === 'month' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Month</button>
               <button onClick={() => switchView('week')} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${view === 'week' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Week</button>
             </div>
           </div>
+
+          {notice && (
+            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm flex justify-between" role="status">
+              <span>{notice}</span>
+              <button onClick={() => setNotice('')} className="text-emerald-600" aria-label="Dismiss">✕</button>
+            </div>
+          )}
 
           {/* Month Navigation */}
           <div className="flex items-center justify-between mb-4 bg-white rounded-xl shadow-sm p-4">
@@ -202,21 +264,41 @@ export const CalendarPage: React.FC = () => {
                   const dayNum = parseInt(cell.date.split('-')[2]);
                   const isToday = cell.date === todayStr;
                   const isSelected = cell.date === selectedDate;
-                  const hasData = cell.attendance_count > 0 || cell.activity_count > 0 || cell.incident_count > 0 || cell.medication_count > 0;
+                  const hasData = cell.attendance_count > 0 || cell.activity_count > 0 || cell.incident_count > 0 || cell.medication_count > 0 || (cell.absence_count ?? 0) > 0;
+                  const dayEvents = cell.events ?? [];
 
                   return (
                     <button
                       key={cell.date}
                       onClick={() => setSelectedDate(cell.date === selectedDate ? null : cell.date)}
                       data-testid={`calendar-day-${cell.date}`}
-                      className={`${cellHeight} border-b border-r p-2 text-left hover:bg-indigo-50 transition relative ${isSelected ? 'bg-indigo-50 ring-2 ring-indigo-500 ring-inset' : ''}`}
+                      className={`${cellHeight} border-b border-r p-2 text-left hover:bg-indigo-50 transition relative ${cell.closed ? 'bg-rose-50/60' : ''} ${isSelected ? 'bg-indigo-50 ring-2 ring-indigo-500 ring-inset' : ''}`}
                     >
                       <span className={`text-sm font-medium ${isToday ? 'bg-indigo-600 text-white w-7 h-7 rounded-full inline-flex items-center justify-center' : 'text-gray-700'}`}>
                         {dayNum}
                       </span>
 
+                      {dayEvents.length > 0 && (
+                        <div className="mt-1 space-y-0.5">
+                          {dayEvents.slice(0, view === 'week' ? 4 : 2).map(ev => (
+                            <div key={ev.id} title={ev.title} className={`text-[10px] leading-tight px-1 py-0.5 rounded border truncate ${EVENT_COLORS[ev.event_type] ?? 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                              {ev.title}
+                            </div>
+                          ))}
+                          {dayEvents.length > (view === 'week' ? 4 : 2) && (
+                            <div className="text-[10px] text-gray-500">+{dayEvents.length - (view === 'week' ? 4 : 2)} more</div>
+                          )}
+                        </div>
+                      )}
+
                       {hasData && (
                         <div className="mt-1 space-y-0.5">
+                          {(cell.absence_count ?? 0) > 0 && (
+                            <div className="text-[10px] text-amber-700 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
+                              {cell.absence_count} out
+                            </div>
+                          )}
                           {cell.attendance_count > 0 && (
                             <div className="text-[10px] text-gray-500 flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block" />
@@ -259,6 +341,8 @@ export const CalendarPage: React.FC = () => {
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500" /> Meals</span>
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> Incidents</span>
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500" /> Medications</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> Reported absent</span>
+            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-rose-200" /> Closed</span>
           </div>
         </div>
 
@@ -279,13 +363,68 @@ export const CalendarPage: React.FC = () => {
                   {new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                 </h3>
                 <div className="flex gap-3 mt-2 text-indigo-200 text-sm">
+                  {dayDetail.closed && <><span className="text-white font-medium">Center closed</span><span>•</span></>}
                   <span>{dayDetail.summary.total_attendance} checked in</span>
                   <span>•</span>
                   <span>{dayDetail.summary.total_activities} activities</span>
+                  {(dayDetail.summary.total_absences ?? 0) > 0 && <><span>•</span><span>{dayDetail.summary.total_absences} out</span></>}
                 </div>
               </div>
 
               <div className="divide-y max-h-[600px] overflow-y-auto">
+                {/* Center events */}
+                {(dayDetail.events?.length ?? 0) > 0 && (
+                  <div className="p-4">
+                    <h4 className="text-sm font-semibold text-gray-700 mb-2">On the center calendar</h4>
+                    <div className="space-y-2">
+                      {dayDetail.events!.map(ev => (
+                        <div key={ev.id} className={`rounded-lg border p-2 text-sm ${EVENT_COLORS[ev.event_type] ?? ''}`}>
+                          <div className="flex justify-between gap-2">
+                            <span className="font-medium">{ev.title}</span>
+                            {isAdmin && (
+                              <button onClick={() => removeEvent(ev.id, ev.title)} className="text-xs underline opacity-70 hover:opacity-100">Remove</button>
+                            )}
+                          </div>
+                          <div className="text-xs opacity-80">
+                            {EVENT_TYPE_LABELS[ev.event_type as EventType] ?? ev.event_type}
+                            {ev.event_type === 'early_closure' && ev.end_time ? ` at ${fmtClock(ev.end_time)}` : ''}
+                            {ev.event_type !== 'early_closure' && ev.start_time ? ` · ${fmtClock(ev.start_time)}${ev.end_time ? `–${fmtClock(ev.end_time)}` : ''}` : ''}
+                            {ev.location ? ` · ${ev.location}` : ''}
+                          </div>
+                          {ev.description && <p className="text-xs mt-1 whitespace-pre-line">{ev.description}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Reported absences */}
+                <div className="p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" /> Reported absent ({dayDetail.absences?.length ?? 0})
+                    </h4>
+                    <button onClick={openAbsenceForm} className="text-xs text-primary-700 hover:underline">+ Record absence</button>
+                  </div>
+                  {(dayDetail.absences?.length ?? 0) === 0 ? (
+                    <p className="text-xs text-gray-400">No one reported out.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {dayDetail.absences!.map(a => (
+                        <div key={a.id} className="flex justify-between gap-2 text-sm">
+                          <span className="text-gray-700">
+                            {a.child_name} <span className="text-gray-500 text-xs">· {ABSENCE_REASONS[a.reason] ?? a.reason}
+                            {a.start_date !== a.end_date ? ` · ${fmtDateRange(a.start_date, a.end_date)}` : ''}
+                            {a.reported_by_role === 'parent' ? ' · from parent' : ''}</span>
+                            {a.note && <span className="block text-xs text-gray-500">{a.note}</span>}
+                          </span>
+                          <button onClick={() => cancelAbsence(a.id)} className="text-xs text-gray-400 hover:text-red-600 shrink-0">Remove</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {/* Attendance */}
                 {dayDetail.attendance.length > 0 && (
                   <div className="p-4">
@@ -383,7 +522,9 @@ export const CalendarPage: React.FC = () => {
 
                 {/* Empty state */}
                 {dayDetail.summary.total_attendance === 0 && dayDetail.summary.total_activities === 0
-                  && dayDetail.summary.total_incidents === 0 && dayDetail.summary.total_medications === 0 && (
+                  && dayDetail.summary.total_incidents === 0 && dayDetail.summary.total_medications === 0
+                  && (dayDetail.events?.length ?? 0) === 0 && (
+
                   <div className="p-8 text-center text-gray-400">
                     <p className="text-lg">No data for this day</p>
                     <p className="text-sm mt-1">Activities will show up here once staff logs them</p>
@@ -401,6 +542,27 @@ export const CalendarPage: React.FC = () => {
           )}
         </div>
       </div>
+      {showEventModal && (
+        <EventModal
+          initialDate={selectedDate ?? todayStr}
+          onClose={() => setShowEventModal(false)}
+          onSaved={msg => { setShowEventModal(false); reload(msg); }}
+        />
+      )}
+      {showAbsenceForm && (
+        <AbsenceForm
+          children={kids}
+          initialDate={selectedDate ?? todayStr}
+          title="Record an absence"
+          submitLabel="Save absence"
+          onClose={() => setShowAbsenceForm(false)}
+          onSubmit={async data => {
+            await absenceService.create(data);
+            setShowAbsenceForm(false);
+            reload('Absence recorded.');
+          }}
+        />
+      )}
     </AdminLayout>
   );
 };

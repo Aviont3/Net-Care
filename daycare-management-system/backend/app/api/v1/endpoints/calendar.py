@@ -20,6 +20,7 @@ from app.models.communication import DailyReport
 from app.models.daily_operations import Activity, Attendance
 from app.models.health_safety import IncidentReport, MedicationLog
 from app.models.user import User
+from app.services.family_comms import CLOSED_TYPES, absences_between, absent_children_by_day, events_between
 
 router = APIRouter()
 
@@ -39,7 +40,10 @@ class CalendarDayOverview(PydanticBaseModel):
     incident_count: int
     medication_count: int
     report_count: int
-    status: str  # "normal" | "attention" | "incident"
+    absence_count: int = 0        # children reported absent (#39)
+    closed: bool = False          # holiday or closure on the center calendar
+    events: List[dict] = []       # center events that day: {id, title, event_type}
+    status: str  # "normal" | "attention" | "incident" | "closed"
 
     class Config:
         from_attributes = True
@@ -98,6 +102,16 @@ class ReportDetail(PydanticBaseModel):
     generated_at: str
 
 
+class AbsenceDetail(PydanticBaseModel):
+    id: str
+    child_name: str
+    reason: str
+    note: Optional[str] = None
+    reported_by_role: str
+    start_date: str
+    end_date: str
+
+
 class DaySummary(PydanticBaseModel):
     total_attendance: int
     total_activities: int
@@ -105,6 +119,7 @@ class DaySummary(PydanticBaseModel):
     total_incidents: int
     total_medications: int
     total_reports: int
+    total_absences: int = 0
 
 
 class DayDetailResponse(PydanticBaseModel):
@@ -117,19 +132,40 @@ class DayDetailResponse(PydanticBaseModel):
     incidents: List[IncidentDetail]
     medications: List[MedicationDetail]
     reports: List[ReportDetail]
+    absences: List[AbsenceDetail] = []
+    events: List[dict] = []
+    closed: bool = False
     summary: DaySummary
 
 
-def _day_status(day: date, attendance: int, incidents: int, expected: float) -> str:
+def _calendar_extras(db: Session, start: date, end: date, child_ids=None):
+    """Per-day center events, closed days and absent-children sets for start..end."""
+    events_by_day: dict[date, list] = {}
+    closed: set[date] = set()
+    for ev in events_between(db, start, end):
+        d = max(ev.start_date, start)
+        while d <= min(ev.end_date, end):
+            events_by_day.setdefault(d, []).append({"id": str(ev.id), "title": ev.title, "event_type": ev.event_type})
+            if ev.event_type in CLOSED_TYPES:
+                closed.add(d)
+            d = date.fromordinal(d.toordinal() + 1)
+    return events_by_day, closed, absent_children_by_day(db, start, end, child_ids)
+
+
+def _day_status(day: date, attendance: int, incidents: int, expected: float, closed: bool = False) -> str:
     """
-    "incident" if anything was reported, "attention" if a past or current
-    weekday had fewer than `expected` check-ins, otherwise "normal".
+    "incident" if anything was reported, "closed" on a holiday or closure,
+    "attention" if a past or current weekday had fewer than `expected`
+    check-ins, otherwise "normal".
 
     Future days and weekends are never flagged: there is nothing to check yet,
-    and the center is closed on weekends.
+    and the center is closed on weekends. Children reported absent are not
+    expected, so a day where most families called out is not flagged.
     """
     if incidents > 0:
         return "incident"
+    if closed:
+        return "closed"
     if day > date.today() or day.weekday() >= 5:
         return "normal"
     if expected > 0 and attendance < expected:
@@ -280,14 +316,18 @@ async def get_month_overview(
     for row in db.query(reports_sub):
         reports_map[row.day] = row.report_count
 
+    events_by_day, closed_days, absent_by_day = _calendar_extras(db, start_date, end_date)
+
     # Build response for every day in the month
     days: List[CalendarDayOverview] = []
     for day_num in range(1, last_day + 1):
         current_date = date(year, month, day_num)
         att_count = attendance_map.get(current_date, 0)
         inc_count = incidents_map.get(current_date, 0)
+        absent = len(absent_by_day.get(current_date, ()))
 
-        day_status = _day_status(current_date, att_count, inc_count, total_active_children * 0.5)
+        day_status = _day_status(current_date, att_count, inc_count,
+                                 max(0, total_active_children - absent) * 0.5, current_date in closed_days)
 
         days.append(
             CalendarDayOverview(
@@ -298,6 +338,9 @@ async def get_month_overview(
                 incident_count=inc_count,
                 medication_count=medications_map.get(current_date, 0),
                 report_count=reports_map.get(current_date, 0),
+                absence_count=absent,
+                closed=current_date in closed_days,
+                events=events_by_day.get(current_date, []),
                 status=day_status,
             )
         )
@@ -448,6 +491,23 @@ async def get_day_detail(
         for row in report_rows
     ]
 
+    # Reported absences (#39) and center events
+    absence_rows = absences_between(db, date_param, date_param)
+    absent_children = {c.id: c for c in db.query(Child).filter(Child.id.in_({a.child_id for a in absence_rows})).all()} if absence_rows else {}
+    absences_list = [
+        AbsenceDetail(
+            id=str(a.id),
+            child_name=f"{absent_children[a.child_id].first_name} {absent_children[a.child_id].last_name}" if a.child_id in absent_children else "",
+            reason=a.reason,
+            note=a.note,
+            reported_by_role=a.reported_by_role,
+            start_date=a.start_date.isoformat(),
+            end_date=a.end_date.isoformat(),
+        )
+        for a in absence_rows
+    ]
+    day_events = events_between(db, date_param, date_param)
+
     # Build summary
     summary = DaySummary(
         total_attendance=len(attendance_list),
@@ -456,6 +516,7 @@ async def get_day_detail(
         total_incidents=len(incidents_list),
         total_medications=len(medications_list),
         total_reports=len(reports_list),
+        total_absences=len(absences_list),
     )
 
     return DayDetailResponse(
@@ -466,6 +527,12 @@ async def get_day_detail(
         incidents=incidents_list,
         medications=medications_list,
         reports=reports_list,
+        absences=absences_list,
+        events=[{"id": str(e.id), "title": e.title, "event_type": e.event_type,
+                 "start_time": e.start_time.strftime("%H:%M") if e.start_time else None,
+                 "end_time": e.end_time.strftime("%H:%M") if e.end_time else None,
+                 "location": e.location, "description": e.description} for e in day_events],
+        closed=any(e.event_type in CLOSED_TYPES for e in day_events),
         summary=summary,
     )
 
@@ -611,6 +678,8 @@ async def get_child_month_overview(
     for row in db.query(reports_sub):
         reports_map[row.day] = row.report_count
 
+    events_by_day, closed_days, absent_by_day = _calendar_extras(db, start_date, end_date, [child_id])
+
     # Build response for every day in the month
     days: List[CalendarDayOverview] = []
     for day_num in range(1, last_day + 1):
@@ -618,8 +687,10 @@ async def get_child_month_overview(
         att_count = attendance_map.get(current_date, 0)
         inc_count = incidents_map.get(current_date, 0)
 
-        # For a single child, no attendance on a past weekday means absent.
-        day_status = _day_status(current_date, att_count, inc_count, 1)
+        absent = len(absent_by_day.get(current_date, ()))
+        # For a single child, no attendance on a past weekday means absent,
+        # unless the family reported the absence.
+        day_status = _day_status(current_date, att_count, inc_count, 0 if absent else 1, current_date in closed_days)
 
         days.append(
             CalendarDayOverview(
@@ -630,6 +701,9 @@ async def get_child_month_overview(
                 incident_count=inc_count,
                 medication_count=medications_map.get(current_date, 0),
                 report_count=reports_map.get(current_date, 0),
+                absence_count=absent,
+                closed=current_date in closed_days,
+                events=events_by_day.get(current_date, []),
                 status=day_status,
             )
         )

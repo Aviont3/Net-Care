@@ -42,6 +42,11 @@ from app.models.communication import (
     DailyReport,
     ReportPhoto,
     Announcement,
+    AnnouncementRead,
+    CenterEvent,
+    ChildAbsence,
+    MessageThread,
+    Message,
 )
 
 # Compliance Monitoring Models
@@ -81,6 +86,11 @@ __all__ = [
     "DailyReport",
     "ReportPhoto",
     "Announcement",
+    "AnnouncementRead",
+    "CenterEvent",
+    "ChildAbsence",
+    "MessageThread",
+    "Message",
     # Compliance Monitoring
     "ComplianceAlert",
     # Enrollment CRM

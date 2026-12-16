@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { Child, Parent, EmergencyContact, AuthorizedPickup } from '@/types';
 import { childrenService } from '@/services/childrenService';
 import { CustodyPanel } from './CustodyPanel';
+import { SchoolInfoCard } from './SchoolInfoCard';
 
 interface ChildDetailsModalProps {
   child: Child;
@@ -252,6 +253,12 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     <p className="text-sm text-gray-500 italic">No medical or dietary information on file</p>
                   )}
                 </div>
+              </div>
+
+              {/* School */}
+              <div>
+                <h4 className="text-lg font-medium text-gray-900 mb-4">School</h4>
+                <SchoolInfoCard school={child} emptyText="No school on file. Add it with Edit." />
               </div>
             </div>
           )}
