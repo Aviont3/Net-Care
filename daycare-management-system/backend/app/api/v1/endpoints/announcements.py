@@ -16,6 +16,7 @@ from app.core.security import get_current_user
 from app.database import get_db
 from app.models.communication import Announcement, AnnouncementRead
 from app.models.user import User
+from app.services import push
 from app.services.family_comms import (
     ANNOUNCEMENT_CATEGORIES, ANNOUNCEMENT_PRIORITIES, announcement_recipients, email_announcement,
 )
@@ -115,6 +116,8 @@ async def create_announcement(
     )
     db.add(a)
     db.commit()
+    db.refresh(a)
+    push.center_alert(db, a)  # a future-dated alert goes out at 7 AM on its start day
     db.refresh(a)
     if body.send_email:
         email_announcement(db, a)

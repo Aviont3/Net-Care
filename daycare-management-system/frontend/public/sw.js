@@ -73,8 +73,9 @@ self.addEventListener('fetch', event => {
   }
 });
 
-// Groundwork for web push (#38): show a notification when the server sends one,
-// and focus or open the app when it is tapped. Nothing sends pushes yet.
+// Web push (#38): show a notification when the server sends one, and focus or
+// open the app when it is tapped. The tag makes a newer push about the same
+// thing (e.g. a child's check-in, then check-out) replace the older one.
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
@@ -84,6 +85,7 @@ self.addEventListener('push', event => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       data: { url: data.url || '/' },
+      ...(data.tag ? { tag: data.tag, renotify: true } : {}),
     }),
   );
 });

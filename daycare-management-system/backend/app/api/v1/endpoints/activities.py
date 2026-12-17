@@ -23,6 +23,7 @@ from app.schemas.daily_operations import (
 from app.core.security import get_current_user
 from app.services.cacfp_validator import validate_meal
 from app.services.cacfp_audit import log_audit
+from app.services import push
 from app.schemas.cacfp import ActivityCorrectionRequest
 
 router = APIRouter()
@@ -93,14 +94,17 @@ async def create_activity(
                 performed_by=current_user.id,
             )
             db.commit()
-
-        return new_activity
     except Exception as e:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error creating activity: {str(e)}"
         )
+
+    # Parents hear about it after the feed delay, like the portal feed (#27).
+    push.feed_entry(db, new_activity)
+    db.refresh(new_activity)
+    return new_activity
 
 
 @router.get("/", response_model=List[ActivityResponse])

@@ -50,6 +50,8 @@ Backend variables:
 | `STORAGE_BACKEND`, `S3_*` | `s3` plus bucket settings for durable photo storage (see LAUNCH.md) |
 | `MAINTENANCE_SCHEDULER_ENABLED` | `true` to run the daily privacy jobs (access alerts, log retention, photo purge) |
 | `ENROLLMENT_SCHEDULER_ENABLED` | `true` to expire waitlist offers and send offer reminders, tour reminders and monthly waitlist check-ins on their own (admins can also run it from the Waitlist page) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Turn on push notifications. Generate once with `python scripts/generate_vapid_keys.py` and keep them (new keys switch every device's notifications off). Push stays off while either is empty. See `docs/PUSH_NOTIFICATIONS.md` |
+| `VAPID_SUBJECT` | `mailto:` address the push services can contact, for example `mailto:support@yourdomain.com` |
 
 ### 2. Vercel (frontend)
 

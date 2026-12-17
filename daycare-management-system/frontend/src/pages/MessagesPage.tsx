@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { Conversation } from '@/components/messages/Conversation';
+import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { parentsService } from '@/services/parentsService';
 import { inboxService, parseUtc, type ThreadDetail, type ThreadSummary } from '@/services/familyCommsService';
 
@@ -76,6 +77,7 @@ export const MessagesPage: React.FC = () => {
             New message
           </button>
         </div>
+        <NotificationSettings audience="staff" className="mt-4 max-w-xl" />
         {error && <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
 
         <div className="mt-6 grid grid-cols-1 md:grid-cols-5 gap-4 min-h-[560px]">

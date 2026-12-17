@@ -19,6 +19,7 @@ from app.schemas.daily_operations import (
 )
 from app.core.security import get_current_user
 from app.core.config import settings
+from app.services import push
 
 router = APIRouter()
 
@@ -77,6 +78,7 @@ async def check_in_child(
     db.add(new_attendance)
     db.commit()
     db.refresh(new_attendance)
+    push.child_checked_in(db, child, new_attendance.check_in_time)
 
     return new_attendance
 
@@ -136,6 +138,10 @@ async def check_out_child(
 
     db.commit()
     db.refresh(attendance)
+    child = db.get(Child, attendance.child_id)
+    if child is not None:
+        push.child_checked_out(db, child, attendance.check_out_time)
+        db.refresh(attendance)
 
     return attendance
 

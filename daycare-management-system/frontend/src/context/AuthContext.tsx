@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import type { User, LoginRequest } from '@/types';
+import { notificationService } from '@/services/notificationService';
 import { authService } from '@/services/authService';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (credentials: LoginRequest) => Promise<void>;
-  logout: () => void;
+  /** keepDevice: leave push on (idle sign-out); a real sign-out forgets the device. */
+  logout: (opts?: { keepDevice?: boolean }) => void;
   isAuthenticated: boolean;
 }
 
@@ -59,9 +61,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setLoading(false);
   };
 
-  const logout = () => {
-    authService.logout();
-    setUser(null);
+  const logout = (opts?: { keepDevice?: boolean }) => {
+    // Unregister this device for push first, so a shared phone or tablet stops
+    // getting this account's notifications (#38). Capped at ~1.5 s. The idle
+    // sign-out keeps it: it's the same person's device, just locked.
+    const forget = opts?.keepDevice ? Promise.resolve() : notificationService.forgetDevice(user?.role);
+    forget.finally(() => {
+      authService.logout();
+      setUser(null);
+    });
   };
 
   const value = {

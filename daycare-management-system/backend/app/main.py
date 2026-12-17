@@ -98,6 +98,19 @@ async def stop_enrollment_scheduler():
     await enrollment_scheduler.stop()
 
 
+# Push notification sender (#38). Off unless VAPID keys are set.
+@app.on_event("startup")
+async def start_push_sender():
+    from app.services import push_scheduler
+    push_scheduler.start()
+
+
+@app.on_event("shutdown")
+async def stop_push_sender():
+    from app.services import push_scheduler
+    await push_scheduler.stop()
+
+
 # Daily privacy upkeep: access alerts, log retention, photo purge (#28, #31).
 # Off unless MAINTENANCE_SCHEDULER_ENABLED.
 @app.on_event("startup")

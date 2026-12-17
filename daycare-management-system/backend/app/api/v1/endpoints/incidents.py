@@ -18,6 +18,7 @@ from app.schemas.health_safety import (
     IncidentReportResponse,
 )
 from app.core.security import get_current_user
+from app.services import push
 
 router = APIRouter()
 
@@ -67,8 +68,18 @@ async def create_incident_report(
     db.add(new_report)
     db.commit()
     db.refresh(new_report)
+    if new_report.parent_notified:
+        _push_incident(db, new_report)
 
     return new_report
+
+
+def _push_incident(db: Session, report: IncidentReport) -> None:
+    """Tell the family's devices a report is waiting. Only once it is shared (parent_notified), as in the portal."""
+    child = db.get(Child, report.child_id)
+    if child is not None:
+        push.incident_shared(db, child, report.id)
+        db.refresh(report)
 
 
 @router.get("/", response_model=List[IncidentReportResponse])
@@ -189,12 +200,15 @@ async def update_incident_report(
         )
 
     # Update only provided fields
+    was_shared = bool(report.parent_notified)
     update_data = report_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(report, field, value)
 
     db.commit()
     db.refresh(report)
+    if report.parent_notified and not was_shared:
+        _push_incident(db, report)
 
     return report
 
@@ -400,12 +414,15 @@ async def mark_parent_notified(
         )
 
     from datetime import datetime
+    was_shared = bool(report.parent_notified)
     report.parent_notified = True
     report.parent_notified_at = datetime.now()
     report.parent_notification_method = notification_method
 
     db.commit()
     db.refresh(report)
+    if not was_shared:
+        _push_incident(db, report)
 
     return report
 

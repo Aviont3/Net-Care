@@ -10,7 +10,7 @@ from app.models.user import User
 from app.models.child import Child
 from app.models.communication import DailyReport
 from app.schemas.communication import DailyReportResponse, DailyReportGenerate
-from app.services import ai_service
+from app.services import ai_service, push
 
 router = APIRouter()
 
@@ -65,6 +65,8 @@ async def generate_daily_report(
         db.add(report)
 
     db.commit()
+    db.refresh(report)
+    push.daily_report_ready(db, child, report.id)
     db.refresh(report)
     return report
 

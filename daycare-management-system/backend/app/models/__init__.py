@@ -57,6 +57,8 @@ from app.models.enrollment_crm import AgeGroup, EmailTemplate, EmailLog, Lead, L
 from app.models.provider_plan import ProviderSubscription
 # Billing Models (#40)
 from app.models.billing import TuitionPlan, Invoice, InvoiceLineItem, BillingSettings, ChildSubsidy, Payment
+# Push notifications (#38)
+from app.models.push import PushSubscription, NotificationPreference, PushNotification
 
 __all__ = [
     "BaseModel",
@@ -109,6 +111,10 @@ __all__ = [
     "LeadChild",
     "LeadEvent",
     "WaitlistOffer",
+    # Push notifications
+    "PushSubscription",
+    "NotificationPreference",
+    "PushNotification",
     # Net Care plan (#99)
     "ProviderSubscription",
 ]
