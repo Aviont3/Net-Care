@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Net Care app icon: a home holding a heart. Source for public/icons/*.png
+       (npm run icons). The artwork sits inside the central 80% so the same
+       file works as a maskable icon. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect id="backdrop" width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path d="M146 242 L256 150 L366 242 V368 a20 20 0 0 1 -20 20 H166 a20 20 0 0 1 -20 -20 Z"
+        fill="#ffffff" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M256 352 C 214 322 190 300 190 270 C 190 248 206 234 226 234 C 240 234 250 242 256 254 C 262 242 272 234 286 234 C 306 234 322 248 322 270 C 322 300 298 322 256 352 Z"
+        fill="#f43f5e"/>
+  <circle cx="374" cy="140" r="24" fill="#fbbf24"/>
+</svg>

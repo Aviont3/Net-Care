@@ -27,6 +27,8 @@ import { EnrollmentPipelinePage } from '@/pages/EnrollmentPipelinePage';
 import { InquiryPage } from '@/pages/InquiryPage';
 import { WaitlistPage } from '@/pages/WaitlistPage';
 import { WaitlistStatusPage } from '@/pages/WaitlistStatusPage';
+import { TermsPage } from '@/pages/TermsPage';
+import { PrivacyPage } from '@/pages/PrivacyPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { IdleTimeout } from '@/components/auth/IdleTimeout';
 
@@ -43,6 +45,8 @@ function App() {
           <Route path="/inquire" element={<InquiryPage />} />
           <Route path="/waitlist/status/:token" element={<WaitlistStatusPage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
 
           {/* Protected Routes */}
           <Route

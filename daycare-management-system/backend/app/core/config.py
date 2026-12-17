@@ -76,7 +76,26 @@ class Settings(BaseSettings):
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_PHONE_NUMBER: str = ""
     
-    # AWS S3 for file storage
+    # Upload storage (photos). "local" keeps files in backend/uploads, which
+    # Railway wipes on every deploy. Production uses "s3": any S3-compatible
+    # bucket (Cloudflare R2, AWS S3, Backblaze B2). See app/services/storage.py.
+    STORAGE_BACKEND: str = "local"
+    S3_BUCKET: str = ""
+    S3_ENDPOINT_URL: str = ""  # e.g. https://<account>.r2.cloudflarestorage.com; empty for AWS
+    S3_REGION: str = "auto"
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+    S3_KEY_PREFIX: str = ""
+
+    # Daily privacy upkeep inside the API process: unusual-access alerts plus
+    # access-log retention (scripts/scan_access.py) and deleting photos 90 days
+    # after withdrawal (scripts/purge_media.py). Turn on in production, or run
+    # the two scripts from a cron job instead.
+    MAINTENANCE_SCHEDULER_ENABLED: bool = False
+    # Local hour (CENTER_TIMEZONE) after which the daily run happens.
+    MAINTENANCE_RUN_HOUR: int = 3
+
+    # AWS S3 for file storage (legacy, unused; see STORAGE_BACKEND / S3_*)
     AWS_ACCESS_KEY_ID: str = ""
     AWS_SECRET_ACCESS_KEY: str = ""
     AWS_S3_BUCKET: str = "nettas-daycare-files"
