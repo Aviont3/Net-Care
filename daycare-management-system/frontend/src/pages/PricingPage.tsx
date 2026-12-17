@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 import {
   CARD_FEE_NOTE,
   FOUNDING_OFFER,
@@ -105,5 +106,8 @@ export const PricingPage: React.FC = () => (
         </dl>
       </section>
     </main>
+    <footer className="border-t border-gray-200 bg-white py-6">
+      <LegalLinks />
+    </footer>
   </div>
 );

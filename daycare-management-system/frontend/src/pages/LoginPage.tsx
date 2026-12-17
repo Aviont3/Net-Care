@@ -240,6 +240,11 @@ export const LoginPage: React.FC = () => {
               <p className="mt-2 text-sm text-gray-600">
                 <Link to="/pricing" className="font-medium text-primary-600 hover:text-primary-500">See plans and pricing</Link>
               </p>
+              <p className="mt-4 text-xs text-gray-500">
+                <Link to="/terms" className="hover:underline">Terms</Link>
+                {' · '}
+                <Link to="/privacy" className="hover:underline">Privacy</Link>
+              </p>
             </div>
           </form>
         </div>

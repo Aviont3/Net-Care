@@ -1,5 +1,7 @@
 # CI/CD and deployment
 
+Going live for the first time? Start with the checklist in [LAUNCH.md](LAUNCH.md).
+
 Pipeline: `.github/workflows/ci-cd.yml`. Hosting (issue #20): backend on **Railway**, frontend on **Vercel**.
 
 ## What runs when
@@ -25,7 +27,7 @@ Deploys only start after every CI job passes. Until the secrets below exist, the
 
 1. Create a project with a **PostgreSQL** database and an empty service for the API. Don't connect the service to the GitHub repo: GitHub Actions deploys it after tests pass, and an auto-deploy would bypass the tests.
 2. In the API service settings, set **Healthcheck Path** to `/api/v1/health`.
-3. Add a **Volume** mounted at `/app/uploads`, or activity photos are lost on every deploy (until uploads move to S3).
+3. Photos: set `STORAGE_BACKEND=s3` and the `S3_*` variables so uploads go to a private bucket (see [LAUNCH.md](LAUNCH.md#photo-storage)). Without that, photos live on the container disk and are lost on every deploy.
 4. Set the service variables (see the list below). Use a reference to the database for `DATABASE_URL` (`${{Postgres.DATABASE_URL}}`).
 5. Create a **project token** for the production environment (Project Settings → Tokens).
 
@@ -45,6 +47,8 @@ Backend variables:
 | `EMAIL_BACKEND` | `sendgrid` to really send enrollment emails (default `console` only logs them) |
 | `PUBLIC_APP_URL` | The Vercel production URL; used for the parent waitlist status links in emails |
 | `CENTER_TIMEZONE` | Time zone for tour and offer times shown to families (default `America/Chicago`) |
+| `STORAGE_BACKEND`, `S3_*` | `s3` plus bucket settings for durable photo storage (see LAUNCH.md) |
+| `MAINTENANCE_SCHEDULER_ENABLED` | `true` to run the daily privacy jobs (access alerts, log retention, photo purge) |
 | `ENROLLMENT_SCHEDULER_ENABLED` | `true` to expire waitlist offers and send offer reminders, tour reminders and monthly waitlist check-ins on their own (admins can also run it from the Waitlist page) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Turn on push notifications. Generate once with `python scripts/generate_vapid_keys.py` and keep them (new keys switch every device's notifications off). Push stays off while either is empty. See `docs/PUSH_NOTIFICATIONS.md` |
 | `VAPID_SUBJECT` | `mailto:` address the push services can contact, for example `mailto:support@yourdomain.com` |

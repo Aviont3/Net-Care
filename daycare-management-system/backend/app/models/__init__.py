@@ -54,6 +54,7 @@ from app.models.compliance_monitoring import ComplianceAlert
 
 # Enrollment CRM Models (#43)
 from app.models.enrollment_crm import AgeGroup, EmailTemplate, EmailLog, Lead, LeadChild, LeadEvent, WaitlistOffer
+from app.models.provider_plan import ProviderSubscription
 # Billing Models (#40)
 from app.models.billing import TuitionPlan, Invoice, InvoiceLineItem, BillingSettings, ChildSubsidy, Payment
 # Push notifications (#38)
@@ -114,4 +115,6 @@ __all__ = [
     "PushSubscription",
     "NotificationPreference",
     "PushNotification",
+    # Net Care plan (#99)
+    "ProviderSubscription",
 ]

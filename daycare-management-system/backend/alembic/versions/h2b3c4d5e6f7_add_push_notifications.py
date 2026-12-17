@@ -1,7 +1,7 @@
 """add push notifications: subscriptions, preferences, outbox (#38)
 
 Revision ID: h2b3c4d5e6f7
-Revises: g1a2b3c4d5e6
+Revises: h1a2b3c4d5e6
 Create Date: 2026-12-16 07:00:00.000000
 """
 from typing import Sequence, Union
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 revision: str = 'h2b3c4d5e6f7'
-down_revision: Union[str, None] = 'g1a2b3c4d5e6'
+down_revision: Union[str, None] = 'h1a2b3c4d5e6'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

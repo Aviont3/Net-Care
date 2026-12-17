@@ -8,7 +8,7 @@
  *
  * Bump CACHE_VERSION to force every installed copy to drop its old cache.
  */
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2'; // v2: new app icon
 const CACHE = `netcare-shell-${CACHE_VERSION}`;
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = ['/', OFFLINE_URL, '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];

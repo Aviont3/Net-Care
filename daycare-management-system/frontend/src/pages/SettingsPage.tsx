@@ -3,6 +3,7 @@ import { AdminLayout } from '@/components/layout/AdminLayout';
 import { dataExportService } from '@/services/dataExportService';
 import { FamilyImportCard } from '@/components/settings/FamilyImportCard';
 import { AccessLogCard } from '@/components/settings/AccessLogCard';
+import { PlanCard } from '@/components/settings/PlanCard';
 
 export const SettingsPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
@@ -25,10 +26,12 @@ export const SettingsPage: React.FC = () => {
     <AdminLayout>
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-        <p className="mt-1 text-gray-600">Manage your center's data.</p>
+        <p className="mt-1 text-gray-600">Manage your center's data and your Net Care plan.</p>
       </div>
 
-      <section className="max-w-2xl bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+      <PlanCard />
+
+      <section className="mt-6 max-w-2xl bg-white rounded-xl border border-gray-100 shadow-sm p-6">
         <h2 className="text-lg font-semibold text-gray-900">Your data</h2>
         <p className="mt-1 text-sm text-gray-600">
           Your records belong to you. Download everything at any time as a ZIP of spreadsheet (CSV) files:

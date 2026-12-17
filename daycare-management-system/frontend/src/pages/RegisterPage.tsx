@@ -330,6 +330,12 @@ export const RegisterPage: React.FC = () => {
               </button>
             </div>
 
+            <p className="text-center text-xs text-gray-500">
+              By creating an account you agree to the{' '}
+              <Link to="/terms" className="underline hover:text-gray-700">Terms of Service</Link> and{' '}
+              <Link to="/privacy" className="underline hover:text-gray-700">Privacy Policy</Link>.
+            </p>
+
             {/* Login Link */}
             <div className="text-center">
               <p className="text-sm text-gray-600">

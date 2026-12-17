@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { AdminSidebar } from './AdminSidebar';
 import { MobileBottomNav } from './MobileBottomNav';
 import { useAuth } from '@/context/AuthContext';
+import { LegalLinks } from '@/components/legal/LegalLinks';
+import { PlanBanner } from './PlanBanner';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -67,6 +69,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       {/* Main Content Area - Padding for fixed header and sidebar */}
       <main className="pt-16 pb-20 md:pb-0 lg:pl-64 min-h-screen">
         <div className="py-6 px-4 sm:px-6 lg:px-8">
+          <PlanBanner />
           {children}
         </div>
       </main>
@@ -80,6 +83,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           <p className="text-center text-sm text-gray-500">
             &copy; {new Date().getFullYear()} Netta's Bounce Around. All rights reserved.
           </p>
+          <LegalLinks className="mt-2" />
         </div>
       </footer>
     </div>
