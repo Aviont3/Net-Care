@@ -21,6 +21,11 @@ class Attendance(BaseModel):
     check_out_time = Column(Time)
     check_out_by_name = Column(String(255))
     check_out_signature_url = Column(String(500))
+    # Set when someone other than a guardian took the child (app/services/pickup.py).
+    pickup_pass_id = Column(UUID(as_uuid=True), ForeignKey("pickup_passes.id", name="fk_attendance_pickup_pass"))
+    pickup_id_check = Column(String(20))   # photo_id, or known (staff know this person)
+    pickup_left_by = Column(String(20))    # car, foot, taxi, other
+    pickup_override_reason = Column(Text)  # how the parent gave written permission outside the app
     is_late_pickup = Column(Boolean, default=False, nullable=False)
     late_pickup_minutes = Column(Integer, default=0, nullable=False)
     notes = Column(Text)

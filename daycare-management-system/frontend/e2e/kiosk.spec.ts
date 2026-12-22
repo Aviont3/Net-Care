@@ -25,8 +25,8 @@ test('manual check-in and check-out from the kiosk', async ({ page }) => {
   await expect(childTile(page, FAMILY_A.child.first)).toContainText('Checked In');
 
   await childTile(page, FAMILY_A.child.first).click();
-  await expect(page.getByText('Confirm Check-Out')).toBeVisible();
-  await page.getByRole('button', { name: 'Check Out', exact: true }).click();
+  await page.getByRole('dialog', { name: `Who is picking up ${FAMILY_A.child.first}?` })
+    .getByRole('button', { name: FAMILY_A.parent }).click();
   await expect(childTile(page, FAMILY_A.child.first)).toContainText('Tap to Check In');
 });
 

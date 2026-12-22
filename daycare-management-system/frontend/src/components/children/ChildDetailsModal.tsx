@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { Child, Parent, EmergencyContact, AuthorizedPickup } from '@/types';
 import { childrenService } from '@/services/childrenService';
 import { CustodyPanel } from './CustodyPanel';
+import { PickupRecord } from './PickupRecord';
 import { SchoolInfoCard } from './SchoolInfoCard';
 
 interface ChildDetailsModalProps {
@@ -428,6 +429,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                   <p className="mt-2 text-sm text-gray-500">No authorized pickup persons on file</p>
                 </div>
               )}
+              <PickupRecord childId={child.id} />
             </div>
           )}
         </div>
