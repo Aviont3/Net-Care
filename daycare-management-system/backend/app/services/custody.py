@@ -46,7 +46,7 @@ def pickup_alert(link: ChildParent) -> str | None:
     return None
 
 
-def _same_name(a: str, b: str) -> bool:
+def same_name(a: str, b: str) -> bool:
     return " ".join((a or "").lower().split()) == " ".join((b or "").lower().split())
 
 
@@ -62,7 +62,7 @@ def blocked_guardian_alert(db: Session, child_id, name: str) -> str | None:
         .join(Parent, Parent.id == ChildParent.parent_id)
         .filter(ChildParent.child_id == child_id)
         .all()
-        if _same_name(f"{parent.first_name} {parent.last_name}", name)
+        if same_name(f"{parent.first_name} {parent.last_name}", name)
     ]
     if not matches or any(pickup_allowed(link) for link in matches):
         return None

@@ -14,6 +14,7 @@ import { ParentCalendar } from '@/components/parent/ParentCalendar';
 import { ParentMessages } from '@/components/parent/ParentMessages';
 import { UpcomingAbsences } from '@/components/parent/UpcomingAbsences';
 import { SchoolSection } from '@/components/parent/SchoolSection';
+import { PickupPasses } from '@/components/parent/PickupPasses';
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { AbsenceForm } from '@/components/calendar/AbsenceForm';
 import { parentCommsService } from '@/services/parentCommsService';
@@ -221,6 +222,8 @@ export const ParentDashboard: React.FC = () => {
         {tab === 'home' && (
           <>
             <ParentAlerts onChange={refreshUnread} />
+
+            {user && <PickupPasses kids={children} myName={`${user.first_name} ${user.last_name}`} today={localToday()} />}
 
             <NotificationSettings audience="parent" />
 

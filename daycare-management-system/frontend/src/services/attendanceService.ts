@@ -33,6 +33,12 @@ export const attendanceService = {
       check_out_time: string;
       check_out_by_name: string;
       check_out_signature_url?: string;
+      // For anyone who isn't a guardian (see PickupDialog)
+      pickup_pass_id?: string;
+      pickup_id_check?: string;
+      pickup_left_by?: string;
+      override_reason?: string;
+      override_password?: string;
       notes?: string;
     }
   ): Promise<Attendance> {

@@ -4,7 +4,7 @@
 from datetime import date, datetime, time
 from typing import Optional
 from uuid import UUID
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 # ============================================
@@ -24,6 +24,10 @@ class AttendanceBase(BaseModel):
     is_late_pickup: bool = False
     late_pickup_minutes: int = 0
     notes: Optional[str] = None
+    pickup_pass_id: Optional[UUID] = None
+    pickup_id_check: Optional[str] = None
+    pickup_left_by: Optional[str] = None
+    pickup_override_reason: Optional[str] = None
 
 
 class AttendanceCreate(BaseModel):
@@ -41,6 +45,12 @@ class AttendanceCheckOut(BaseModel):
     check_out_by_name: str
     check_out_signature_url: Optional[str] = None
     notes: Optional[str] = None
+    # For anyone who isn't a guardian with pickup rights (app/services/pickup.py)
+    pickup_pass_id: Optional[UUID] = None
+    pickup_id_check: Optional[str] = None
+    pickup_left_by: Optional[str] = None
+    override_reason: Optional[str] = Field(None, max_length=500)
+    override_password: Optional[str] = Field(None, max_length=255)
 
 
 class AttendanceResponse(AttendanceBase):
