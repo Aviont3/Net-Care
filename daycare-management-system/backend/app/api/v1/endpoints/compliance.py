@@ -25,8 +25,20 @@ from app.schemas.compliance import (
     StaffCredentialResponse,
 )
 from app.core.security import get_current_user
+from app.services.access_monitor import ACCESS_ALERT_TYPES
 
 router = APIRouter()
+
+
+def _own_or_admin(user: User, owner_id) -> None:
+    """Background checks and training records: your own, or any if you're the director."""
+    if user.role != "admin" and owner_id != user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only open your own credentials")
+
+
+def _admin_only(user: User, action: str) -> None:
+    if user.role != "admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Only the director can {action}")
 
 
 # ============================================
@@ -401,6 +413,7 @@ async def create_staff_credential(
     Add a credential for a staff member.
     Required credentials: CPR, First Aid, Background Check, TB Test, DCFS Training
     """
+    _own_or_admin(current_user, credential_data.user_id)
     # Verify user exists
     user = db.query(User).filter(User.id == credential_data.user_id).first()
     if not user:
@@ -424,8 +437,10 @@ async def create_staff_credential(
 
     # is_expired is computed here, so drop any client-supplied value
     new_credential = StaffCredential(
-        **credential_data.model_dump(exclude={"is_expired"}),
-        is_expired=is_expired
+        **credential_data.model_dump(exclude={"is_expired", "is_verified"}),
+        is_expired=is_expired,
+        # Staff can file their own paperwork; only the director vouches for it.
+        is_verified=credential_data.is_verified and current_user.role == "admin",
     )
 
     db.add(new_credential)
@@ -444,6 +459,7 @@ async def get_user_credentials(
     """
     Get all credentials for a specific staff member.
     """
+    _own_or_admin(current_user, user_id)
     # Verify user exists
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
@@ -476,6 +492,7 @@ async def get_staff_credential(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Staff credential with ID {credential_id} not found"
         )
+    _own_or_admin(current_user, credential.user_id)
 
     return credential
 
@@ -497,9 +514,13 @@ async def update_staff_credential(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Staff credential with ID {credential_id} not found"
         )
+    _own_or_admin(current_user, credential.user_id)
 
     # Update only provided fields
     update_data = credential_data.model_dump(exclude_unset=True)
+    if current_user.role != "admin":
+        # Anything staff change goes back to the director to verify.
+        update_data["is_verified"] = False
 
     # Re-check expiration if expiration_date is updated
     if 'expiration_date' in update_data:
@@ -653,6 +674,8 @@ async def get_all_credentials(
 ):
     """Get all staff credentials, optionally filtered."""
     q = db.query(StaffCredential)
+    if current_user.role != "admin":
+        q = q.filter(StaffCredential.user_id == current_user.id)
     if is_expired is not None:
         q = q.filter(StaffCredential.is_expired == is_expired)
     if is_verified is not None:
@@ -686,6 +709,7 @@ async def verify_credential(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    _admin_only(current_user, "verify credentials")
     credential = db.query(StaffCredential).filter(StaffCredential.id == credential_id).first()
     if not credential:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Credential not found")
@@ -707,6 +731,9 @@ async def get_alerts(
     current_user: User = Depends(get_current_user),
 ):
     q = db.query(ComplianceAlert)
+    if current_user.role != "admin":
+        # Alerts about unusual record access are for the director only (#31).
+        q = q.filter(ComplianceAlert.alert_type.notin_(ACCESS_ALERT_TYPES))
     if is_resolved is not None:
         q = q.filter(ComplianceAlert.is_resolved == is_resolved)
     if severity:
@@ -724,6 +751,8 @@ async def resolve_alert(
     alert = db.query(ComplianceAlert).filter(ComplianceAlert.id == alert_id).first()
     if not alert:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
+    if alert.alert_type in ACCESS_ALERT_TYPES:
+        _admin_only(current_user, "resolve record-access alerts")
     alert.is_resolved = True
     alert.resolved_at = datetime.utcnow()
     db.commit()

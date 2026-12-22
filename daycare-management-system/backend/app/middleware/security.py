@@ -2,32 +2,42 @@
 Implements: rate limiting (#7), CSRF protection (#8), security headers (#6, #11).
 """
 import time
-from collections import defaultdict
 from urllib.parse import urlparse
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.core.client_ip import client_ip
 from app.core.config import settings
 
 
 # ============================================
 # RATE LIMITING (Issue #7)
 # ============================================
+# Requests that try a secret (a password, invite code or setup token) get the
+# strict limit, counted apart from ordinary page loads.
+SECRET_PATHS = tuple(
+    f"{settings.API_V1_PREFIX}/auth/{p}"
+    for p in ("login", "setup", "parent/activate", "verify-password", "forgot-password", "reset-password")
+)
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """
-    Simple in-memory rate limiter.
-    - 100 requests/min for general endpoints
-    - 5 requests/min for login (brute-force protection)
+    Simple in-memory rate limiter, per client address:
+    - general endpoints: requests_per_minute
+    - sign-in and other secret-checking endpoints: login_requests_per_minute,
+      on their own counter
 
     Note: For multi-process production, replace with Redis-backed limiter.
     """
 
     # Shared across instances so tests (and future admin tooling) can reset it.
-    requests: dict = defaultdict(list)
+    requests: dict = {}
+    MAX_KEYS = 20_000
 
-    def __init__(self, app, requests_per_minute: int = 100, login_requests_per_minute: int = 5):
+    def __init__(self, app, requests_per_minute: int = 300, login_requests_per_minute: int = 30):
         super().__init__(app)
         self.requests_per_minute = requests_per_minute
         self.login_requests_per_minute = login_requests_per_minute
@@ -37,27 +47,30 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         """Clear all recorded request timestamps."""
         cls.requests.clear()
 
+    @classmethod
+    def _forget_idle(cls, now: float) -> None:
+        for key in [k for k, hits in cls.requests.items() if not hits or now - hits[-1] >= 60]:
+            del cls.requests[key]
+
     async def dispatch(self, request: Request, call_next):
-        client_ip = request.client.host if request.client else "unknown"
         now = time.time()
+        strict = request.url.path.rstrip("/") in SECRET_PATHS
+        key = ("secret" if strict else "general", client_ip(request))
+        limit = self.login_requests_per_minute if strict else self.requests_per_minute
 
-        # Clean entries older than 60 seconds
-        self.requests[client_ip] = [t for t in self.requests[client_ip] if now - t < 60]
-
-        # Stricter limit for login endpoint
-        path = request.url.path
-        limit = self.login_requests_per_minute if "/auth/login" in path else self.requests_per_minute
-
-        if len(self.requests[client_ip]) >= limit:
+        if len(self.requests) > self.MAX_KEYS:
+            self._forget_idle(now)
+        hits = [t for t in self.requests.get(key, ()) if now - t < 60]
+        self.requests[key] = hits
+        if len(hits) >= limit:
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests. Please try again later."},
                 headers={"Retry-After": "60"},
             )
 
-        self.requests[client_ip].append(now)
-        response = await call_next(request)
-        return response
+        hits.append(now)
+        return await call_next(request)
 
 
 # ============================================
@@ -157,7 +170,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: https:; "
             "font-src 'self'; "
-            "connect-src 'self' https://api.openai.com"
+            "connect-src 'self'"
         )
 
         return response

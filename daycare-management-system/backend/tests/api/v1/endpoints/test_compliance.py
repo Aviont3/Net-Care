@@ -165,11 +165,11 @@ class TestImmunizationRecords:
 class TestStaffCredentials:
     """Test staff credential endpoints"""
 
-    def test_create_staff_credential(self, client, auth_headers, test_user):
+    def test_create_staff_credential(self, client, admin_headers, test_user):
         """Test creating a staff credential"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/compliance/staff-credentials/",
-            headers=auth_headers,
+            headers=admin_headers,
             json={
                 "user_id": str(test_user.id),
                 "credential_type": "CPR",

@@ -4,18 +4,44 @@
 
 
 import os
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
+from app.core.startup_checks import check_settings
 from app.middleware.security import RateLimitMiddleware, SecurityHeadersMiddleware, CSRFMiddleware
 from app.middleware.access_log import AccessLogMiddleware
 from app.api.v1.router import api_router
+
+check_settings(settings)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """
+    Background jobs that run inside the API process. Each start() does nothing
+    unless its setting is on: BILLING_SCHEDULER_ENABLED,
+    ENROLLMENT_SCHEDULER_ENABLED (#43), VAPID keys (#38) and
+    MAINTENANCE_SCHEDULER_ENABLED (#28, #31).
+    """
+    from app.services import billing_scheduler, enrollment_scheduler, maintenance_scheduler, push_scheduler
+
+    jobs = (billing_scheduler, enrollment_scheduler, push_scheduler, maintenance_scheduler)
+    for job in jobs:
+        job.start()
+    yield
+    for job in jobs:
+        await job.stop()
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Daycare Management System for Netta's Bounce Around Daycare LLC - Chicago, IL",
     version="1.0.0",
-    openapi_url=f"{settings.API_V1_PREFIX}/openapi.json"
+    # The full endpoint list is for developers, not for visitors to a live server.
+    openapi_url=None if settings.is_production else f"{settings.API_V1_PREFIX}/openapi.json",
+    lifespan=lifespan,
 )
 
 # Middleware stack — order matters!
@@ -57,17 +83,6 @@ if settings.STORAGE_BACKEND.lower() == "local":
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
 
 
-@app.on_event("startup")
-async def start_billing_scheduler():
-    from app.services import billing_scheduler
-    billing_scheduler.start()
-
-
-@app.on_event("shutdown")
-async def stop_billing_scheduler():
-    from app.services import billing_scheduler
-    await billing_scheduler.stop()
-
 @app.get("/")
 async def root():
     """Health check endpoint"""
@@ -75,7 +90,6 @@ async def root():
         "message": "Netta's Bounce Around Daycare Management System API",
         "status": "online",
         "version": "1.0.0",
-        "docs": f"{settings.API_V1_PREFIX}/docs"
     }
 
 @app.get("/health")
@@ -83,43 +97,3 @@ async def root():
 async def health_check():
     """Health check for monitoring and the Railway deploy healthcheck"""
     return {"status": "healthy"}
-
-
-# Enrollment CRM daily upkeep (#43). Off unless ENROLLMENT_SCHEDULER_ENABLED.
-@app.on_event("startup")
-async def start_enrollment_scheduler():
-    from app.services import enrollment_scheduler
-    enrollment_scheduler.start()
-
-
-@app.on_event("shutdown")
-async def stop_enrollment_scheduler():
-    from app.services import enrollment_scheduler
-    await enrollment_scheduler.stop()
-
-
-# Push notification sender (#38). Off unless VAPID keys are set.
-@app.on_event("startup")
-async def start_push_sender():
-    from app.services import push_scheduler
-    push_scheduler.start()
-
-
-@app.on_event("shutdown")
-async def stop_push_sender():
-    from app.services import push_scheduler
-    await push_scheduler.stop()
-
-
-# Daily privacy upkeep: access alerts, log retention, photo purge (#28, #31).
-# Off unless MAINTENANCE_SCHEDULER_ENABLED.
-@app.on_event("startup")
-async def start_maintenance_scheduler():
-    from app.services import maintenance_scheduler
-    maintenance_scheduler.start()
-
-
-@app.on_event("shutdown")
-async def stop_maintenance_scheduler():
-    from app.services import maintenance_scheduler
-    await maintenance_scheduler.stop()

@@ -7,7 +7,7 @@ import uuid
 from datetime import date
 
 import pytest
-from fastapi.routing import APIRoute
+from fastapi.routing import iter_route_contexts
 
 from app.main import app
 from app.core.config import settings
@@ -87,8 +87,8 @@ def families(db):
 def _staff_routes():
     """Every (method, path) on the API outside /auth and /parent."""
     routes = []
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith(API):
+    for route in iter_route_contexts(app.routes):
+        if not route.methods or route.path == app.openapi_url or not route.path.startswith(API):
             continue
         if route.path.startswith(PARENT_ALLOWED_PREFIXES):
             continue

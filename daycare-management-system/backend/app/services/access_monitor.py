@@ -23,6 +23,7 @@ from app.models.user import User
 
 BULK = "bulk_record_access"
 OFF_HOURS = "off_hours_sensitive_access"
+ACCESS_ALERT_TYPES = (BULK, OFF_HOURS)
 
 
 def center_zone() -> ZoneInfo:

@@ -30,9 +30,12 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engin
 @pytest.fixture(autouse=True)
 def reset_rate_limiter():
     """Each test starts with a clean rate-limit window."""
+    from app.core.throttle import password_throttle
     from app.middleware.security import RateLimitMiddleware
     RateLimitMiddleware.reset()
+    password_throttle.reset()
     yield
+    password_throttle.reset()
     RateLimitMiddleware.reset()
 
 

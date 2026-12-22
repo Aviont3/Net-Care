@@ -24,6 +24,7 @@ Until these exist the deploy jobs skip (issue #20).
 The `.env` files that used to be in git (removed in PR 75) are in the repo history. Treat every key that was ever in them as public:
 
 - [ ] New `SECRET_KEY` and `REFRESH_SECRET_KEY` (two different values: `python -c "import secrets; print(secrets.token_urlsafe(48))"`)
+- [ ] Make the GitHub repository private
 - [ ] New OpenAI key, SendGrid key, Twilio token, AWS keys if any were real
 - [ ] New database password if a real one was committed
 
@@ -35,6 +36,7 @@ The `.env` files that used to be in git (removed in PR 75) are in the repo histo
 |---|---|
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | `SECRET_KEY`, `REFRESH_SECRET_KEY` | From step 2 |
+| `SETUP_TOKEN` | A long random string, used once to create the first admin (below). Remove it afterwards |
 | `ENVIRONMENT` | `production` |
 | `DEBUG` | `false` |
 | `BACKEND_CORS_ORIGINS` | Frontend URL(s), e.g. `https://app.yourdomain.com` (also used by the CSRF check) |
@@ -47,6 +49,18 @@ The `.env` files that used to be in git (removed in PR 75) are in the repo histo
 | `DAYCARE_EMAIL` | Center inbox that receives parent message and absence notifications |
 | `DAYCARE_NAME`, `DAYCARE_PHONE`, `DAYCARE_ADDRESS`, `DCFS_LICENSE_NUMBER` | The real home daycare's details |
 | `CENTER_TIMEZONE` | `America/Chicago` (default) |
+
+The server refuses to start in production if `SECRET_KEY` or `REFRESH_SECRET_KEY` is a sample value or shorter than 32 characters. `TRUSTED_IP_HEADER` is already set to `X-Real-IP` in the Dockerfile, which is right for Railway; change it on any other host.
+
+### First admin account
+
+```bash
+curl -X POST https://api.yourdomain.com/api/v1/auth/setup \
+  -H "Content-Type: application/json" -H "X-Setup-Token: $SETUP_TOKEN" \
+  -d '{"email": "you@yourdomain.com", "password": "a long passphrase", "first_name": "First", "last_name": "Last"}'
+```
+
+It works only while no admin exists. If the database was ever loaded with the demo accounts (`admin@nettas.com`, `staff@nettas.com`, `parent@nettas.com`), delete them.
 
 ### Daily jobs (all run inside the API process, about hourly, and are safe to repeat)
 
