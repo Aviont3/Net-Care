@@ -149,10 +149,12 @@ async def check_out_child(
 @router.get("/", response_model=List[AttendanceResponse])
 async def get_attendance_records(
     attendance_date: Optional[date] = Query(None, description="Filter by specific date"),
+    start_date: Optional[date] = Query(None, description="On or after this date"),
+    end_date: Optional[date] = Query(None, description="On or before this date"),
     child_id: Optional[UUID] = Query(None, description="Filter by child ID"),
     checked_out: Optional[bool] = Query(None, description="Filter by checkout status"),
     page: int = Query(1, ge=1, description="Page number"),
-    page_size: int = Query(50, ge=1, le=100, description="Items per page"),
+    page_size: int = Query(50, ge=1, le=2000, description="Items per page"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -164,6 +166,12 @@ async def get_attendance_records(
     # Apply filters
     if attendance_date:
         query = query.filter(Attendance.attendance_date == attendance_date)
+
+    if start_date:
+        query = query.filter(Attendance.attendance_date >= start_date)
+
+    if end_date:
+        query = query.filter(Attendance.attendance_date <= end_date)
 
     if child_id:
         query = query.filter(Attendance.child_id == child_id)

@@ -5,7 +5,7 @@ from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 from app.database import get_db
 from app.models.child import Child
@@ -64,15 +64,17 @@ async def get_children(
         query = query.filter(
             or_(
                 Child.first_name.ilike(search_filter),
-                Child.last_name.ilike(search_filter)
+                Child.last_name.ilike(search_filter),
+                (Child.first_name + " " + Child.last_name).ilike(search_filter),
             )
         )
 
     if is_active is not None:
         query = query.filter(Child.is_active == is_active)
 
-    # Get total count
+    # Counts across every match, not only this page
     total = query.count()
+    has_text = lambda column: func.length(func.trim(func.coalesce(column, ""))) > 0  # noqa: E731
 
     # Apply pagination
     offset = (page - 1) * page_size
@@ -85,7 +87,10 @@ async def get_children(
         "children": children,
         "total": total,
         "page": page,
-        "page_size": page_size
+        "page_size": page_size,
+        "active": query.filter(Child.is_active == True).count(),  # noqa: E712
+        "with_allergies": query.filter(has_text(Child.allergies)).count(),
+        "with_special_needs": query.filter(has_text(Child.special_needs)).count(),
     }
 
 

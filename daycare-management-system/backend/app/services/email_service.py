@@ -206,6 +206,41 @@ EMAIL_TEMPLATE_DEFAULTS: Dict[str, dict] = {
         ),
         "placeholders": ["parent_name", "child_first_name", "absence_dates", "absence_reason", "center_name"],
     },
+    "portal_invite": {
+        "name": "Parent portal invite",
+        "subject": "Set up your {{center_name}} parent account",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "You can follow your child's day, message us and see bills in the parent portal. "
+            "Choose a password to get started: {{account_link}}\n\n"
+            "This link is only for you and works once, for the next 14 days.\n\n"
+            "{{center_name}}\n{{center_phone}}"
+        ),
+        "placeholders": ["parent_first_name", "account_link", "center_name", "center_phone"],
+    },
+    "account_setup": {
+        "name": "New staff account",
+        "subject": "Set up your {{center_name}} staff account",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "You have a new staff account for {{center_name}}. "
+            "Choose a password to get started: {{account_link}}\n\n"
+            "This link is only for you and works once, for the next 3 days."
+        ),
+        "placeholders": ["parent_first_name", "account_link", "center_name"],
+    },
+    "password_reset": {
+        "name": "Password reset",
+        "subject": "Reset your {{center_name}} password",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "Choose a new password here: {{account_link}}\n\n"
+            "This link works once, for the next 30 minutes. "
+            "If you didn't ask for it, you can ignore this email.\n\n"
+            "{{center_name}}"
+        ),
+        "placeholders": ["parent_first_name", "account_link", "center_name"],
+    },
 }
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")

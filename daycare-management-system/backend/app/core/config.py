@@ -1,6 +1,10 @@
 # Application Configuration
 
+import os
+import time
 from typing import List, Union
+from zoneinfo import ZoneInfo
+
 from pydantic_settings import BaseSettings
 from pydantic import field_validator
 
@@ -176,3 +180,19 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+def use_center_timezone() -> None:
+    """
+    Make date.today() and datetime.now() mean the center's local day and time.
+    Hosts run in UTC, where the day changes at 6 or 7 PM in Chicago, so evening
+    check-outs and activities were filed under tomorrow. Timestamps stored with
+    utcnow() are not affected.
+    """
+    if hasattr(time, "tzset"):  # not available on Windows
+        ZoneInfo(settings.CENTER_TIMEZONE)  # fail at startup on a misspelled zone
+        os.environ["TZ"] = settings.CENTER_TIMEZONE
+        time.tzset()
+
+
+use_center_timezone()

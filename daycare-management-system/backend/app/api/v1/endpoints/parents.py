@@ -67,6 +67,7 @@ async def get_parents(
             or_(
                 Parent.first_name.ilike(search_filter),
                 Parent.last_name.ilike(search_filter),
+                (Parent.first_name + " " + Parent.last_name).ilike(search_filter),
                 Parent.email.ilike(search_filter),
                 Parent.phone_primary.ilike(search_filter)
             )
@@ -80,6 +81,22 @@ async def get_parents(
                    .all()
 
     return parents
+
+
+@router.get("/child/{child_id}", response_model=List[ParentResponse])
+async def get_parents_of_child(
+    child_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """Full contact records of a child's parents and guardians, primary first."""
+    return (
+        db.query(Parent)
+        .join(ChildParent, ChildParent.parent_id == Parent.id)
+        .filter(ChildParent.child_id == child_id)
+        .order_by(ChildParent.is_primary.desc(), Parent.last_name, Parent.first_name)
+        .all()
+    )
 
 
 @router.get("/{parent_id}", response_model=ParentResponse)
