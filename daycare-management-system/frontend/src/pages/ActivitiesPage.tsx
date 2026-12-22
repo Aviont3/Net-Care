@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { errorText } from '@/utils/errors';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { QuickLogBar } from '@/components/activities/QuickLogBar';
 import { useAuth } from '@/context/AuthContext';
@@ -96,10 +97,10 @@ export const ActivitiesPage: React.FC = () => {
     const init = async () => {
       try {
         const [childRes, actRes] = await Promise.all([
-          childrenService.getChildren({ is_active: true, page_size: 200 }),
+          childrenService.getAllActive(),
           activityService.getTodayActivities(),
         ]);
-        setChildren(childRes.children);
+        setChildren(childRes);
         setActivities(actRes);
       } catch {
         setError('Failed to load data.');
@@ -176,24 +177,25 @@ export const ActivitiesPage: React.FC = () => {
       }
 
       // Upload photo if one was selected
+      let photoFailed = false;
       if (photoFile && created.id) {
         try {
           await activityService.uploadPhoto(created.id, photoFile);
         } catch {
-          // Activity was created but photo upload failed — non-blocking
-          console.warn('Photo upload failed');
+          photoFailed = true;
         }
       }
 
-      setSuccess('Activity logged successfully!');
+      if (photoFailed) setError('The activity was saved, but the photo did not upload.');
+      else setSuccess('Activity logged.');
       setForm(EMPTY_FORM);
       setFoodComponents(EMPTY_FOOD_COMPONENTS);
       setPhotoFile(null);
       setPhotoPreview(null);
       await fetchActivities();
       setTimeout(() => setSuccess(''), 3000);
-    } catch {
-      setError('Failed to log activity. Please try again.');
+    } catch (err) {
+      setError(errorText(err, 'Could not log the activity. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -221,7 +223,7 @@ export const ActivitiesPage: React.FC = () => {
 
       {/* Log Activity Form */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Log Activity (full form)</h2>
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Log an activity with details</h2>
 
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>
@@ -233,8 +235,8 @@ export const ActivitiesPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {/* Child */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
-            <select name="child_id" value={form.child_id} onChange={handleChange}
+            <label htmlFor="f-child-id" className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
+            <select id="f-child-id" name="child_id" value={form.child_id} onChange={handleChange}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
               <option value="">Select child...</option>
               {children.map(c => (
@@ -245,8 +247,8 @@ export const ActivitiesPage: React.FC = () => {
 
           {/* Activity Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Activity Type *</label>
-            <select name="activity_type" value={form.activity_type} onChange={handleChange}
+            <label htmlFor="f-activity-type" className="block text-sm font-medium text-gray-700 mb-1">Activity Type *</label>
+            <select id="f-activity-type" name="activity_type" value={form.activity_type} onChange={handleChange}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
               {ACTIVITY_TYPES.map(t => (
                 <option key={t} value={t}>{TYPE_LABELS[t]}</option>
@@ -257,8 +259,8 @@ export const ActivitiesPage: React.FC = () => {
           {/* Meal Type — only shown when activity_type is "meal" */}
           {form.activity_type === 'meal' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Meal Type</label>
-              <select name="meal_type" value={form.meal_type ?? ''} onChange={handleChange}
+              <label htmlFor="f-meal-type" className="block text-sm font-medium text-gray-700 mb-1">Meal Type</label>
+              <select id="f-meal-type" name="meal_type" value={form.meal_type ?? ''} onChange={handleChange}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <option value="">Not specified</option>
                 {MEAL_TYPES.map(m => (
@@ -328,16 +330,16 @@ export const ActivitiesPage: React.FC = () => {
 
           {/* Activity Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Activity Name *</label>
-            <input type="text" name="activity_name" value={form.activity_name} onChange={handleChange}
+            <label htmlFor="f-activity-name" className="block text-sm font-medium text-gray-700 mb-1">Activity Name *</label>
+            <input id="f-activity-name" type="text" name="activity_name" value={form.activity_name} onChange={handleChange}
               placeholder="e.g. Lunch, Afternoon nap..."
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
           </div>
 
           {/* Mood */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Mood</label>
-            <select name="mood" value={form.mood} onChange={handleChange}
+            <label htmlFor="f-mood" className="block text-sm font-medium text-gray-700 mb-1">Mood</label>
+            <select id="f-mood" name="mood" value={form.mood} onChange={handleChange}
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
               <option value="">Not specified</option>
               {MOODS.map(m => (
@@ -348,24 +350,24 @@ export const ActivitiesPage: React.FC = () => {
 
           {/* Duration */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
-            <input type="number" name="duration_minutes" value={form.duration_minutes ?? ''} onChange={handleChange}
+            <label htmlFor="f-duration-minutes" className="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
+            <input id="f-duration-minutes" type="number" name="duration_minutes" value={form.duration_minutes ?? ''} onChange={handleChange}
               min={1} placeholder="Optional"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-            <input type="text" name="description" value={form.description} onChange={handleChange}
+            <label htmlFor="f-description" className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <input id="f-description" type="text" name="description" value={form.description} onChange={handleChange}
               placeholder="Optional details..."
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
           </div>
 
           {/* Notes — full width */}
           <div className="sm:col-span-2 lg:col-span-3">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-            <textarea name="notes" value={form.notes} onChange={handleChange}
+            <label htmlFor="f-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+            <textarea id="f-notes" name="notes" value={form.notes} onChange={handleChange}
               rows={2} placeholder="Any additional notes..."
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
           </div>
@@ -415,16 +417,16 @@ export const ActivitiesPage: React.FC = () => {
             Today's Activities
             <span className="ml-2 text-sm font-normal text-gray-500">({activities.length})</span>
           </h2>
-          <div className="flex gap-2">
-            <select value={filterChild} onChange={e => setFilterChild(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+          <div className="grid grid-cols-2 gap-2 sm:flex">
+            <select aria-label="Show child" value={filterChild} onChange={e => setFilterChild(e.target.value)}
+              className="min-w-0 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
               <option value="">All children</option>
               {children.map(c => (
                 <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>
               ))}
             </select>
-            <select value={filterType} onChange={e => setFilterType(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+            <select aria-label="Show type" value={filterType} onChange={e => setFilterType(e.target.value)}
+              className="min-w-0 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
               <option value="">All types</option>
               {ACTIVITY_TYPES.map(t => (
                 <option key={t} value={t}>{TYPE_LABELS[t]}</option>

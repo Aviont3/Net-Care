@@ -53,3 +53,31 @@
     @apply bg-blue-100 text-blue-800;
   }
 }
+
+@layer components {
+  /*
+   * Pop-ups. The panel centers with an auto margin instead of items-center, so
+   * one taller than the screen scrolls from its top instead of being cut off.
+   */
+  .modal-overlay {
+    @apply fixed inset-0 z-50 flex overflow-y-auto bg-gray-900/60 p-4;
+  }
+
+  .modal-panel {
+    @apply m-auto w-full min-w-0 rounded-xl bg-white shadow-xl;
+  }
+}
+
+/* iPhones zoom the page when a focused field's text is under 16px. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Room for the home bar on newer iPhones. */
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fmtDay } from '@/utils/dates';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { calendarService } from '@/services/calendarService';
 import type { CalendarMonthDay, CalendarDayDetail } from '@/services/calendarService';
@@ -29,12 +30,25 @@ const MONTH_NAMES = [
 
 const DAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const STATUS_COLORS: Record<string, string> = {
-  normal: 'bg-emerald-500',
-  attention: 'bg-amber-500',
-  incident: 'bg-red-500',
-  closed: 'bg-rose-400',
-};
+const DAY_DOTS: { label: string; color: string; count: (d: CalendarMonthDay) => number }[] = [
+  { label: 'Attendance', color: 'bg-blue-500', count: d => d.attendance_count },
+  { label: 'Meals', color: 'bg-green-500', count: d => d.meal_count },
+  { label: 'Medications', color: 'bg-purple-500', count: d => d.medication_count },
+  { label: 'Incidents', color: 'bg-red-500', count: d => d.incident_count },
+  { label: 'Reported absent', color: 'bg-amber-500', count: d => d.absence_count ?? 0 },
+];
+
+/** "Monday, December 21: 2 events, 14 attendance" for screen readers. */
+function dayLabel(cell: CalendarMonthDay): string {
+  const events = cell.events?.length ?? 0;
+  const parts = [
+    cell.closed && 'closed',
+    events && `${events} event${events === 1 ? '' : 's'}`,
+    ...DAY_DOTS.map(d => d.count(cell) > 0 && `${d.count(cell)} ${d.label.toLowerCase()}`),
+  ].filter(Boolean);
+  const day = fmtDay(cell.date, { weekday: 'long', month: 'long', day: 'numeric' });
+  return parts.length ? `${day}: ${parts.join(', ')}` : day;
+}
 
 function isoDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -79,8 +93,8 @@ export const CalendarPage: React.FC = () => {
   const openAbsenceForm = async () => {
     if (kids.length === 0) {
       try {
-        const res = await childrenService.getChildren({ is_active: true, page_size: 200 });
-        setKids(res.children.map(c => ({ id: c.id, name: `${c.first_name} ${c.last_name}` }))
+        const res = await childrenService.getAllActive();
+        setKids(res.map(c => ({ id: c.id, name: `${c.first_name} ${c.last_name}` }))
           .sort((a, b) => a.name.localeCompare(b.name)));
       } catch { /* the form shows an empty list */ }
     }
@@ -200,17 +214,17 @@ export const CalendarPage: React.FC = () => {
   const heading = view === 'month'
     ? `${MONTH_NAMES[month - 1]} ${year}`
     : `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-  const cellHeight = view === 'week' ? 'h-40' : 'h-24';
+  const cellHeight = view === 'week' ? 'h-24 sm:h-40' : 'h-16 sm:h-24';
 
   return (
     <AdminLayout>
-      <div className="flex flex-col lg:flex-row gap-6 p-6">
+      <div className="flex flex-col lg:flex-row gap-6">
         {/* Calendar Grid */}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">📅 Unified Calendar</h1>
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Calendar</h1>
+            <div className="flex flex-wrap items-center gap-2">
               {isAdmin && (
                 <button onClick={() => setShowEventModal(true)} className="px-3 py-1.5 rounded-lg text-sm font-medium bg-primary-600 text-white hover:bg-primary-700">
                   + Add event
@@ -271,15 +285,23 @@ export const CalendarPage: React.FC = () => {
                     <button
                       key={cell.date}
                       onClick={() => setSelectedDate(cell.date === selectedDate ? null : cell.date)}
+                      aria-label={dayLabel(cell)}
+                      aria-pressed={isSelected}
                       data-testid={`calendar-day-${cell.date}`}
-                      className={`${cellHeight} border-b border-r p-2 text-left hover:bg-indigo-50 transition relative ${cell.closed ? 'bg-rose-50/60' : ''} ${isSelected ? 'bg-indigo-50 ring-2 ring-indigo-500 ring-inset' : ''}`}
+                      className={`${cellHeight} min-w-0 overflow-hidden border-b border-r p-1 sm:p-2 text-left align-top hover:bg-indigo-50 transition relative ${cell.closed ? 'bg-rose-50/60' : ''} ${isSelected ? 'bg-indigo-50 ring-2 ring-indigo-500 ring-inset' : ''}`}
                     >
                       <span className={`text-sm font-medium ${isToday ? 'bg-indigo-600 text-white w-7 h-7 rounded-full inline-flex items-center justify-center' : 'text-gray-700'}`}>
                         {dayNum}
                       </span>
 
+                      {/* Phones: dots only. Tap the day for details. */}
+                      <span className="mt-1 flex flex-wrap gap-1 sm:hidden">
+                        {dayEvents.length > 0 && <span className="h-2 w-2 rounded-sm bg-indigo-500" />}
+                        {DAY_DOTS.filter(d => d.count(cell) > 0).map(d => <span key={d.label} className={`h-2 w-2 rounded-full ${d.color}`} />)}
+                      </span>
+
                       {dayEvents.length > 0 && (
-                        <div className="mt-1 space-y-0.5">
+                        <div className="mt-1 hidden space-y-0.5 sm:block">
                           {dayEvents.slice(0, view === 'week' ? 4 : 2).map(ev => (
                             <div key={ev.id} title={ev.title} className={`text-[10px] leading-tight px-1 py-0.5 rounded border truncate ${EVENT_COLORS[ev.event_type] ?? 'bg-gray-100 text-gray-700 border-gray-200'}`}>
                               {ev.title}
@@ -292,7 +314,7 @@ export const CalendarPage: React.FC = () => {
                       )}
 
                       {hasData && (
-                        <div className="mt-1 space-y-0.5">
+                        <div className="mt-1 hidden space-y-0.5 sm:block">
                           {(cell.absence_count ?? 0) > 0 && (
                             <div className="text-[10px] text-amber-700 flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
@@ -325,9 +347,6 @@ export const CalendarPage: React.FC = () => {
                           )}
                         </div>
                       )}
-
-                      {/* Status dot */}
-                      <span className={`absolute top-2 right-2 w-2 h-2 rounded-full ${STATUS_COLORS[cell.status] || ''} ${cell.status === 'normal' && !hasData ? 'opacity-0' : ''}`} />
                     </button>
                   );
                 })}
@@ -336,13 +355,10 @@ export const CalendarPage: React.FC = () => {
           </div>
 
           {/* Legend */}
-          <div className="flex items-center gap-4 mt-3 text-xs text-gray-500">
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-blue-500" /> Attendance</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-green-500" /> Meals</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500" /> Incidents</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-500" /> Medications</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> Reported absent</span>
-            <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-rose-200" /> Closed</span>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
+            <span className="flex items-center gap-1.5 sm:hidden"><span className="h-2 w-2 rounded-sm bg-indigo-500" /> Event</span>
+            {DAY_DOTS.map(d => <span key={d.label} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${d.color}`} /> {d.label}</span>)}
+            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded bg-rose-200" /> Closed</span>
           </div>
         </div>
 
@@ -536,7 +552,7 @@ export const CalendarPage: React.FC = () => {
 
           {!selectedDate && (
             <div className="bg-white rounded-xl shadow-sm p-6 text-center text-gray-400">
-              <p className="text-lg">👈 Click a day to see details</p>
+              <p className="text-lg">Pick a day to see details</p>
               <p className="text-sm mt-2">View attendance, activities, meals, incidents, and medications for any day</p>
             </div>
           )}

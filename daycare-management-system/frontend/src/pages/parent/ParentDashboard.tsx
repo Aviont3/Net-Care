@@ -17,14 +17,10 @@ import { SchoolSection } from '@/components/parent/SchoolSection';
 import { NotificationSettings } from '@/components/notifications/NotificationSettings';
 import { AbsenceForm } from '@/components/calendar/AbsenceForm';
 import { parentCommsService } from '@/services/parentCommsService';
+import { fmtDay, fmtTime, localToday } from '@/utils/dates';
 import { ABSENCE_REASONS } from '@/services/familyCommsService';
 
 type Tab = 'home' | 'calendar' | 'messages';
-
-function localToday(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 const MOOD_EMOJI: Record<string, string> = {
   happy: '😊', energetic: '⚡', neutral: '😐', tired: '😴', sad: '😢', cranky: '😤',
@@ -53,8 +49,7 @@ function ChildDetail({ child }: { child: ParentChild }) {
 
   const latestReport = reports[0];
 
-  const fmtDate = (d: string) => new Date(d).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  const fmtTime = (t?: string) => t ? t.slice(0, 5) : '—';
+  const fmtDate = (d: string) => fmtDay(d, { weekday: 'short', month: 'short', day: 'numeric' });
 
   if (loading) return <div className="px-4 py-6 text-center text-gray-400 text-sm">Loading…</div>;
 

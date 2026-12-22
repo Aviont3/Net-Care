@@ -1,5 +1,6 @@
 import api from './api';
-import type { LoginRequest, RegisterRequest, AuthResponse, User } from '@/types';
+import { clearSession, getAccessToken, getRefreshToken, saveTokens } from './session';
+import type { LoginRequest, AuthResponse, User } from '@/types';
 
 export const authService = {
   // Login user
@@ -9,17 +10,10 @@ export const authService = {
       password: credentials.password,
     });
 
-    // Store token
     if (response.data.access_token) {
-      localStorage.setItem('access_token', response.data.access_token);
+      saveTokens(response.data);
     }
 
-    return response.data;
-  },
-
-  // Register new user
-  async register(userData: RegisterRequest): Promise<User> {
-    const response = await api.post<User>('/api/v1/auth/register', userData);
     return response.data;
   },
 
@@ -37,14 +31,23 @@ export const authService = {
 
   // Logout user
   logout(): void {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('user');
+    const refreshToken = getRefreshToken();
+    if (refreshToken) {
+      // End the session on the server too. Best effort: leaving never waits for it.
+      fetch(`${api.defaults.baseURL}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+        keepalive: true,
+      }).catch(() => {});
+    }
+    clearSession();
     window.location.href = '/login';
   },
 
   // Check if user is authenticated
   isAuthenticated(): boolean {
-    return !!localStorage.getItem('access_token');
+    return !!getAccessToken();
   },
 
   // Get stored user
@@ -62,6 +65,6 @@ export const authService = {
 
   // Get token
   getToken(): string | null {
-    return localStorage.getItem('access_token');
+    return getAccessToken();
   },
 };

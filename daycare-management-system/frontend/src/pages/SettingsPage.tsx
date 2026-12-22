@@ -3,6 +3,7 @@ import { AdminLayout } from '@/components/layout/AdminLayout';
 import { dataExportService } from '@/services/dataExportService';
 import { FamilyImportCard } from '@/components/settings/FamilyImportCard';
 import { AccessLogCard } from '@/components/settings/AccessLogCard';
+import { StaffAccountsCard } from '@/components/settings/StaffAccountsCard';
 import { PlanCard } from '@/components/settings/PlanCard';
 
 export const SettingsPage: React.FC = () => {
@@ -30,6 +31,10 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       <PlanCard />
+
+      <div className="mt-6">
+        <StaffAccountsCard />
+      </div>
 
       <section className="mt-6 max-w-2xl bg-white rounded-xl border border-gray-100 shadow-sm p-6">
         <h2 className="text-lg font-semibold text-gray-900">Your data</h2>

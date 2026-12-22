@@ -83,7 +83,7 @@ export const AnnouncementsPage: React.FC = () => {
 
   return (
     <AdminLayout>
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="max-w-5xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-900">Parent alerts</h1>
         <p className="text-sm text-gray-500 mt-1">
           Closures, events and reminders for every family. Alerts show at the top of the parent portal.
