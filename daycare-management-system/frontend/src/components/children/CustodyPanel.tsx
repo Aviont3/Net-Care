@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { errorText } from '@/utils/errors';
 import { useAuth } from '@/context/AuthContext';
 import { custodyService, type AccessLevel, type CustodyChange, type GuardianAccess } from '@/services/custodyService';
 
@@ -47,7 +48,7 @@ const Editor: React.FC<{ g: GuardianAccess; onSaved: () => void }> = ({ g, onSav
       setReason('');
       onSaved();
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? 'Could not save the change.');
+      setError(errorText(e, 'Could not save the change.'));
     } finally {
       setBusy(false);
     }

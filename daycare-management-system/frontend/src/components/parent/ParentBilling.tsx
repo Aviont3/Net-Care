@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { errorText } from '@/utils/errors';
 import { useSearchParams } from 'react-router-dom';
 import {
   parentBillingService,
@@ -36,7 +37,7 @@ export const ParentBilling: React.FC = () => {
       const { url } = await parentBillingService.checkout(invoice.id);
       window.location.assign(url);
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? 'Could not start the payment. Please try again.');
+      setError(errorText(e, 'Could not start the payment. Please try again.'));
       setBusy(null);
     }
   };

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { errorText } from '@/utils/errors';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
 import { incidentService, type IncidentReport, type IncidentReportCreate } from '@/services/incidentService';
 import type { Child } from '@/types';
+import { localTime, localToday } from '@/utils/dates';
 
 const INCIDENT_TYPES = ['injury', 'illness', 'behavioral', 'accident', 'other'] as const;
 const TYPE_LABELS: Record<string, string> = {
@@ -17,15 +19,13 @@ const SEVERITY_COLORS: Record<string, string> = {
   other: 'bg-gray-100 text-gray-700 border-gray-200',
 };
 
-const today = new Date().toISOString().split('T')[0];
-const nowTime = new Date().toTimeString().slice(0, 5);
-
-const EMPTY_FORM: IncidentReportCreate = {
-  child_id: '', incident_date: today, incident_time: nowTime,
+// A function, so a page left open overnight does not keep yesterday's date.
+const emptyForm = (): IncidentReportCreate => ({
+  child_id: '', incident_date: localToday(), incident_time: localTime(),
   incident_type: 'injury', description: '', circumstances: '', action_taken: '',
   injury_description: '', body_part_affected: '', witnesses: '',
   parent_notified: false, dcfs_notification_required: false,
-};
+});
 
 export const IncidentsPage: React.FC = () => {
   const [children, setChildren] = useState<Child[]>([]);
@@ -34,7 +34,7 @@ export const IncidentsPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [form, setForm] = useState<IncidentReportCreate>(EMPTY_FORM);
+  const [form, setForm] = useState<IncidentReportCreate>(emptyForm());
   const [filterType, setFilterType] = useState('');
   const [notifyingId, setNotifyingId] = useState<string | null>(null);
 
@@ -45,7 +45,7 @@ export const IncidentsPage: React.FC = () => {
 
   const fetchIncidents = async () => {
     try {
-      const data = await incidentService.getIncidents(filterType ? { incident_type: filterType } : undefined);
+      const data = await incidentService.getIncidents();
       setIncidents(data);
     } catch { /* non-critical */ }
   };
@@ -54,10 +54,10 @@ export const IncidentsPage: React.FC = () => {
     const init = async () => {
       try {
         const [childRes, incRes] = await Promise.all([
-          childrenService.getChildren({ is_active: true, page_size: 200 }),
+          childrenService.getAllActive(),
           incidentService.getIncidents(),
         ]);
-        setChildren(childRes.children);
+        setChildren(childRes);
         setIncidents(incRes);
       } catch { setError('Failed to load data.'); }
       finally { setLoading(false); }
@@ -65,7 +65,6 @@ export const IncidentsPage: React.FC = () => {
     init();
   }, []);
 
-  useEffect(() => { if (!loading) fetchIncidents(); }, [filterType]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
@@ -92,10 +91,10 @@ export const IncidentsPage: React.FC = () => {
       };
       await incidentService.createIncident(payload);
       setSuccess('Incident report filed successfully.');
-      setForm({ ...EMPTY_FORM, incident_date: today, incident_time: new Date().toTimeString().slice(0, 5) });
+      setForm(emptyForm());
       await fetchIncidents();
       setTimeout(() => setSuccess(''), 4000);
-    } catch { setError('Failed to file incident report. Please try again.'); }
+    } catch (err) { setError(errorText(err, 'Could not file the report. Please try again.')); }
     finally { setSubmitting(false); }
   };
 
@@ -116,6 +115,7 @@ export const IncidentsPage: React.FC = () => {
   };
 
   const unnotified = incidents.filter(i => !i.parent_notified);
+  const visible = incidents.filter(i => !filterType || i.incident_type === filterType);
 
   return (
     <AdminLayout>
@@ -147,70 +147,70 @@ export const IncidentsPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
-              <select name="child_id" value={form.child_id} onChange={handleChange}
+              <label htmlFor="f-child-id" className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
+              <select id="f-child-id" name="child_id" value={form.child_id} onChange={handleChange}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <option value="">Select child...</option>
                 {children.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Incident Type *</label>
-              <select name="incident_type" value={form.incident_type} onChange={handleChange}
+              <label htmlFor="f-incident-type" className="block text-sm font-medium text-gray-700 mb-1">Incident Type *</label>
+              <select id="f-incident-type" name="incident_type" value={form.incident_type} onChange={handleChange}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                 {INCIDENT_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
-              <input type="date" name="incident_date" value={form.incident_date} onChange={handleChange}
+              <label htmlFor="f-incident-date" className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+              <input id="f-incident-date" type="date" name="incident_date" value={form.incident_date} onChange={handleChange}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Time *</label>
-              <input type="time" name="incident_time" value={form.incident_time} onChange={handleChange}
+              <label htmlFor="f-incident-time" className="block text-sm font-medium text-gray-700 mb-1">Time *</label>
+              <input id="f-incident-time" type="time" name="incident_time" value={form.incident_time} onChange={handleChange}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description *</label>
-              <textarea name="description" value={form.description} onChange={handleChange} rows={3}
+              <label htmlFor="f-description" className="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+              <textarea id="f-description" name="description" value={form.description} onChange={handleChange} rows={3}
                 placeholder="What happened? Be specific..."
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Circumstances *</label>
-              <textarea name="circumstances" value={form.circumstances} onChange={handleChange} rows={3}
+              <label htmlFor="f-circumstances" className="block text-sm font-medium text-gray-700 mb-1">Circumstances *</label>
+              <textarea id="f-circumstances" name="circumstances" value={form.circumstances} onChange={handleChange} rows={3}
                 placeholder="What was happening before the incident?"
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Actions Taken *</label>
-            <textarea name="action_taken" value={form.action_taken} onChange={handleChange} rows={2}
+            <label htmlFor="f-action-taken" className="block text-sm font-medium text-gray-700 mb-1">Actions Taken *</label>
+            <textarea id="f-action-taken" name="action_taken" value={form.action_taken} onChange={handleChange} rows={2}
               placeholder="First aid given, parent called, ice pack applied..."
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Injury Description</label>
-              <input type="text" name="injury_description" value={form.injury_description} onChange={handleChange}
+              <label htmlFor="f-injury-description" className="block text-sm font-medium text-gray-700 mb-1">Injury Description</label>
+              <input id="f-injury-description" type="text" name="injury_description" value={form.injury_description} onChange={handleChange}
                 placeholder="e.g. Scraped knee, bump on head..."
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Body Part Affected</label>
-              <input type="text" name="body_part_affected" value={form.body_part_affected} onChange={handleChange}
+              <label htmlFor="f-body-part-affected" className="block text-sm font-medium text-gray-700 mb-1">Body Part Affected</label>
+              <input id="f-body-part-affected" type="text" name="body_part_affected" value={form.body_part_affected} onChange={handleChange}
                 placeholder="e.g. Left knee, forehead..."
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Witnesses</label>
-              <input type="text" name="witnesses" value={form.witnesses} onChange={handleChange}
+              <label htmlFor="f-witnesses" className="block text-sm font-medium text-gray-700 mb-1">Witnesses</label>
+              <input id="f-witnesses" type="text" name="witnesses" value={form.witnesses} onChange={handleChange}
                 placeholder="Staff or children who witnessed..."
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </div>
@@ -243,9 +243,9 @@ export const IncidentsPage: React.FC = () => {
         <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <h2 className="text-lg font-semibold text-gray-900">
             Incident Log
-            <span className="ml-2 text-sm font-normal text-gray-500">({incidents.length})</span>
+            <span className="ml-2 text-sm font-normal text-gray-500">({visible.length})</span>
           </h2>
-          <select value={filterType} onChange={e => setFilterType(e.target.value)}
+          <select aria-label="Show type" value={filterType} onChange={e => setFilterType(e.target.value)}
             className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
             <option value="">All types</option>
             {INCIDENT_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
@@ -254,11 +254,11 @@ export const IncidentsPage: React.FC = () => {
 
         {loading ? (
           <div className="p-12 text-center text-gray-500">Loading...</div>
-        ) : incidents.length === 0 ? (
+        ) : visible.length === 0 ? (
           <div className="p-12 text-center text-gray-500">No incidents on record.</div>
         ) : (
           <ul className="divide-y divide-gray-100">
-            {incidents.map(inc => (
+            {visible.map(inc => (
               <li key={inc.id} className="px-6 py-4">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                   <span className={`shrink-0 self-start px-2.5 py-1 rounded-full text-xs font-medium border ${SEVERITY_COLORS[inc.incident_type] ?? 'bg-gray-100 text-gray-700 border-gray-200'}`}>

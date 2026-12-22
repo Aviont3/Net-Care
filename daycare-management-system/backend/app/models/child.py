@@ -1,7 +1,7 @@
 # Children & Family Models
 # ============================================
 
-from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time
+from sqlalchemy import Column, String, Date, DateTime, Boolean, Text, ForeignKey, Integer, Time
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
@@ -68,6 +68,7 @@ class Parent(BaseModel):
     email = Column(String(255), index=True)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)
     invite_code = Column(String(64), unique=True, nullable=True, index=True)
+    invite_expires_at = Column(DateTime, nullable=True)
     checkin_code = Column(String(64), unique=True, nullable=True, index=True)  # QR check-in (#34)
     phone_primary = Column(String(20), nullable=False, index=True)
     phone_secondary = Column(String(20))
@@ -82,6 +83,10 @@ class Parent(BaseModel):
     # Relationships
     children = relationship("ChildParent", back_populates="parent", cascade="all, delete-orphan")
     user = relationship("User", foreign_keys=[user_id])
+
+    @property
+    def has_portal_account(self) -> bool:
+        return self.user_id is not None
 
     def __repr__(self):
         return f"<Parent {self.first_name} {self.last_name}>"

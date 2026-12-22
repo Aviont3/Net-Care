@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { localToday } from '@/utils/dates';
 import {
   DAYS,
   errorDetail,
@@ -11,7 +12,7 @@ import {
 // Public enrollment inquiry form (#43). No login. Centers link to /inquire or
 // embed it on their website in an iframe (see Enrollment Settings).
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localToday;
 
 const emptyChild = (): LeadChildInput & { unborn: boolean } => ({
   first_name: '', last_name: '', birth_date: '', due_date: '', desired_start_date: '', days_needed: [], unborn: false,

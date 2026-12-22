@@ -54,6 +54,11 @@ export const parentsService = {
     return response.data;
   },
 
+  // Connect a parent to a child
+  async linkToChild(data: { child_id: string; parent_id: string; relationship_type: string }): Promise<void> {
+    await api.post('/api/v1/parents/relationships/', data);
+  },
+
   // Delete a parent
   async deleteParent(parentId: string): Promise<void> {
     await api.delete(`/api/v1/parents/${parentId}`);

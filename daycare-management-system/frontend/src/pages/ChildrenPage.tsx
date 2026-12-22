@@ -3,7 +3,9 @@ import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
 import { AddEditChildModal } from '@/components/children/AddEditChildModal';
 import { ChildDetailsModal } from '@/components/children/ChildDetailsModal';
-import type { Child } from '@/types';
+import type { Child, ChildListResponse } from '@/types';
+import { errorText } from '@/utils/errors';
+import { ageLabel, fmtDay } from '@/utils/dates';
 
 export const ChildrenPage: React.FC = () => {
   const [children, setChildren] = useState<Child[]>([]);
@@ -16,7 +18,8 @@ export const ChildrenPage: React.FC = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState<Omit<ChildListResponse, 'children'> | null>(null);
+  const total = counts?.total ?? 0;
   const pageSize = 20;
 
   // Load children
@@ -31,10 +34,10 @@ export const ChildrenPage: React.FC = () => {
         is_active: filterActive,
       });
       setChildren(response.children);
-      setTotal(response.total);
+      setCounts(response);
       setTotalPages(Math.ceil(response.total / pageSize));
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to load children');
+    } catch (err) {
+      setError(errorText(err, 'Could not load children.'));
       console.error('Error loading children:', err);
     } finally {
       setLoading(false);
@@ -44,32 +47,6 @@ export const ChildrenPage: React.FC = () => {
   useEffect(() => {
     loadChildren();
   }, [currentPage, searchQuery, filterActive]);
-
-  const calculateAge = (dateOfBirth: string): string => {
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-
-    if (age < 2) {
-      const months = age * 12 + monthDiff;
-      return `${months} months`;
-    }
-
-    return `${age} years`;
-  };
-
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  };
 
   const getInitials = (firstName: string, lastName: string): string => {
     return `${firstName[0]}${lastName[0]}`.toUpperCase();
@@ -107,10 +84,7 @@ export const ChildrenPage: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Children Management</h1>
-            <p className="mt-1 text-sm text-gray-500">
-              View and manage enrolled children profiles
-            </p>
+            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Children</h1>
           </div>
           <button
             onClick={handleAddChild}
@@ -135,8 +109,9 @@ export const ChildrenPage: React.FC = () => {
                   </svg>
                 </div>
                 <input
-                  type="text"
-                  placeholder="Search by name..."
+                  type="search"
+                  aria-label="Search children"
+                  placeholder="Search by name"
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -150,6 +125,7 @@ export const ChildrenPage: React.FC = () => {
             {/* Status Filter */}
             <div>
               <select
+                aria-label="Status"
                 value={filterActive === undefined ? 'all' : filterActive ? 'active' : 'inactive'}
                 onChange={(e) => {
                   const value = e.target.value;
@@ -166,70 +142,22 @@ export const ChildrenPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Statistics */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white shadow rounded-lg p-4">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-primary-100 rounded-md p-3">
-                <svg className="w-6 h-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
+        {/* Counts for the current search and filter, across every page */}
+        {counts && (
+          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+            {([
+              ['Children', counts.total],
+              ['Active', counts.active],
+              ['With allergies', counts.with_allergies],
+              ['With special needs', counts.with_special_needs],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse rounded-lg bg-white p-4 shadow">
+                <dt className="text-sm text-gray-600">{label}</dt>
+                <dd className="text-2xl font-semibold text-gray-900">{value}</dd>
               </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Total Children</p>
-                <p className="text-2xl font-semibold text-gray-900">{total}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white shadow rounded-lg p-4">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-green-100 rounded-md p-3">
-                <svg className="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Active</p>
-                <p className="text-2xl font-semibold text-gray-900">
-                  {children.filter(c => c.is_active).length}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white shadow rounded-lg p-4">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-yellow-100 rounded-md p-3">
-                <svg className="w-6 h-6 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">With Allergies</p>
-                <p className="text-2xl font-semibold text-gray-900">
-                  {children.filter(c => c.allergies).length}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white shadow rounded-lg p-4">
-            <div className="flex items-center">
-              <div className="flex-shrink-0 bg-blue-100 rounded-md p-3">
-                <svg className="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Special Needs</p>
-                <p className="text-2xl font-semibold text-gray-900">
-                  {children.filter(c => c.special_needs).length}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+            ))}
+          </dl>
+        )}
 
         {/* Children List */}
         <div className="bg-white shadow rounded-lg overflow-hidden">
@@ -278,8 +206,32 @@ export const ChildrenPage: React.FC = () => {
             </div>
           ) : (
             <>
-              {/* Table View */}
-              <div className="overflow-x-auto">
+              {/* Phones */}
+              <ul aria-label="Children" className="divide-y divide-gray-200 md:hidden">
+                {children.map(child => (
+                  <li key={child.id}>
+                    <button type="button" onClick={() => handleChildClick(child)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-gray-50">
+                      {child.photo_url ? (
+                        <img className="h-11 w-11 shrink-0 rounded-full object-cover" src={child.photo_url} alt="" />
+                      ) : (
+                        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-500 text-sm font-semibold text-white">
+                          {getInitials(child.first_name, child.last_name)}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words font-medium text-gray-900">{child.first_name} {child.last_name}</span>
+                        <span className="block text-sm text-gray-500">{ageLabel(child.date_of_birth)}{child.is_active ? '' : ', inactive'}</span>
+                        {child.allergies && <span className="block text-sm font-medium text-red-700">Allergies: {child.allergies}</span>}
+                        {child.medical_conditions && <span className="block text-sm text-yellow-800">Medical: {child.medical_conditions}</span>}
+                      </span>
+                      <span aria-hidden className="text-gray-400">›</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              {/* Wider screens */}
+              <div className="hidden overflow-x-auto md:block">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
@@ -324,9 +276,9 @@ export const ChildrenPage: React.FC = () => {
                               )}
                             </div>
                             <div className="ml-4">
-                              <div className="text-sm font-medium text-gray-900">
+                              <button type="button" className="text-sm font-medium text-gray-900 hover:underline">
                                 {child.first_name} {child.last_name}
-                              </div>
+                              </button>
                               <div className="text-sm text-gray-500">
                                 {child.gender || 'Not specified'}
                               </div>
@@ -334,11 +286,11 @@ export const ChildrenPage: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{calculateAge(child.date_of_birth)}</div>
-                          <div className="text-sm text-gray-500">{formatDate(child.date_of_birth)}</div>
+                          <div className="text-sm text-gray-900">{ageLabel(child.date_of_birth)}</div>
+                          <div className="text-sm text-gray-500">{fmtDay(child.date_of_birth)}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {formatDate(child.enrollment_date)}
+                          {fmtDay(child.enrollment_date)}
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex flex-wrap gap-1">
@@ -430,7 +382,7 @@ export const ChildrenPage: React.FC = () => {
                           </svg>
                         </button>
                         {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                          const pageNum = i + 1;
+                          const pageNum = Math.max(1, Math.min(currentPage - 2, totalPages - 4)) + i;
                           return (
                             <button
                               key={pageNum}

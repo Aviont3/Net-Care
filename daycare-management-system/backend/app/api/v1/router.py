@@ -4,6 +4,7 @@
 from fastapi import APIRouter, Depends
 from app.core.security import require_staff, require_parent
 from app.api.v1.endpoints import (
+    account_access,
     auth,
     children,
     parents,
@@ -56,6 +57,10 @@ PARENT_ONLY = [Depends(require_parent)]
 
 # Include all endpoint routers
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
+# Public: forgotten passwords. Never says whether an account exists.
+api_router.include_router(account_access.public_router, prefix="/auth", tags=["Authentication"])
+# Admin only, checked in each handler: staff accounts and links that open an account.
+api_router.include_router(account_access.admin_router, prefix="/accounts", tags=["Accounts"], dependencies=STAFF_ONLY)
 api_router.include_router(children.router, prefix="/children", tags=["Children"], dependencies=STAFF_ONLY)
 api_router.include_router(parents.router, prefix="/parents", tags=["Parents"], dependencies=STAFF_ONLY)
 api_router.include_router(attendance.router, prefix="/attendance", tags=["Attendance"], dependencies=STAFF_ONLY)

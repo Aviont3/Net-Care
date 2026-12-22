@@ -46,6 +46,8 @@ export const attendanceService = {
   // Get attendance records with filters
   async getAttendance(params?: {
     attendance_date?: string;
+    start_date?: string;
+    end_date?: string;
     child_id?: string;
     checked_out?: boolean;
     page?: number;

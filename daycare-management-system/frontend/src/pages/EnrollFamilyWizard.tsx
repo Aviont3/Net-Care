@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { errorText } from '@/utils/errors';
+import { localToday } from '@/utils/dates';
+import { useSearchParams } from 'react-router-dom';
+import { EnrolledPanel, type EnrolledFamily } from '@/components/enrollment/EnrolledPanel';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import api from '@/services/api';
 import { leadService, type Offer } from '@/services/enrollmentCrmService';
@@ -33,7 +36,7 @@ const BLANK_GUARDIAN: Guardian = {
 const BLANK_CHILD = (): ChildData => ({
   first_name: '', last_name: '', date_of_birth: '', gender: '', allergies: '',
   dietary_restrictions: '', medical_conditions: '', special_needs: '',
-  enrollment_date: new Date().toISOString().split('T')[0],
+  enrollment_date: localToday(),
   guardian_relationships: [{ guardian_index: 0, relationship_type: 'mother', is_primary: true, can_pickup: true }],
 });
 const BLANK_EC: EmergencyContact = {
@@ -46,10 +49,10 @@ const STEPS = ['Guardians', 'Children', 'Emergency Contacts', 'Review & Submit']
 
 function field(label: string, el: React.ReactNode, required = false) {
   return (
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">{label}{required && ' *'}</label>
+    <label className="block text-sm font-medium text-gray-700">
+      <span className="mb-1 block">{label}{required && ' *'}</span>
       {el}
-    </div>
+    </label>
   );
 }
 const inp = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
@@ -62,7 +65,6 @@ const sel = (props: React.SelectHTMLAttributes<HTMLSelectElement>, children: Rea
 // ── Main Wizard ────────────────────────────────────────────────
 
 export const EnrollFamilyWizard: React.FC = () => {
-  const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [guardians, setGuardians] = useState<Guardian[]>([{ ...BLANK_GUARDIAN, is_primary_contact: true }]);
   const [children, setChildren] = useState<ChildData[]>([BLANK_CHILD()]);
@@ -142,20 +144,27 @@ export const EnrollFamilyWizard: React.FC = () => {
   const next = () => { if (validateStep()) setStep(s => s + 1); };
   const back = () => { setError(''); setStep(s => s - 1); };
 
+  const [enrolled, setEnrolled] = useState<EnrolledFamily | null>(null);
+
   const submit = async () => {
     setError(''); setSubmitting(true);
     try {
-      await api.post('/api/v1/enrollment/family', {
+      const { data } = await api.post<EnrolledFamily>('/api/v1/enrollment/family', {
         guardians,
         children,
         emergency_contacts: emergencyContacts,
         from_offer_id: offer?.id,
       });
-      navigate(offer ? '/waitlist' : '/children');
+      setEnrolled(data);
+      window.scrollTo(0, 0);
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? 'Enrollment failed. Please try again.');
+      setError(errorText(e, 'Enrollment failed. Please try again.'));
     } finally { setSubmitting(false); }
   };
+
+  if (enrolled) {
+    return <AdminLayout><EnrolledPanel family={enrolled} doneTo={offer ? '/waitlist' : '/children'} /></AdminLayout>;
+  }
 
   return (
     <AdminLayout>

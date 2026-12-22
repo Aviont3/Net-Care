@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import type { Child, Parent, EmergencyContact, AuthorizedPickup } from '@/types';
+import { ageLabel, fmtDay } from '@/utils/dates';
 import { childrenService } from '@/services/childrenService';
 import { CustodyPanel } from './CustodyPanel';
+import { AddContactForm } from './AddContactForm';
+import { LinkParentForm } from './LinkParentForm';
+import { useEscape } from '@/hooks/useEscape';
 import { SchoolInfoCard } from './SchoolInfoCard';
 
 interface ChildDetailsModalProps {
@@ -22,6 +26,8 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
   const [authorizedPickups, setAuthorizedPickups] = useState<AuthorizedPickup[]>([]);
   const [activeTab, setActiveTab] = useState<'overview' | 'parents' | 'emergency' | 'authorized'>('overview');
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEscape(isOpen, onClose);
 
   useEffect(() => {
     if (isOpen && child) {
@@ -31,6 +37,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
 
   const loadRelatedData = async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const [parentsData, emergencyData, pickupsData] = await Promise.all([
         childrenService.getChildParents(child.id),
@@ -42,46 +49,26 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
       setAuthorizedPickups(pickupsData);
     } catch (err) {
       console.error('Error loading related data:', err);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
   };
 
-  const calculateAge = (dateOfBirth: string): string => {
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-
-    if (age < 2) {
-      const months = age * 12 + monthDiff;
-      return `${months} months old`;
-    }
-
-    return `${age} years old`;
-  };
-
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  };
+  const formatDate = (day: string) => fmtDay(day, { month: 'long', day: 'numeric', year: 'numeric' });
 
   const getInitials = (firstName: string, lastName: string): string => {
     return `${firstName[0]}${lastName[0]}`.toUpperCase();
   };
 
+  // No number until the records have loaded: "0" must mean none on file.
+  const count = (list: unknown[]) => (loading || loadFailed ? '' : ` (${list.length})`);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 overflow-y-auto">
-      <div className="bg-white rounded-lg shadow-xl max-w-5xl w-full mx-4 my-8">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`${child.first_name} ${child.last_name}`}>
+      <div className="modal-panel max-w-5xl overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-primary-600 to-primary-700">
           <div className="flex items-center justify-between">
@@ -104,13 +91,13 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                   {child.first_name} {child.last_name}
                 </h3>
                 <p className="text-primary-100">
-                  {calculateAge(child.date_of_birth)} • Born {formatDate(child.date_of_birth)}
+                  {ageLabel(child.date_of_birth)} old • Born {formatDate(child.date_of_birth)}
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="text-white hover:text-gray-200"
+              aria-label="Close" className="p-2 text-white hover:text-gray-200"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -121,10 +108,10 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
 
         {/* Tabs */}
         <div className="border-b border-gray-200">
-          <nav className="-mb-px flex">
+          <nav className="-mb-px flex overflow-x-auto">
             <button
               onClick={() => setActiveTab('overview')}
-              className={`py-4 px-6 text-sm font-medium border-b-2 ${
+              className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'overview'
                   ? 'border-primary-500 text-primary-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
@@ -134,33 +121,33 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTab('parents')}
-              className={`py-4 px-6 text-sm font-medium border-b-2 ${
+              className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'parents'
                   ? 'border-primary-500 text-primary-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              Parents ({parents.length})
+              Parents{count(parents)}
             </button>
             <button
               onClick={() => setActiveTab('emergency')}
-              className={`py-4 px-6 text-sm font-medium border-b-2 ${
+              className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'emergency'
                   ? 'border-primary-500 text-primary-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              Emergency Contacts ({emergencyContacts.length})
+              Emergency Contacts{count(emergencyContacts)}
             </button>
             <button
               onClick={() => setActiveTab('authorized')}
-              className={`py-4 px-6 text-sm font-medium border-b-2 ${
+              className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'authorized'
                   ? 'border-primary-500 text-primary-600'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              Authorized Pickups ({authorizedPickups.length})
+              Authorized Pickups{count(authorizedPickups)}
             </button>
           </nav>
         </div>
@@ -187,7 +174,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                   </div>
                   <div>
                     <dt className="text-sm font-medium text-gray-500">Age</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{calculateAge(child.date_of_birth)}</dd>
+                    <dd className="mt-1 text-sm text-gray-900">{ageLabel(child.date_of_birth)} old</dd>
                   </div>
                   <div>
                     <dt className="text-sm font-medium text-gray-500">Enrollment Date</dt>
@@ -263,9 +250,19 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
             </div>
           )}
 
+          {loadFailed && activeTab !== 'overview' && (
+            <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              Could not load this child's contacts.{' '}
+              <button type="button" onClick={loadRelatedData} className="font-semibold underline">Try again</button>
+            </div>
+          )}
+
           {activeTab === 'parents' && (
             <div className="space-y-4">
-              <CustodyPanel childId={child.id} />
+              <CustodyPanel key={parents.length} childId={child.id} />
+              {!loading && !loadFailed && (
+                <LinkParentForm childId={child.id} linkedIds={parents.map(p => p.id)} onAdded={loadRelatedData} />
+              )}
               {loading ? (
                 <div className="text-center py-8">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
@@ -290,12 +287,12 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                       )}
                       <div>
                         <dt className="text-gray-500">Primary Phone</dt>
-                        <dd className="text-gray-900">{parent.phone_primary}</dd>
+                        <dd><a href={`tel:${parent.phone_primary}`} className="text-primary-600 hover:underline">{parent.phone_primary}</a></dd>
                       </div>
                       {parent.phone_secondary && (
                         <div>
                           <dt className="text-gray-500">Secondary Phone</dt>
-                          <dd className="text-gray-900">{parent.phone_secondary}</dd>
+                          <dd><a href={`tel:${parent.phone_secondary}`} className="text-primary-600 hover:underline">{parent.phone_secondary}</a></dd>
                         </div>
                       )}
                       {parent.employer && (
@@ -318,7 +315,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     </dl>
                   </div>
                 ))
-              ) : (
+              ) : !loadFailed && (
                 <div className="text-center py-8">
                   <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -331,6 +328,8 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
 
           {activeTab === 'emergency' && (
             <div className="space-y-4">
+              <AddContactForm kind="emergency" childId={child.id} onAdded={loadRelatedData}
+                nextPriority={Math.max(0, ...emergencyContacts.map(c => c.priority_order)) + 1} />
               {loading ? (
                 <div className="text-center py-8">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
@@ -352,12 +351,12 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     <dl className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       <div>
                         <dt className="text-gray-500">Primary Phone</dt>
-                        <dd className="text-gray-900">{contact.phone_primary}</dd>
+                        <dd><a href={`tel:${contact.phone_primary}`} className="text-primary-600 hover:underline">{contact.phone_primary}</a></dd>
                       </div>
                       {contact.phone_secondary && (
                         <div>
                           <dt className="text-gray-500">Secondary Phone</dt>
-                          <dd className="text-gray-900">{contact.phone_secondary}</dd>
+                          <dd><a href={`tel:${contact.phone_secondary}`} className="text-primary-600 hover:underline">{contact.phone_secondary}</a></dd>
                         </div>
                       )}
                       {contact.notes && (
@@ -369,7 +368,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     </dl>
                   </div>
                 ))
-              ) : (
+              ) : !loadFailed && (
                 <div className="text-center py-8">
                   <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
@@ -382,6 +381,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
 
           {activeTab === 'authorized' && (
             <div className="space-y-4">
+              <AddContactForm kind="pickup" childId={child.id} nextPriority={1} onAdded={loadRelatedData} />
               {loading ? (
                 <div className="text-center py-8">
                   <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
@@ -403,7 +403,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     <dl className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       <div>
                         <dt className="text-gray-500">Phone</dt>
-                        <dd className="text-gray-900">{pickup.phone}</dd>
+                        <dd><a href={`tel:${pickup.phone}`} className="text-primary-600 hover:underline">{pickup.phone}</a></dd>
                       </div>
                       {pickup.identification_notes && (
                         <div className="md:col-span-2">
@@ -420,7 +420,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     </dl>
                   </div>
                 ))
-              ) : (
+              ) : !loadFailed && (
                 <div className="text-center py-8">
                   <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />

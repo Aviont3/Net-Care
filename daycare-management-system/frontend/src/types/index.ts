@@ -26,16 +26,9 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  first_name: string;
-  last_name: string;
-  role: string;
-}
-
 export interface AuthResponse {
   access_token: string;
+  refresh_token?: string;
   token_type: string;
 }
 
@@ -115,6 +108,10 @@ export interface ChildListResponse {
   total: number;
   page: number;
   page_size: number;
+  /** Counts across every match, not only this page. */
+  active: number;
+  with_allergies: number;
+  with_special_needs: number;
 }
 
 // Emergency Contact Types
@@ -183,6 +180,7 @@ export interface Parent {
   address_zip?: string;
   employer?: string;
   is_primary_contact?: boolean;
+  has_portal_account?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -298,11 +296,6 @@ export interface MedicationLog {
   notes?: string;
   created_at: string;
   updated_at: string;
-}
-
-// Form State Types
-export interface FormErrors {
-  [key: string]: string;
 }
 
 // Pagination Types

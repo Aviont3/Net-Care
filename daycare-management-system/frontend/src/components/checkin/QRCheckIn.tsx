@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { errorText } from '@/utils/errors';
 import jsQR from 'jsqr';
 import { attendanceService } from '@/services/attendanceService';
 import { checkinCodeService, type FamilyChild, type ScannedFamily } from '@/services/checkinCodeService';
@@ -53,7 +54,7 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
           setFamily(result);
           return;
         } catch (e: any) {
-          setError(e?.response?.data?.detail ?? 'QR code not recognized. Use manual check-in.');
+          setError(errorText(e, 'QR code not recognized. Use manual check-in.'));
         }
         timer = window.setTimeout(tick, 1500); // pause before trying again
         return;
@@ -93,7 +94,7 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
       setFamily(await checkinCodeService.scan(scannedCode.current));
       onChanged();
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? 'Could not update attendance. Try again.');
+      setError(errorText(e, 'Could not update attendance. Try again.'));
     } finally {
       setBusy(null);
     }
@@ -108,8 +109,8 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
     c.status === 'checked_in' ? 'Check out' : c.status === 'not_checked_in' ? 'Check in' : 'Picked up';
 
   return (
-    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-label="Scan QR code">
-      <div className="bg-white rounded-2xl w-full max-w-lg p-6">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Scan QR code">
+      <div className="modal-panel max-w-lg p-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-2xl font-bold text-gray-900">{family ? `Hi, ${family.parent_name}` : 'Scan your QR code'}</h2>
           <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700 text-sm">Close</button>

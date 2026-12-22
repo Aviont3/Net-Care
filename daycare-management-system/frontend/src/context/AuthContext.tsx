@@ -38,8 +38,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           const currentUser = await authService.getCurrentUser();
           setUser(currentUser);
         } catch (error) {
+          // An ended session already went to /login from the API layer. Anything
+          // else is a server or connection problem, not a reason to sign out.
           console.error('Failed to fetch user:', error);
-          authService.logout();
+          if (authService.isAuthenticated()) setUser(authService.getStoredUser());
         }
       }
       setLoading(false);

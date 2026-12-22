@@ -1,9 +1,8 @@
 from typing import List, Optional
-import secrets
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from datetime import date
 
 from app.database import get_db
@@ -11,6 +10,7 @@ from app.core.security import get_current_user
 from app.models.user import User
 from app.models.child import Child, Parent, ChildParent, EmergencyContact, AuthorizedPickup
 from app.models.enrollment_crm import WaitlistOffer
+from app.schemas.child import BlankableEmail
 from app.services import waitlist_service
 from app.services.lead_service import PipelineError
 
@@ -22,7 +22,7 @@ router = APIRouter()
 class GuardianInput(BaseModel):
     first_name: str
     last_name: str
-    email: Optional[EmailStr] = None
+    email: BlankableEmail = None
     phone_primary: str
     phone_secondary: Optional[str] = None
     address_street: Optional[str] = None
@@ -104,11 +104,7 @@ async def enroll_family(
         # 1. Create guardian (Parent) records
         created_parents: List[Parent] = []
         for g in payload.guardians:
-            parent_data = g.model_dump()
-            # Auto-generate invite code for parents with email addresses
-            if parent_data.get("email"):
-                parent_data["invite_code"] = secrets.token_urlsafe(32)
-            parent = Parent(**parent_data)
+            parent = Parent(**g.model_dump())
             db.add(parent)
             db.flush()  # get .id without committing
             created_parents.append(parent)
@@ -163,7 +159,7 @@ async def enroll_family(
                 {
                     "id": str(p.id),
                     "name": f"{p.first_name} {p.last_name}",
-                    "invite_code": p.invite_code,
+                    "email": p.email,
                 } for p in created_parents
             ],
             "children": [{"id": str(c.id), "name": f"{c.first_name} {c.last_name}"} for c in created_children],

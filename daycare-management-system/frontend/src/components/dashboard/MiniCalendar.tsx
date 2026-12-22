@@ -63,13 +63,13 @@ export const MiniCalendar: React.FC = () => {
       <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
         <h2 className="text-lg font-bold text-gray-900">Calendar</h2>
         <div className="flex items-center gap-2">
-          <button onClick={prevMonth} className="p-1 rounded hover:bg-gray-100 text-gray-500">
+          <button onClick={prevMonth} aria-label="Previous month" className="p-2 rounded hover:bg-gray-100 text-gray-500">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
           </button>
           <span className="text-sm font-medium text-gray-700 w-32 text-center">{MONTHS[month]} {year}</span>
-          <button onClick={nextMonth} className="p-1 rounded hover:bg-gray-100 text-gray-500">
+          <button onClick={nextMonth} aria-label="Next month" className="p-2 rounded hover:bg-gray-100 text-gray-500">
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>

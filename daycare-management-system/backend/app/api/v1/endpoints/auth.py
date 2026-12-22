@@ -2,7 +2,7 @@
 # ============================================
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -148,7 +148,7 @@ async def activate_parent_account(
 ):
     """
     Parent account activation.
-    Parents use their invite code (generated during enrollment) to create
+    Parents use their invite code (an admin issues it) to create
     a user account with role='parent' linked to their Parent record.
     """
     # Find parent by invite code
@@ -157,6 +157,13 @@ async def activate_parent_account(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Invalid invite code"
+        )
+
+    # No date means an invite from before invites expired.
+    if not parent.invite_expires_at or parent.invite_expires_at < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This invite has expired. Ask your center for a new one."
         )
 
     if parent.user_id is not None:

@@ -70,6 +70,8 @@ test('admin offers a spot, the parent accepts from their link, admin enrolls the
   await page.getByPlaceholder('312-555-0000').fill('312-555-0177');
   await page.getByRole('button', { name: 'Next →' }).click(); // emergency contacts
   await page.getByRole('button', { name: /Enroll Family/ }).click();
+  await expect(page.getByRole('heading', { name: /Willa .* enrolled/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Done' }).click();
   await expect(page).toHaveURL(/\/waitlist$/);
   await expect(page.getByRole('row').filter({ hasText: last })).toHaveCount(0);
 
