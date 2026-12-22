@@ -3,7 +3,11 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    TRUSTED_IP_HEADER=X-Real-IP
+
+# Railway's edge sets X-Real-IP itself. On another host, set TRUSTED_IP_HEADER
+# to a header its proxy overwrites, or to nothing.
 
 WORKDIR /app
 

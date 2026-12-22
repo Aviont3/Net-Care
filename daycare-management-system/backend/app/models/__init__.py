@@ -3,6 +3,7 @@
 
 from app.models.base import BaseModel
 from app.models.user import User
+from app.models.user_session import UserSession
 from app.models.audit import AuditLog, AccessLog
 
 # Children & Family Models
@@ -63,6 +64,7 @@ from app.models.push import PushSubscription, NotificationPreference, PushNotifi
 __all__ = [
     "BaseModel",
     "User",
+    "UserSession",
     "AuditLog",
     "AccessLog",
     # Children & Family

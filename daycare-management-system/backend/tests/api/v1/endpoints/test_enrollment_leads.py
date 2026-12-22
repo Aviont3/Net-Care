@@ -128,10 +128,11 @@ class TestPublicInquiry:
         assert r.json()["age_groups"] == ["Infant", "Toddler"]
 
     def test_public_router_has_only_expected_routes(self):
+        from fastapi.routing import iter_route_contexts
         from app.main import app
         public = sorted(
-            (sorted(r.methods)[0], r.path) for r in app.routes
-            if getattr(r, "path", "").startswith(f"{API}/public")
+            (sorted(r.methods)[0], r.path) for r in iter_route_contexts(app.routes)
+            if (r.path or "").startswith(f"{API}/public")
         )
         assert public == [
             ("GET", f"{PUB}/center"),

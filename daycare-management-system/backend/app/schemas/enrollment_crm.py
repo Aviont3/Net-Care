@@ -1,11 +1,12 @@
 # Enrollment CRM Schemas (issue #43: age groups, email templates, leads)
 # ============================================
 
+import re
 from datetime import date as _date, datetime
 from typing import List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 class AgeGroupBase(BaseModel):
@@ -112,6 +113,25 @@ class LeadChildInput(BaseModel):
         return self
 
 
+# Names from the public form go into emails we send, so they can't carry a
+# link or extra lines. Letters of any language, spaces, and . ' - , ( ) & are fine.
+_NOT_A_NAME = re.compile(
+    r"[\x00-\x1f<>/\\@:{}\[\]|]|www\."
+    r"|(?<!\bst)(?<!\bdr)\.(?<=\w\w\.)\w{2,}|\b\w\.(?:com|co|net|org|io|me|ly|gl|cc|tv)\b",
+    re.IGNORECASE,
+)
+
+
+def _plain_name(value: Optional[str]) -> Optional[str]:
+    if value and _NOT_A_NAME.search(value):
+        raise ValueError("Enter a name only, without links or symbols")
+    return value
+
+
+class PublicInquiryChild(LeadChildInput):
+    _names = field_validator("first_name", "last_name")(_plain_name)
+
+
 class PublicInquiryCreate(BaseModel):
     parent_first_name: str = Field(..., min_length=1, max_length=100)
     parent_last_name: str = Field(..., min_length=1, max_length=100)
@@ -121,9 +141,11 @@ class PublicInquiryCreate(BaseModel):
     heard_about: Optional[str] = Field(None, max_length=255)
     message: Optional[str] = Field(None, max_length=2000)
     has_enrolled_sibling: bool = False
-    children: List[LeadChildInput] = Field(..., min_length=1, max_length=5)
+    children: List[PublicInquiryChild] = Field(..., min_length=1, max_length=5)
     # Honeypot: hidden on the form. People leave it empty; bots fill it in.
     website: Optional[str] = None
+
+    _names = field_validator("parent_first_name", "parent_last_name")(_plain_name)
 
 
 class PublicInquiryResponse(BaseModel):

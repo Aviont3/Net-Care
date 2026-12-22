@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { kioskLock } from '@/services/kioskLock';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -28,6 +29,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requir
   if (!user) {
     // Redirect to login if not authenticated
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // A tablet in kiosk mode stays there until staff type their password.
+  if (STAFF_ROLES.includes(user.role) && kioskLock.isOn()) {
+    return <Navigate to="/kiosk" replace />;
   }
 
   const allowed = requiredRole

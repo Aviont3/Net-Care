@@ -1,12 +1,14 @@
 # Authorized Pickup Management Endpoints
 # ============================================
 
+import json
 from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.models.audit import AuditLog
 from app.models.child import AuthorizedPickup, Child
 from app.models.user import User
 from app.schemas.child import (
@@ -15,8 +17,27 @@ from app.schemas.child import (
     AuthorizedPickupResponse,
 )
 from app.core.security import get_current_user
+from app.services.custody import blocked_guardian_alert
 
 router = APIRouter()
+
+
+def _refuse_blocked(db: Session, child_id: UUID, name: str) -> None:
+    """A guardian whose pickup rights were removed can't return through this list."""
+    if blocked_guardian_alert(db, child_id, name):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This person is a guardian who may not pick up this child. The director can change that under Custody.",
+        )
+
+
+def _audit(db: Session, user: User, pickup: AuthorizedPickup, reason: str) -> None:
+    """Who may take a child home is a safety record: keep who changed it."""
+    db.add(AuditLog(
+        actor_id=user.id, action="pickup_list_change", entity_type="authorized_pickup", entity_id=pickup.id,
+        child_id=pickup.child_id, new_value=json.dumps({"name": pickup.name, "is_active": pickup.is_active}),
+        reason=reason,
+    ))
 
 
 @router.post("/", response_model=AuthorizedPickupResponse, status_code=status.HTTP_201_CREATED)
@@ -37,9 +58,12 @@ async def create_authorized_pickup(
             detail=f"Child with ID {pickup_data.child_id} not found"
         )
 
+    _refuse_blocked(db, pickup_data.child_id, pickup_data.name)
     new_pickup = AuthorizedPickup(**pickup_data.model_dump())
 
     db.add(new_pickup)
+    db.flush()
+    _audit(db, current_user, new_pickup, "Added to the pickup list")
     db.commit()
     db.refresh(new_pickup)
 
@@ -141,6 +165,10 @@ async def update_authorized_pickup(
     update_data = pickup_data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(pickup, field, value)
+    if pickup.is_active and ("name" in update_data or "is_active" in update_data):
+        with db.no_autoflush:
+            _refuse_blocked(db, pickup.child_id, pickup.name)
+    _audit(db, current_user, pickup, "Pickup details changed")
 
     db.commit()
     db.refresh(pickup)
@@ -167,6 +195,7 @@ async def deactivate_authorized_pickup(
         )
 
     pickup.is_active = False
+    _audit(db, current_user, pickup, "Removed from the pickup list")
     db.commit()
     db.refresh(pickup)
 
@@ -190,7 +219,9 @@ async def activate_authorized_pickup(
             detail=f"Authorized pickup with ID {pickup_id} not found"
         )
 
+    _refuse_blocked(db, pickup.child_id, pickup.name)
     pickup.is_active = True
+    _audit(db, current_user, pickup, "Restored to the pickup list")
     db.commit()
     db.refresh(pickup)
 
@@ -222,6 +253,7 @@ async def delete_authorized_pickup(
             detail=f"Authorized pickup with ID {pickup_id} not found"
         )
 
+    _audit(db, current_user, pickup, "Deleted from the pickup list")
     db.delete(pickup)
     db.commit()
 
@@ -273,17 +305,17 @@ async def verify_pickup_authorization(
             detail=f"Child with ID {child_id} not found"
         )
 
-    # Search for active authorized pickup
-    search_filter = f"%{pickup_name}%"
-    pickup = db.query(AuthorizedPickup)\
-        .filter(
-            AuthorizedPickup.child_id == child_id,
-            AuthorizedPickup.name.ilike(search_filter),
-            AuthorizedPickup.is_active == True
-        )\
-        .first()
+    # The whole name has to match (ignoring case and spacing), and a custody
+    # block on the same person always wins.
+    def norm(value: str) -> str:
+        return " ".join(value.lower().split())
 
-    if not pickup:
+    active = db.query(AuthorizedPickup)\
+        .filter(AuthorizedPickup.child_id == child_id, AuthorizedPickup.is_active == True)\
+        .all()
+    pickup = next((p for p in active if norm(p.name) == norm(pickup_name)), None)
+
+    if not pickup or blocked_guardian_alert(db, child_id, pickup_name):
         return {
             "authorized": False,
             "child_id": str(child_id),

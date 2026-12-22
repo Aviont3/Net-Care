@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.security import get_current_user
 from app.database import get_db
 from app.models.user import User
+from app.services.csv_safety import csv_safe
 from app.services.reports_hub import REPORTS, ReportError, build_report
 
 router = APIRouter()
@@ -66,7 +67,7 @@ async def get_report(
     writer = csv.writer(out)
     writer.writerow([c["label"] for c in chosen["columns"]])
     for row in chosen["rows"]:
-        writer.writerow([row.get(c["key"], "") for c in chosen["columns"]])
+        writer.writerow([csv_safe(row.get(c["key"], "")) for c in chosen["columns"]])
     filename = f"{report_key}_{chosen['key']}_{start.isoformat()}_{end.isoformat()}.csv"
     return StreamingResponse(
         iter([out.getvalue()]),

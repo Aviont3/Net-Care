@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import type { FormErrors } from '@/types';
+import { kioskLock } from '@/services/kioskLock';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -55,6 +56,7 @@ export const LoginPage: React.FC = () => {
 
     try {
       await login(formData);
+      kioskLock.off(); // they just typed their password
 
       // Redirect to the page they tried to visit or dashboard
       const from = (location.state as any)?.from?.pathname || '/dashboard';

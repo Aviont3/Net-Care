@@ -29,8 +29,21 @@ class Settings(BaseSettings):
     
     # Rate limits (requests per minute per client IP). E2E runs raise these
     # because one browser session makes many API calls from 127.0.0.1.
-    RATE_LIMIT_PER_MINUTE: int = 100
+    # A whole center shares one address, so the general limit is roomy; wrong
+    # passwords are also limited per account (app/core/throttle.py).
+    RATE_LIMIT_PER_MINUTE: int = 300
     LOGIN_RATE_LIMIT_PER_MINUTE: int = 30
+    # Header in which the hosting proxy puts the visitor's address. Set only
+    # to one the proxy always overwrites: X-Real-IP on Railway (the Dockerfile
+    # sets it). Empty uses the connection's own address.
+    TRUSTED_IP_HEADER: str = ""
+    # Longest a sign-in can be kept alive by refreshing.
+    SESSION_MAX_DAYS: int = 30
+    # Needed once, to create the first admin on a production server
+    # (POST /auth/setup with an X-Setup-Token header).
+    SETUP_TOKEN: str = ""
+    # Set by Railway on every deploy; treated as production.
+    RAILWAY_ENVIRONMENT_NAME: str = ""
 
     # OpenAI
     OPENAI_API_KEY: str
@@ -170,6 +183,10 @@ class Settings(BaseSettings):
             return v
         return []
     
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() in ("production", "prod") or bool(self.RAILWAY_ENVIRONMENT_NAME)
+
     class Config:
         env_file = ".env"
         case_sensitive = True

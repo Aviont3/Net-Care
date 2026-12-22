@@ -18,6 +18,7 @@ from app.schemas.daily_operations import (
     AttendanceResponse,
 )
 from app.core.security import get_current_user
+from app.services.custody import blocked_guardian_alert
 from app.core.config import settings
 from app.services import push
 
@@ -108,6 +109,11 @@ async def check_out_child(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Child already checked out at {attendance.check_out_time}"
         )
+
+    # Custody-first (#26): the kiosk hides the button, and the server refuses too.
+    alert = blocked_guardian_alert(db, attendance.child_id, checkout_data.check_out_by_name)
+    if alert:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=alert)
 
     # Update checkout information
     attendance.check_out_time = checkout_data.check_out_time
