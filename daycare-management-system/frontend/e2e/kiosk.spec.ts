@@ -6,11 +6,11 @@ import { authFile, FAMILY_A, FAMILY_B } from './accounts';
 test.use({ storageState: authFile('staff') });
 
 const childTile = (page: Page, first: string) =>
-  page.getByRole('button').filter({ hasText: first }).filter({ hasText: /Tap to Check In|Checked In/ });
+  page.getByRole('button').filter({ hasText: first }).filter({ hasText: /Tap to Check In|Checked In|Picked up/ });
 
 test('manual check-in and check-out from the kiosk', async ({ page }) => {
   await page.goto('/kiosk');
-  await page.getByPlaceholder('Search for a child...').fill(FAMILY_A.child.first);
+  await page.getByPlaceholder('Search for a child').fill(FAMILY_A.child.first);
   const tile = childTile(page, FAMILY_A.child.first);
   await expect(tile).toContainText('Tap to Check In');
 
@@ -21,13 +21,15 @@ test('manual check-in and check-out from the kiosk', async ({ page }) => {
 
   // Survives a reload: it was saved, not just changed on screen.
   await page.reload();
-  await page.getByPlaceholder('Search for a child...').fill(FAMILY_A.child.first);
+  await page.getByPlaceholder('Search for a child').fill(FAMILY_A.child.first);
   await expect(childTile(page, FAMILY_A.child.first)).toContainText('Checked In');
 
   await childTile(page, FAMILY_A.child.first).click();
   await expect(page.getByText('Confirm Check-Out')).toBeVisible();
   await page.getByRole('button', { name: 'Check Out', exact: true }).click();
-  await expect(childTile(page, FAMILY_A.child.first)).toContainText('Tap to Check In');
+  // The server allows one visit a day, so the tile can't be tapped again.
+  await expect(childTile(page, FAMILY_A.child.first)).toContainText('Picked up');
+  await expect(childTile(page, FAMILY_A.child.first)).toBeDisabled();
 });
 
 test('QR check-in: scanning a family code checks the child in and out', async ({ page }) => {

@@ -15,6 +15,7 @@ the database and seeds fixed accounts (`backend/scripts/seed_e2e.py`).
 | `settings.spec.ts` | "Export all data" downloads a ZIP; CSV family import preview + import |
 | `plan.spec.ts` | Net Care plan card (API stood in): trial banner, plan choices, cancel and undo |
 | `parent-portal.spec.ts` | Parent sees their child and their check-in QR code |
+| `usability.spec.ts` | Session renewal, child contacts, check-in from Attendance, phone layouts, staff and parent account links |
 | `family-comms.spec.ts` | Staff calendar month/week views; admin closure reaches the parent as an alert and calendar entry; parent absence shows on the staff calendar; parent ↔ center messaging |
 
 ## Run locally
