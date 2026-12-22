@@ -56,7 +56,7 @@ def test_commit_creates_family_and_shares_guardians(client, db, admin_headers):
     assert db.query(ChildParent).filter_by(child_id=ava.id).count() == 2
     assert db.query(EmergencyContact).filter_by(child_id=ava.id).one().name == "Gran Lopez"
     maria = db.query(Parent).filter_by(first_name="Maria").one()
-    assert maria.invite_code  # can be invited to the parent portal
+    assert maria.email and not maria.invite_code  # an admin sends the invite later
 
     # Re-importing the same file creates nothing new
     again = _post(client, admin_headers, "commit").json()

@@ -1,5 +1,4 @@
 from typing import List, Optional
-import secrets
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -105,11 +104,7 @@ async def enroll_family(
         # 1. Create guardian (Parent) records
         created_parents: List[Parent] = []
         for g in payload.guardians:
-            parent_data = g.model_dump()
-            # Auto-generate invite code for parents with email addresses
-            if parent_data.get("email"):
-                parent_data["invite_code"] = secrets.token_urlsafe(32)
-            parent = Parent(**parent_data)
+            parent = Parent(**g.model_dump())
             db.add(parent)
             db.flush()  # get .id without committing
             created_parents.append(parent)

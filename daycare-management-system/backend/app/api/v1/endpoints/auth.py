@@ -148,7 +148,7 @@ async def activate_parent_account(
 ):
     """
     Parent account activation.
-    Parents use their invite code (generated during enrollment) to create
+    Parents use their invite code (an admin issues it) to create
     a user account with role='parent' linked to their Parent record.
     """
     # Find parent by invite code
@@ -159,7 +159,8 @@ async def activate_parent_account(
             detail="Invalid invite code"
         )
 
-    if parent.invite_expires_at and parent.invite_expires_at < datetime.utcnow():
+    # No date means an invite from before invites expired.
+    if not parent.invite_expires_at or parent.invite_expires_at < datetime.utcnow():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This invite has expired. Ask your center for a new one."

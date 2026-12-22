@@ -117,6 +117,9 @@ def test_parent_invite_then_reset(client, db, admin_headers, test_parent):
     test_parent.invite_expires_at = datetime.utcnow() - timedelta(minutes=1)
     db.commit()
     assert activate(second["path"]).status_code == 400
+    test_parent.invite_expires_at = None
+    db.commit()
+    assert activate(second["path"]).status_code == 400  # older invites had no end date
     third = client.post(url, headers=admin_headers).json()
     assert activate(third["path"]).status_code == 201
     assert login(client, test_parent.email, NEW_PASSWORD).status_code == 200
