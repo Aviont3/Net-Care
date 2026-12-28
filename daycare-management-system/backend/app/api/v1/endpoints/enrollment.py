@@ -122,9 +122,13 @@ async def enroll_family(
             created_children.append(child)
 
             # Link to guardians
+            linked_indexes = set()
             for rel in child_input.guardian_relationships:
                 if rel.guardian_index >= len(created_parents):
                     raise HTTPException(status_code=400, detail=f"guardian_index {rel.guardian_index} out of range")
+                if rel.guardian_index in linked_indexes:
+                    continue
+                linked_indexes.add(rel.guardian_index)
                 link = ChildParent(
                     child_id=child.id,
                     parent_id=created_parents[rel.guardian_index].id,

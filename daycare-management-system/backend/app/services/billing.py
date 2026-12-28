@@ -9,7 +9,8 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Dict, List, Optional
 
-from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.billing import BillingSettings, ChildSubsidy, Invoice, InvoiceLineItem, Payment, TuitionPlan
 from app.models.child import Child, ChildParent, Parent
@@ -82,13 +83,26 @@ def charge_dates(plan: TuitionPlan, period_start: date, period_end: date) -> Lis
 
 def billing_parent(db: Session, child_id) -> Optional[Parent]:
     """The parent who receives the child's bill: primary first, else the earliest link."""
+    return billing_parents_for(db, [child_id]).get(child_id)
+
+
+def billing_parents_for(db: Session, child_ids) -> Dict:
+    """Billing parent for each child id, loaded in one query."""
+    ids = [cid for cid in child_ids if cid is not None]
+    if not ids:
+        return {}
     links = (
         db.query(ChildParent)
-        .filter(ChildParent.child_id == child_id)
+        .options(selectinload(ChildParent.parent))
+        .filter(ChildParent.child_id.in_(ids))
         .order_by(ChildParent.is_primary.desc(), ChildParent.created_at.asc())
         .all()
     )
-    return links[0].parent if links else None
+    parents = {}
+    for link in links:
+        if link.child_id not in parents:
+            parents[link.child_id] = link.parent
+    return parents
 
 
 def next_invoice_number(db: Session, period_start: date) -> str:
@@ -283,6 +297,7 @@ def generate_invoices(
     settings_row = get_billing_settings(db)
     plans = (
         db.query(TuitionPlan)
+        .options(selectinload(TuitionPlan.child))
         .join(Child, Child.id == TuitionPlan.child_id)
         .filter(TuitionPlan.is_active.is_(True), Child.is_active.is_(True))
         .all()
@@ -291,12 +306,13 @@ def generate_invoices(
     by_parent: Dict = defaultdict(list)
     parents: Dict = {}
     no_parent: List[str] = []
+    billed = billing_parents_for(db, [plan.child_id for plan in plans])
     for plan in plans:
         dates = charge_dates(plan, period_start, period_end)
         if not dates:
             continue
         child = plan.child
-        parent = billing_parent(db, child.id)
+        parent = billed.get(child.id)
         if parent is None:
             name = f"{child.first_name} {child.last_name}"
             if name not in no_parent:
@@ -347,8 +363,23 @@ def generate_invoices(
             for order, line in enumerate(lines):
                 invoice.line_items.append(InvoiceLineItem(quantity=1, sort_order=order, **line))
             recalculate_totals(invoice)
-            db.add(invoice)
-            db.flush()  # so the next invoice number counts this one
+            try:
+                with db.begin_nested():
+                    db.add(invoice)
+                    db.flush()  # so the next invoice number counts this one
+            except IntegrityError:
+                existing = (
+                    db.query(Invoice)
+                    .filter(
+                        Invoice.parent_id == parent_id,
+                        Invoice.period_start == period_start,
+                        Invoice.period_end == period_end,
+                        Invoice.status != "void",
+                    )
+                    .first()
+                )
+                skipped.append({"family": family, "invoice_number": existing.invoice_number if existing else ""})
+                continue
             summary["invoice_id"] = str(invoice.id)
             summary["invoice_number"] = invoice.invoice_number
         created.append(summary)
@@ -484,6 +515,7 @@ def apply_late_fees(db: Session, today: date, dry_run: bool = False) -> Dict:
     cutoff = today - timedelta(days=int(settings_row.late_fee_grace_days or 0))
     candidates = (
         db.query(Invoice)
+        .options(selectinload(Invoice.line_items), selectinload(Invoice.payments))
         .filter(Invoice.status == "open", Invoice.due_date < cutoff)
         .order_by(Invoice.due_date.asc(), Invoice.invoice_number.asc())
         .all()
@@ -544,7 +576,12 @@ def waive_late_fee(db: Session, invoice: Invoice) -> Invoice:
 
 def billing_summary(db: Session, today: date) -> Dict:
     """Headline numbers for the billing page."""
-    open_invoices = db.query(Invoice).filter(Invoice.status == "open").all()
+    open_invoices = (
+        db.query(Invoice)
+        .options(selectinload(Invoice.payments))
+        .filter(Invoice.status == "open")
+        .all()
+    )
     outstanding = sum((balance_due(i) for i in open_invoices), Decimal("0.00"))
     overdue = [i for i in open_invoices if i.due_date < today and balance_due(i) > 0]
     month_start = today.replace(day=1)

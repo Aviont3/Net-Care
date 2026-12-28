@@ -93,16 +93,25 @@ async def get_my_children(
         a.child_id: {"id": str(a.id), "reason": a.reason, "end_date": a.end_date.isoformat()}
         for a in absences_between(db, today, today, [c.id for c in children])
     }
+    child_ids = [c.id for c in children]
+    attendance_by_child = {
+        a.child_id: a
+        for a in db.query(Attendance).filter(
+            Attendance.child_id.in_(child_ids or [None]),
+            Attendance.attendance_date == today,
+        ).all()
+    } if child_ids else {}
+    reports_by_child = {
+        r.child_id: r
+        for r in db.query(DailyReport).filter(
+            DailyReport.child_id.in_(child_ids or [None]),
+            DailyReport.report_date == today,
+        ).all()
+    } if child_ids else {}
     result = []
     for c in children:
-        attendance = db.query(Attendance).filter(
-            Attendance.child_id == c.id,
-            Attendance.attendance_date == today,
-        ).first()
-        report = db.query(DailyReport).filter(
-            DailyReport.child_id == c.id,
-            DailyReport.report_date == today,
-        ).first()
+        attendance = attendance_by_child.get(c.id)
+        report = reports_by_child.get(c.id)
         result.append({
             "id": str(c.id),
             "first_name": c.first_name,

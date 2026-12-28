@@ -47,7 +47,10 @@ class AccessLog(BaseModel):
     ip_address = Column(String(64))
     user_agent = Column(String(255))
 
-    __table_args__ = (Index("ix_access_log_user_created", "user_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_access_log_user_created", "user_id", "created_at"),
+        Index("ix_access_log_created_at", "created_at"),
+    )
 
     def __repr__(self):
         return f"<AccessLog {self.method} {self.path} {self.status_code}>"

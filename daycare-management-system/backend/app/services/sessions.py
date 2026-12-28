@@ -86,8 +86,14 @@ def end(db: Session, token: str) -> None:
 
 
 def is_open(db: Session, payload: dict) -> bool:
-    """False once an access token's session has ended. Tokens with no session id only expire."""
+    """False once an access token's session has ended or passed SESSION_MAX_DAYS.
+
+    Tokens with no session id only expire. Refresh already rejects an expired
+    session; access tokens must follow the same cutoff.
+    """
     if payload.get("sid") is None:
         return True
     session = _find(db, payload)
-    return session is not None and session.ended_at is None
+    if session is None or session.ended_at is not None:
+        return False
+    return session.expires_at >= datetime.utcnow()
