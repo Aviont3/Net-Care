@@ -132,6 +132,9 @@ export const EnrollFamilyWizard: React.FC = () => {
       }
     }
     if (step === 2) {
+      if (emergencyContacts.length < 2) {
+        setError('DCFS requires at least 2 emergency contacts.'); return false;
+      }
       for (const ec of emergencyContacts) {
         if (!ec.name || !ec.phone_primary || !ec.relationship_type) {
           setError('Each emergency contact needs a name, relationship, and phone number.'); return false;
