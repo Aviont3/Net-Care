@@ -11,6 +11,7 @@ Accounts (also in frontend/e2e/accounts.ts):
   staff@e2e.example.com  / E2eStaff!234   (staff)
   parent.a@e2e.example.com / E2eParent!234 (parent of Ava Anderson)
   parent.b@e2e.example.com / E2eParent!234 (parent of Ben Brooks)
+  parent.c@e2e.example.com / E2eParent!234 (parent of Cody and Cleo Cruz)
 """
 import os
 import sys
@@ -109,8 +110,15 @@ def main() -> None:
         _user(db, "staff@e2e.example.com", "E2eStaff!234", "Sam", "Staff", "staff")
         pa = _user(db, "parent.a@e2e.example.com", "E2eParent!234", "Alice", "Anderson", "parent")
         pb = _user(db, "parent.b@e2e.example.com", "E2eParent!234", "Brenda", "Brooks", "parent")
+        pc = _user(db, "parent.c@e2e.example.com", "E2eParent!234", "Carmen", "Cruz", "parent")
         _family(db, pa, "312-555-0101", "Ava", "Anderson")
         _family(db, pb, "312-555-0102", "Ben", "Brooks", FAMILY_B_CHECKIN_CODE)
+        carmen, _ = _family(db, pc, "312-555-0103", "Cody", "Cruz")
+        cleo = Child(first_name="Cleo", last_name="Cruz", date_of_birth=date.today() - timedelta(days=365 * 4),
+                     enrollment_date=date.today() - timedelta(days=90), is_active=True)
+        db.add(cleo)
+        db.flush()
+        db.add(ChildParent(child_id=cleo.id, parent_id=carmen.id, relationship_type="mother", is_primary=True))
         db.commit()
     finally:
         db.close()

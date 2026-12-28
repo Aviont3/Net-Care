@@ -5,6 +5,7 @@ import { attendanceService } from '@/services/attendanceService';
 import { authService } from '@/services/authService';
 import { kioskLock } from '@/services/kioskLock';
 import { useAuth } from '@/context/AuthContext';
+import { PickupDialog } from '@/components/checkin/PickupDialog';
 import { QRCheckIn } from '@/components/checkin/QRCheckIn';
 
 interface Child {
@@ -30,6 +31,8 @@ export const CheckInKiosk: React.FC = () => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const [showScanner, setShowScanner] = useState(false);
+  // Open while someone is picking up; without a child, they start from their pickup code.
+  const [pickup, setPickup] = useState<{ child?: Child } | null>(null);
 
   // Fetch children and today's attendance
   const fetchData = async () => {
@@ -81,56 +84,41 @@ export const CheckInKiosk: React.FC = () => {
   );
 
   const handleChildClick = (child: Child) => {
+    if (child.is_checked_in) {
+      setPickup({ child });
+      return;
+    }
     setSelectedChild(child);
     setShowConfirmModal(true);
   };
 
-  const handleCheckInOut = async () => {
+  const handleCheckIn = async () => {
     if (!selectedChild) return;
 
     try {
       const currentTime = new Date().toTimeString().split(' ')[0]; // HH:MM:SS format
 
-      if (selectedChild.is_checked_in) {
-        // Check out the child
-        if (selectedChild.attendance_id) {
-          await attendanceService.checkOut(selectedChild.attendance_id, {
-            check_out_time: currentTime,
-            check_out_by_name: 'Kiosk User', // In production, get actual name
-          });
+      // Leaving goes through PickupDialog; this is arrival only.
+      const response = await attendanceService.checkIn({
+        child_id: selectedChild.id,
+        check_in_time: currentTime,
+        check_in_by_name: 'Kiosk User', // In production, get actual name
+      });
 
-          // Update local state
-          setChildren(prev =>
-            prev.map(child =>
-              child.id === selectedChild.id
-                ? { ...child, is_checked_in: false, attendance_id: undefined }
-                : child
-            )
-          );
-        }
-      } else {
-        // Check in the child
-        const response = await attendanceService.checkIn({
-          child_id: selectedChild.id,
-          check_in_time: currentTime,
-          check_in_by_name: 'Kiosk User', // In production, get actual name
-        });
-
-        // Update local state with new attendance ID
-        setChildren(prev =>
-          prev.map(child =>
-            child.id === selectedChild.id
-              ? { ...child, is_checked_in: true, attendance_id: response.id }
-              : child
-          )
-        );
-      }
+      // Update local state with new attendance ID
+      setChildren(prev =>
+        prev.map(child =>
+          child.id === selectedChild.id
+            ? { ...child, is_checked_in: true, attendance_id: response.id }
+            : child
+        )
+      );
 
       // Close modal
       setShowConfirmModal(false);
       setSelectedChild(null);
     } catch (error: any) {
-      console.error('Error checking in/out:', error);
+      console.error('Error checking in:', error);
       alert(error.response?.data?.detail || 'Failed to update attendance. Please try again.');
       // Don't close modal on error so user can retry
     }
@@ -197,6 +185,13 @@ export const CheckInKiosk: React.FC = () => {
             className="mt-4 w-full py-4 rounded-xl bg-primary-600 text-white text-xl font-semibold shadow hover:bg-primary-700"
           >
             Scan QR code
+          </button>
+          <button
+            type="button"
+            onClick={() => setPickup({})}
+            className="mt-3 w-full py-3 rounded-xl border border-primary-600 bg-white text-primary-700 text-lg font-semibold hover:bg-primary-50"
+          >
+            I have a pickup code
           </button>
 
           {/* Search Bar (manual fallback) */}
@@ -281,16 +276,16 @@ export const CheckInKiosk: React.FC = () => {
         </div>
       </main>
 
-      {/* Confirm Check-In/Out Modal */}
+      {/* Confirm Check-In Modal */}
       {showConfirmModal && selectedChild && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
               <h3 className="text-lg font-medium text-gray-900 mb-4">
-                Confirm {selectedChild.is_checked_in ? 'Check-Out' : 'Check-In'}
+                Confirm Check-In
               </h3>
               <p className="text-sm text-gray-500 mb-6">
-                {selectedChild.is_checked_in ? 'Check out' : 'Check in'}{' '}
+                Check in{' '}
                 <span className="font-semibold">{selectedChild.first_name} {selectedChild.last_name}</span>?
               </p>
               <div className="flex space-x-3">
@@ -304,14 +299,10 @@ export const CheckInKiosk: React.FC = () => {
                   Cancel
                 </button>
                 <button
-                  onClick={handleCheckInOut}
-                  className={`flex-1 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white ${
-                    selectedChild.is_checked_in
-                      ? 'bg-red-600 hover:bg-red-700'
-                      : 'bg-green-600 hover:bg-green-700'
-                  }`}
+                  onClick={handleCheckIn}
+                  className="flex-1 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700"
                 >
-                  {selectedChild.is_checked_in ? 'Check Out' : 'Check In'}
+                  Check In
                 </button>
               </div>
             </div>
@@ -386,6 +377,7 @@ export const CheckInKiosk: React.FC = () => {
           </div>
         </div>
       )}
+      {pickup && <PickupDialog child={pickup.child} onClose={() => setPickup(null)} onChanged={fetchData} />}
       {showScanner && <QRCheckIn onClose={() => setShowScanner(false)} onChanged={fetchData} />}
     </div>
   );

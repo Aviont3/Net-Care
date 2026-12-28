@@ -44,6 +44,7 @@ from app.api.v1.endpoints import (
     messages,
     parent_comms,
     notifications,
+    pickup_passes,
 )
 
 api_router = APIRouter()
@@ -72,6 +73,9 @@ api_router.include_router(reports.router, prefix="/reports", tags=["Daily Report
 api_router.include_router(report_center.router, prefix="/report-center", tags=["Reports"], dependencies=STAFF_ONLY)
 api_router.include_router(parent_portal.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
 api_router.include_router(parent_comms.router, prefix="/parent", tags=["Parent Portal"], dependencies=PARENT_ONLY)
+# A parent signs for someone else to pick up; the front desk checks it at the door.
+api_router.include_router(pickup_passes.parent_router, prefix="/parent/pickup-passes", tags=["Pickup Approvals"], dependencies=PARENT_ONLY)
+api_router.include_router(pickup_passes.staff_router, prefix="/pickup-passes", tags=["Pickup Approvals"], dependencies=STAFF_ONLY)
 # Push notification settings (#38): each person manages only their own devices.
 api_router.include_router(notifications.parent_router, prefix="/parent/notifications", tags=["Notifications"], dependencies=PARENT_ONLY)
 api_router.include_router(parent_billing.router, prefix="/parent/billing", tags=["Parent Portal"], dependencies=PARENT_ONLY)

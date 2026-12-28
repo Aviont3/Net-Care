@@ -4,7 +4,7 @@
 from datetime import date, datetime, time
 from typing import List, Optional
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import and_
 
@@ -18,7 +18,8 @@ from app.schemas.daily_operations import (
     AttendanceResponse,
 )
 from app.core.security import get_current_user
-from app.services.custody import blocked_guardian_alert
+from app.core.client_ip import client_ip
+from app.services.pickup import authorize_release
 from app.core.config import settings
 from app.services import push
 
@@ -88,6 +89,7 @@ async def check_in_child(
 async def check_out_child(
     attendance_id: UUID,
     checkout_data: AttendanceCheckOut,
+    request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -110,14 +112,17 @@ async def check_out_child(
             detail=f"Child already checked out at {attendance.check_out_time}"
         )
 
-    # Custody-first (#26): the kiosk hides the button, and the server refuses too.
-    alert = blocked_guardian_alert(db, attendance.child_id, checkout_data.check_out_by_name)
-    if alert:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=alert)
+    # Custody first (#26), then: a guardian who may pick up, or someone a guardian signed for.
+    picked_up_by = authorize_release(
+        db, attendance, name=checkout_data.check_out_by_name, pass_id=checkout_data.pickup_pass_id,
+        id_check=checkout_data.pickup_id_check, left_by=checkout_data.pickup_left_by,
+        override_reason=checkout_data.override_reason, override_password=checkout_data.override_password,
+        user=current_user, ip=client_ip(request),
+    )
 
     # Update checkout information
     attendance.check_out_time = checkout_data.check_out_time
-    attendance.check_out_by_name = checkout_data.check_out_by_name
+    attendance.check_out_by_name = picked_up_by
     attendance.check_out_signature_url = checkout_data.check_out_signature_url
 
     # Append checkout notes to existing notes
@@ -146,7 +151,8 @@ async def check_out_child(
     db.refresh(attendance)
     child = db.get(Child, attendance.child_id)
     if child is not None:
-        push.child_checked_out(db, child, attendance.check_out_time)
+        someone_else = attendance.pickup_pass_id or attendance.pickup_override_reason
+        push.child_checked_out(db, child, attendance.check_out_time, attendance.check_out_by_name if someone_else else None)
         db.refresh(attendance)
 
     return attendance

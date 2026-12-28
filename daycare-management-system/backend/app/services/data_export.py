@@ -25,7 +25,7 @@ from app.database import Base
 from app.services.csv_safety import csv_safe
 
 # Column names that hold credentials. Matched case-insensitively.
-_SECRET_COLUMN = re.compile(r"(password|token|secret|api_key|invite_code|checkin_code)", re.IGNORECASE)
+_SECRET_COLUMN = re.compile(r"(password|token|secret|api_key|invite_code|checkin_code|pickup_code)", re.IGNORECASE)
 
 
 def _is_secret(column_name: str) -> bool:

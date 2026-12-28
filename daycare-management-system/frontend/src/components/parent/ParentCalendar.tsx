@@ -32,7 +32,11 @@ export const ParentCalendar: React.FC<{ reloadKey?: number; onReportAbsence: (da
 
   useEffect(() => {
     setError('');
-    parentCommsService.calendar(year, month).then(setData).catch(() => { setData(null); setError('Could not load the calendar.'); });
+    let current = true; // a slow answer for the month just left must not replace this one
+    parentCommsService.calendar(year, month)
+      .then(d => { if (current) setData(d); })
+      .catch(() => { if (current) { setData(null); setError('Could not load the calendar.'); } });
+    return () => { current = false; };
   }, [year, month, reloadKey]);
 
   const prev = () => { setSelected(null); if (month === 1) { setMonth(12); setYear(y => y - 1); } else setMonth(m => m - 1); };

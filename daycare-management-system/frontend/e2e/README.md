@@ -10,6 +10,7 @@ the database and seeds fixed accounts (`backend/scripts/seed_e2e.py`).
 | `auth.spec.ts` | Staff and parent sign-in, wrong password, signed-out redirect |
 | `access-control.spec.ts` | Parents can't open staff pages; staff can't open admin Settings; parent A can't read parent B's child through the API |
 | `kiosk.spec.ts` | Leaving the kiosk needs a password. Manual kiosk check-in/out, and QR check-in with a fake camera showing a family's code |
+| `pickup.spec.ts` | Parent signs for someone else and they leave with the code; front desk asks and the parent signs or declines; written permission on paper |
 | `quick-log.spec.ts` | Pick a child, tap a quick-log button, see "Logged …" |
 | `cacfp.spec.ts` | CACFP claims page with the claim-ready checklist |
 | `settings.spec.ts` | "Export all data" downloads a ZIP; CSV family import preview + import |
@@ -60,7 +61,7 @@ artifact from the run and open it with `npx playwright show-report <folder>`
 ## Writing a test
 
 - Start signed in with `test.use({ storageState: authFile('staff') })`
-  (`admin`, `staff`, `parentA`, `parentB`).
+  (`admin`, `staff`, `parentA`, `parentB`, `parentC`).
 - Seeded data lives in `e2e/accounts.ts`; add anything new to the seed script
   and to that file together.
 - Tests run one at a time against one database, so a test that changes data
