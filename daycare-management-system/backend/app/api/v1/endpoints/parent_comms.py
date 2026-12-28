@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.v1.endpoints.messages import mark_read, thread_detail, thread_summary
+from app.api.v1.endpoints.messages import mark_read, thread_detail, thread_list_summaries
 from app.api.v1.endpoints.parent_portal import _get_parent_children, _get_parent_records, _verify_child_access
 from app.core.security import get_current_user
 from app.database import get_db
@@ -273,7 +273,7 @@ def _my_thread(db: Session, user: User, thread_id: UUID) -> MessageThread:
 async def my_threads(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     children = {c.id: c for c in _get_parent_children(db, current_user)}
     threads = _my_threads_q(db, current_user).order_by(MessageThread.last_message_at.desc()).all()
-    return [thread_summary(t, None, children.get(t.child_id), True) for t in threads]
+    return thread_list_summaries(db, threads, None, children, True)
 
 
 @router.get("/messages/threads/{thread_id}")

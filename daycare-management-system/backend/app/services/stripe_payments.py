@@ -17,6 +17,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Dict, List, Optional
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -148,14 +149,29 @@ def handle_event(db: Session, event) -> Dict:
         if status == "succeeded" and amount > balance_due(invoice):
             # Paid twice from two open tabs: keep the money on record, flag it.
             logger.warning("Stripe payment %s exceeds balance on %s", session_id, invoice.invoice_number)
-        payment = _record(db, invoice, amount, session, session_id, intent, status)
+        try:
+            payment = _record(db, invoice, amount, session, session_id, intent, status)
+        except IntegrityError:
+            # Two deliveries of the same Checkout session raced; the unique
+            # constraint kept one payment. Treat the loser as already handled.
+            db.rollback()
+            payment = db.query(Payment).filter(Payment.stripe_checkout_session_id == session_id).first()
+            if payment is None:
+                raise
+            return {"handled": True, "payment_id": str(payment.id), "status": payment.status}
         if status == "succeeded":
             send_receipt_email(db, payment)
         return {"handled": True, "payment_id": str(payment.id), "status": payment.status}
 
     if payment is None:
         # async result arrived before (or without) the completed event
-        payment = _record(db, invoice, amount, session, session_id, intent, "pending")
+        try:
+            payment = _record(db, invoice, amount, session, session_id, intent, "pending")
+        except IntegrityError:
+            db.rollback()
+            payment = db.query(Payment).filter(Payment.stripe_checkout_session_id == session_id).first()
+            if payment is None:
+                raise
 
     if event_type == "checkout.session.async_payment_succeeded":
         if payment.status != "succeeded":

@@ -6,6 +6,7 @@ from datetime import date, time
 from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -256,10 +257,13 @@ async def get_pending_parent_notifications(
         .filter(IncidentReport.parent_notified == False)\
         .order_by(IncidentReport.incident_date.desc(), IncidentReport.incident_time.desc())\
         .all()
+    children = {
+        c.id: c for c in db.query(Child).filter(Child.id.in_({r.child_id for r in reports})).all()
+    } if reports else {}
 
     pending_list = []
     for report in reports:
-        child = db.query(Child).filter(Child.id == report.child_id).first()
+        child = children.get(report.child_id)
         if child:
             from datetime import datetime
             incident_datetime = datetime.combine(report.incident_date, report.incident_time)
@@ -299,10 +303,13 @@ async def get_reports_requiring_dcfs_notification(
             query = query.filter(IncidentReport.dcfs_notified_at.is_(None))
 
     reports = query.order_by(IncidentReport.incident_date.desc()).all()
+    children = {
+        c.id: c for c in db.query(Child).filter(Child.id.in_({r.child_id for r in reports})).all()
+    } if reports else {}
 
     dcfs_list = []
     for report in reports:
-        child = db.query(Child).filter(Child.id == report.child_id).first()
+        child = children.get(report.child_id)
         if child:
             dcfs_list.append({
                 "report_id": str(report.id),
@@ -337,11 +344,21 @@ async def get_incident_statistics(
     if end_date:
         query = query.filter(IncidentReport.incident_date <= end_date)
 
-    all_reports = query.all()
+    rows = query.with_entities(
+        IncidentReport.incident_type,
+        IncidentReport.parent_notified,
+        IncidentReport.dcfs_notification_required,
+        IncidentReport.dcfs_notified_at,
+        func.count(IncidentReport.id),
+    ).group_by(
+        IncidentReport.incident_type,
+        IncidentReport.parent_notified,
+        IncidentReport.dcfs_notification_required,
+        IncidentReport.dcfs_notified_at,
+    ).all()
 
-    # Calculate statistics
     stats = {
-        "total_incidents": len(all_reports),
+        "total_incidents": 0,
         "by_type": {},
         "parent_notification": {
             "notified": 0,
@@ -359,29 +376,21 @@ async def get_incident_statistics(
         }
     }
 
-    for report in all_reports:
-        # Count by type
-        if report.incident_type not in stats["by_type"]:
-            stats["by_type"][report.incident_type] = 0
-        stats["by_type"][report.incident_type] += 1
-
-        # Parent notification
-        if report.parent_notified:
-            stats["parent_notification"]["notified"] += 1
+    for incident_type, parent_notified, dcfs_required, dcfs_notified_at, count in rows:
+        stats["total_incidents"] += count
+        stats["by_type"][incident_type] = stats["by_type"].get(incident_type, 0) + count
+        if parent_notified:
+            stats["parent_notification"]["notified"] += count
         else:
-            stats["parent_notification"]["pending"] += 1
-
-        # DCFS notification
-        if report.dcfs_notification_required:
-            stats["dcfs_notification"]["required"] += 1
-            if report.dcfs_notified_at:
-                stats["dcfs_notification"]["completed"] += 1
+            stats["parent_notification"]["pending"] += count
+        if dcfs_required:
+            stats["dcfs_notification"]["required"] += count
+            if dcfs_notified_at:
+                stats["dcfs_notification"]["completed"] += count
             else:
-                stats["dcfs_notification"]["pending"] += 1
-
-        # Count injuries
-        if report.incident_type == "injury":
-            stats["injuries"] += 1
+                stats["dcfs_notification"]["pending"] += count
+        if incident_type == "injury":
+            stats["injuries"] += count
 
     return stats
 

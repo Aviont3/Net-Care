@@ -432,12 +432,23 @@ def send_to_user(db: Session, user_id: UUID, payload: dict) -> int:
     return reached
 
 
+# A worker that dies after claiming a row leaves it in "sending". Re-queue
+# those claims so the next run can deliver them.
+STALE_SENDING = timedelta(minutes=2)
+
+
 def deliver_due(db: Session, now: Optional[datetime] = None, limit: int = 200) -> dict:
     """Send queued pushes whose time has come. Safe to run from several processes."""
     now = now or datetime.utcnow()
     stats = {"sent": 0, "skipped": 0, "failed": 0}
     if not enabled():
         return stats
+    stale_before = now - STALE_SENDING
+    db.query(PushNotification).filter(
+        PushNotification.status == "sending",
+        PushNotification.updated_at < stale_before,
+    ).update({"status": "pending", "updated_at": now}, synchronize_session=False)
+    db.commit()
     due = (
         db.query(PushNotification.id)
         .filter(PushNotification.status == "pending", PushNotification.send_after <= now)
@@ -450,31 +461,40 @@ def deliver_due(db: Session, now: Optional[datetime] = None, limit: int = 200) -
         claimed = (
             db.query(PushNotification)
             .filter(PushNotification.id == nid, PushNotification.status == "pending")
-            .update({"status": "sending"}, synchronize_session=False)
+            .update({"status": "sending", "updated_at": now}, synchronize_session=False)
         )
         db.commit()
         if not claimed:
             continue
-        n = db.get(PushNotification, nid)
-        n.attempts = (n.attempts or 0) + 1
-        if not _still_allowed(db, n.user_id, n.child_id) or not _source_still_valid(db, n):
-            n.status = "skipped"
-            stats["skipped"] += 1
+        try:
+            n = db.get(PushNotification, nid)
+            n.attempts = (n.attempts or 0) + 1
+            if not _still_allowed(db, n.user_id, n.child_id) or not _source_still_valid(db, n):
+                n.status = "skipped"
+                stats["skipped"] += 1
+                db.commit()
+                continue
+            pref_ok = n.user_id in _wants(db, [n.user_id], n.category)
+            if not pref_ok:
+                n.status = "skipped"
+                stats["skipped"] += 1
+                db.commit()
+                continue
+            payload = {"title": n.title, "body": n.body, "url": n.url, "tag": n.tag or n.category}
+            reached = send_to_user(db, n.user_id, payload)
+            n = db.get(PushNotification, nid)
+            n.status = "sent" if reached else "failed"
+            n.sent_at = datetime.utcnow()
+            stats["sent" if reached else "failed"] += 1
             db.commit()
-            continue
-        pref_ok = n.user_id in _wants(db, [n.user_id], n.category)
-        if not pref_ok:
-            n.status = "skipped"
-            stats["skipped"] += 1
-            db.commit()
-            continue
-        payload = {"title": n.title, "body": n.body, "url": n.url, "tag": n.tag or n.category}
-        reached = send_to_user(db, n.user_id, payload)
-        n = db.get(PushNotification, nid)
-        n.status = "sent" if reached else "failed"
-        n.sent_at = datetime.utcnow()
-        stats["sent" if reached else "failed"] += 1
-        db.commit()
+        except Exception:
+            logger.exception("Push delivery failed for %s", nid)
+            db.rollback()
+            n = db.get(PushNotification, nid)
+            if n is not None and n.status == "sending":
+                n.status = "failed"
+                db.commit()
+            stats["failed"] += 1
 
     # Housekeeping: queued text names a child, so don't keep it around.
     cutoff = now - timedelta(days=SENT_RETENTION_DAYS)

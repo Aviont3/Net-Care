@@ -13,6 +13,7 @@ Access levels live on ChildParent.access_level:
 import json
 from datetime import datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.audit import AuditLog
@@ -89,9 +90,13 @@ def _link_audit(link: ChildParent, actor: User, action: str, reason: str) -> Aud
 def link_guardian(db: Session, link: ChildParent, actor: User) -> ChildParent:
     """Give a guardian access to a child, on the record."""
     db.add(link)
-    db.flush()
-    db.add(_link_audit(link, actor, "guardian_linked", "Guardian added to the family record"))
-    db.commit()
+    try:
+        db.flush()
+        db.add(_link_audit(link, actor, "guardian_linked", "Guardian added to the family record"))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise
     db.refresh(link)
     return link
 

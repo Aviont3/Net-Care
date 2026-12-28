@@ -328,6 +328,7 @@ def commit(db: Session, analysis: dict, created_by) -> dict:
             child = Child(**r.child, created_by=created_by, is_active=True)
             db.add(child)
             db.flush()
+            linked_parents = set()
             for i, g in enumerate(r.guardian_inputs):
                 parent = _find_parent(db, g, cache)
                 if parent is None:
@@ -342,6 +343,9 @@ def commit(db: Session, analysis: dict, created_by) -> dict:
                 if g.email:
                     cache[("email", g.email)] = parent
                 cache[("phone", _digits(g.phone), g.last_name.lower())] = parent
+                if parent.id in linked_parents:
+                    continue
+                linked_parents.add(parent.id)
                 db.add(ChildParent(child_id=child.id, parent_id=parent.id, relationship_type=g.relationship,
                                    is_primary=(i == 0), has_custody=True, can_pickup=True))
             if r.emergency:

@@ -3,7 +3,9 @@
 
 import logging
 import secrets
+import threading
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
@@ -24,6 +26,16 @@ logger = logging.getLogger(__name__)
 # Checked when no account matches, so a wrong email takes as long as a wrong
 # password and doesn't reveal which emails have accounts.
 _NO_ACCOUNT_HASH = get_password_hash(secrets.token_urlsafe(16))
+_setup_lock = threading.Lock()
+
+
+def _serialize_setup(db: Session) -> None:
+    """Hold a write lock so two empty-database setup calls cannot both succeed."""
+    dialect = db.get_bind().dialect.name
+    if dialect == "postgresql":
+        db.execute(text("LOCK TABLE users IN EXCLUSIVE MODE"))
+    elif dialect == "sqlite":
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
 
 
 def _require_strong(password: str, email: str) -> None:
@@ -120,28 +132,30 @@ async def initial_setup(user_data: UserCreate, request: Request, db: Session = D
         given = request.headers.get("X-Setup-Token") or ""
         if not settings.SETUP_TOKEN or not secrets.compare_digest(given.encode(), settings.SETUP_TOKEN.encode()):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="A valid setup token is required.")
-    existing_users = db.query(User).count()
-    if existing_users > 0:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Setup already completed. Use /register with admin credentials."
+    with _setup_lock:
+        _serialize_setup(db)
+        existing_users = db.query(User).count()
+        if existing_users > 0:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Setup already completed. Use /register with admin credentials."
+            )
+
+        _require_strong(user_data.password, user_data.email)
+
+        # Force first user to be admin regardless of what's submitted
+        new_user = User(
+            email=user_data.email,
+            password_hash=get_password_hash(user_data.password),
+            first_name=user_data.first_name,
+            last_name=user_data.last_name,
+            role="admin",
+            is_active=True,
         )
 
-    _require_strong(user_data.password, user_data.email)
-
-    # Force first user to be admin regardless of what's submitted
-    new_user = User(
-        email=user_data.email,
-        password_hash=get_password_hash(user_data.password),
-        first_name=user_data.first_name,
-        last_name=user_data.last_name,
-        role="admin",
-        is_active=True,
-    )
-
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
 
     logger.info("Initial admin user created: %s", new_user.id)
 

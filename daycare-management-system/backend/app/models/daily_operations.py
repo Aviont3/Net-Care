@@ -1,7 +1,7 @@
 # Daily Operations Models
 # ============================================
 
-from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time, DateTime, JSON
+from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time, DateTime, JSON, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
@@ -12,6 +12,7 @@ class Attendance(BaseModel):
     Daily attendance tracking with electronic signatures for DCFS compliance.
     """
     __tablename__ = "attendance"
+    __table_args__ = (UniqueConstraint("child_id", "attendance_date", name="uq_attendance_child_date"),)
 
     child_id = Column(UUID(as_uuid=True), ForeignKey("children.id"), nullable=False, index=True)
     attendance_date = Column(Date, nullable=False, index=True)

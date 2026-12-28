@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import and_
+from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
 from app.models.daily_operations import Attendance
@@ -78,7 +79,20 @@ async def check_in_child(
     )
 
     db.add(new_attendance)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        existing = db.query(Attendance).filter(
+            and_(
+                Attendance.child_id == attendance_data.child_id,
+                Attendance.attendance_date == today
+            )
+        ).first()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Child already checked in today at {existing.check_in_time}" if existing else "Child already checked in today"
+        )
     db.refresh(new_attendance)
     push.child_checked_in(db, child, new_attendance.check_in_time)
 

@@ -7,6 +7,7 @@ import mimetypes
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from app.services import media
 from app.services.storage import get_storage
@@ -29,11 +30,11 @@ async def get_media(token: str):
         raise HTTPException(status_code=e.status, detail=e.detail)
     storage = get_storage()
     if viewer:
-        data = storage.read(key)
+        data = await run_in_threadpool(storage.read, key)
         if data is None:
             raise HTTPException(status_code=404, detail="Not found")
         try:
-            data = media.watermark(data, viewer)
+            data = await run_in_threadpool(media.watermark, data, viewer)
         except Exception:
             # Never fall back to the unwatermarked original for a parent link.
             raise HTTPException(status_code=415, detail="This photo can't be shown here.")
@@ -41,7 +42,7 @@ async def get_media(token: str):
     path = storage.local_path(key)
     if path:
         return FileResponse(path, headers=_HEADERS)
-    data = storage.read(key)
+    data = await run_in_threadpool(storage.read, key)
     if data is None:
         raise HTTPException(status_code=404, detail="Not found")
     media_type = mimetypes.guess_type(key)[0] or "application/octet-stream"

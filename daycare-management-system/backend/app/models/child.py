@@ -1,7 +1,7 @@
 # Children & Family Models
 # ============================================
 
-from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time
+from sqlalchemy import Column, String, Date, Boolean, Text, ForeignKey, Integer, Time, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
@@ -24,7 +24,7 @@ class Child(BaseModel):
     photo_url = Column(String(500))
     enrollment_date = Column(Date, nullable=False)
     withdrawal_date = Column(Date)
-    is_active = Column(Boolean, default=True, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False, index=True)
     created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"))
 
     # School info for school-age children (who drops off, who picks up, who to call).
@@ -92,6 +92,7 @@ class ChildParent(BaseModel):
     Many-to-many relationship between children and parents/guardians.
     """
     __tablename__ = "child_parents"
+    __table_args__ = (UniqueConstraint("child_id", "parent_id", name="uq_child_parents_child_parent"),)
 
     child_id = Column(UUID(as_uuid=True), ForeignKey("children.id"), nullable=False, index=True)
     parent_id = Column(UUID(as_uuid=True), ForeignKey("parents.id"), nullable=False, index=True)

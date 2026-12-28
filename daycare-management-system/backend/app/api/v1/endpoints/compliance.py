@@ -207,10 +207,13 @@ async def get_incomplete_enrollment_forms(
     forms = db.query(EnrollmentForm)\
         .filter(EnrollmentForm.is_complete == False)\
         .all()
+    children = {
+        c.id: c for c in db.query(Child).filter(Child.id.in_({f.child_id for f in forms})).all()
+    } if forms else {}
 
     incomplete_list = []
     for form in forms:
-        child = db.query(Child).filter(Child.id == form.child_id).first()
+        child = children.get(form.child_id)
         if child:
             incomplete_list.append({
                 "form_id": str(form.id),
@@ -380,10 +383,13 @@ async def get_expiring_immunizations(
         )\
         .order_by(ImmunizationRecord.expiration_date)\
         .all()
+    children = {
+        c.id: c for c in db.query(Child).filter(Child.id.in_({r.child_id for r in records})).all()
+    } if records else {}
 
     expiring_list = []
     for record in records:
-        child = db.query(Child).filter(Child.id == record.child_id).first()
+        child = children.get(record.child_id)
         if child:
             days_until_expiration = (record.expiration_date - date.today()).days
             expiring_list.append({
@@ -590,10 +596,13 @@ async def get_expiring_credentials(
         )\
         .order_by(StaffCredential.expiration_date)\
         .all()
+    users = {
+        u.id: u for u in db.query(User).filter(User.id.in_({c.user_id for c in credentials})).all()
+    } if credentials else {}
 
     expiring_list = []
     for credential in credentials:
-        user = db.query(User).filter(User.id == credential.user_id).first()
+        user = users.get(credential.user_id)
         if user:
             days_until_expiration = (credential.expiration_date - date.today()).days
             expiring_list.append({
@@ -622,10 +631,13 @@ async def get_expired_credentials(
         .filter(StaffCredential.is_expired == True)\
         .order_by(StaffCredential.expiration_date.desc())\
         .all()
+    users = {
+        u.id: u for u in db.query(User).filter(User.id.in_({c.user_id for c in credentials})).all()
+    } if credentials else {}
 
     expired_list = []
     for credential in credentials:
-        user = db.query(User).filter(User.id == credential.user_id).first()
+        user = users.get(credential.user_id)
         if user:
             days_expired = (date.today() - credential.expiration_date).days if credential.expiration_date else 0
             expired_list.append({
