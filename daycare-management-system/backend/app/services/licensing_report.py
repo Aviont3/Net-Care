@@ -31,6 +31,7 @@ from app.models.compliance_monitoring import ComplianceAlert
 from app.models.daily_operations import Attendance
 from app.models.health_safety import IncidentReport, MedicationAuthorization
 from app.models.user import User
+from app.services.access_monitor import ACCESS_ALERT_TYPES
 
 PASS, WARN, FAIL = "pass", "warn", "fail"
 
@@ -212,7 +213,10 @@ def _medications_section(db: Session, today: date):
 
 
 def _alerts_section(db: Session, today: date):
+    # Record-access alerts are for the director's eyes, not a visit report that
+    # any staff member can open and hand over.
     rows = (db.query(ComplianceAlert)
+            .filter(ComplianceAlert.alert_type.notin_(ACCESS_ALERT_TYPES))
             .filter(ComplianceAlert.is_resolved == False, ComplianceAlert.severity.in_(("high", "critical")))  # noqa: E712
             .order_by(ComplianceAlert.due_date).all())
     items = [{"reason": a.description, "severity": a.severity,

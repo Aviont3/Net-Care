@@ -1,6 +1,7 @@
 # Activities Management Endpoints
 # ============================================
 
+import logging
 import mimetypes
 import os
 import uuid as uuid_lib
@@ -9,6 +10,7 @@ from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import and_
 
 from app.database import get_db
@@ -27,6 +29,7 @@ from app.services import push
 from app.schemas.cacfp import ActivityCorrectionRequest
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post("/", response_model=ActivityResponse, status_code=status.HTTP_201_CREATED)
@@ -94,11 +97,12 @@ async def create_activity(
                 performed_by=current_user.id,
             )
             db.commit()
-    except Exception as e:
+    except Exception:
+        logger.exception("Could not save activity")
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error creating activity: {str(e)}"
+            detail="Could not save this activity. Please try again."
         )
 
     # Parents hear about it after the feed delay, like the portal feed (#27).
@@ -571,12 +575,17 @@ async def upload_activity_photo(
         )
 
     # Read and validate size
-    contents = await file.read()
+    contents = await file.read(MAX_FILE_SIZE + 1)
     if len(contents) > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail="File too large. Max 10MB.")
 
+    from app.services.media import NotAPhoto, clean_photo, stored_path
+    try:
+        contents = await run_in_threadpool(clean_photo, contents, ext)
+    except NotAPhoto:
+        raise HTTPException(status_code=400, detail="That file isn't a photo we can read. Try a JPEG or PNG.")
+
     # Save file (local folder in dev, private bucket in production)
-    from app.services.media import stored_path
     from app.services.storage import get_storage
 
     storage = get_storage()

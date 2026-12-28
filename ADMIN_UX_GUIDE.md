@@ -212,9 +212,7 @@ useEffect(() => {
 
 ### Login with Test Accounts
 
-- **Admin**: admin@nettas.com / admin123
-- **Staff**: staff@nettas.com / staff123
-- **Parent**: parent@nettas.com / parent123
+Create local accounts as described in [TEST_ACCOUNTS.md](TEST_ACCOUNTS.md).
 
 ### Testing Role-Based Access
 

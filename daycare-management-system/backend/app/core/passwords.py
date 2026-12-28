@@ -1,28 +1,35 @@
-"""Rules every new password must meet. Existing passwords keep working."""
-
-import re
+"""Rules for new passwords, shared by setup, staff accounts, parent
+activation and password reset. Existing passwords keep working."""
 
 MIN_LENGTH = 10
-MAX_BYTES = 72  # bcrypt ignores anything after this
+MAX_BYTES = 72  # bcrypt ignores (or refuses) anything longer
 
-_COMMON = {
-    "password", "password1", "password12", "password123", "password1234", "passw0rd", "passw0rd123",
-    "1234567890", "12345678910", "123456789012", "0123456789", "0987654321", "qwertyuiop", "qwerty12345",
-    "qwerty1234", "1q2w3e4r5t", "abcdefghij", "abcd123456", "iloveyou123", "letmein1234", "welcome1234",
-    "welcome123", "admin12345", "administrator", "changeme123", "daycare123", "daycare1234", "childcare1",
-    "childcare123", "netcare123", "netcare1234", "sunshine123", "princess123", "football123", "baseball123",
-}
+# Published in this repository's old docs and scripts, so everyone knows them.
+# Accounts that still use one can't sign in on a production server.
+PUBLISHED_PASSWORDS = frozenset({
+    "admin123", "staff123", "parent123", "Admin123!", "password123",
+    "E2eAdmin!234", "E2eStaff!234", "E2eParent!234",
+})
+
+# Common choices that are long enough to pass the length rule (compared
+# lowercase, with trailing digits and punctuation removed).
+_COMMON_WORDS = frozenset({
+    "password", "passw0rd", "p@ssword", "p@ssw0rd", "qwerty", "qwertyuiop", "letmein", "welcome", "iloveyou",
+    "admin", "administrator", "daycare", "childcare", "netcare", "nettas", "parent", "staff", "teacher",
+    "abc", "abcdefghij", "changeme", "sunshine", "princess", "football", "baseball", "monkey", "dragon",
+})
 
 
 def check_new_password(password: str, email: str = "") -> None:
-    """Raise ValueError, with a message to show the person, if the password is too weak."""
+    """Raise ValueError, with a message fit to show the person, if the password is too weak."""
     if len(password) < MIN_LENGTH:
         raise ValueError(f"Use at least {MIN_LENGTH} characters.")
     if len(password.encode("utf-8")) > MAX_BYTES:
-        raise ValueError("That password is too long. Use 72 characters or fewer.")
+        raise ValueError(f"Use at most {MAX_BYTES} characters.")
     lowered = password.lower()
-    if lowered in _COMMON or len(set(lowered)) < 4:
-        raise ValueError("That password is too easy to guess. Try a few words together.")
-    name = email.split("@")[0].lower()
-    if len(name) >= 4 and re.sub(r"[\W\d_]+", "", lowered.replace(name, "")) == "":
-        raise ValueError("Don't build your password from your email address.")
+    core = lowered.rstrip("0123456789!@#$%^&*().,?-_ ")
+    if len(set(lowered)) < 5 or not core or core in _COMMON_WORDS or lowered in {p.lower() for p in PUBLISHED_PASSWORDS}:
+        raise ValueError("That password is too easy to guess. Try a few unrelated words.")
+    name = (email or "").split("@")[0].lower()
+    if len(name) >= 4 and name in lowered:
+        raise ValueError("Don't use your email address in your password.")

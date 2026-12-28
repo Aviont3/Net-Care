@@ -95,6 +95,51 @@ def resolve(token: str) -> tuple[str, str | None]:
     return key, payload.get("w")
 
 
+_FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".gif": "GIF", ".webp": "WEBP"}
+_MAX_PIXELS = 60_000_000  # above any phone photo; stops tiny files that unpack to gigabytes
+
+
+class NotAPhoto(ValueError):
+    pass
+
+
+def clean_photo(data: bytes, ext: str) -> bytes:
+    """
+    Check that an upload really is the kind of photo its name says, and
+    return it without hidden details such as GPS location. HEIC files can't
+    be rewritten here: they are only checked, and parents never get the
+    original of any photo.
+    """
+    from PIL import Image, ImageOps
+
+    if ext == ".heic":
+        if data[4:8] != b"ftyp" or data[8:12] not in (b"heic", b"heix", b"hevc", b"mif1", b"msf1", b"heim", b"heis"):
+            raise NotAPhoto
+        return data
+    fmt = _FORMATS[ext]
+    try:
+        with Image.open(io.BytesIO(data), formats=list(set(_FORMATS.values()))) as src:
+            if src.width * src.height > _MAX_PIXELS:
+                raise NotAPhoto
+            icc = src.info.get("icc_profile")
+            img = ImageOps.exif_transpose(src)
+            if fmt == "JPEG" and img.mode != "RGB":
+                img = img.convert("RGB")
+            clean = Image.new(img.mode, img.size)
+            if img.mode == "P":
+                img = img.convert("RGBA" if fmt != "JPEG" else "RGB")
+                clean = Image.new(img.mode, img.size)
+            clean.paste(img)
+            out = io.BytesIO()
+            clean.save(out, fmt, **({"quality": 90} if fmt in ("JPEG", "WEBP") else {}),
+                       **({"icc_profile": icc} if icc and fmt != "GIF" else {}))
+    except NotAPhoto:
+        raise
+    except Exception as e:  # Pillow raises many types on damaged or hostile files
+        raise NotAPhoto from e
+    return out.getvalue()
+
+
 def watermark(image: bytes, viewer: str) -> bytes:
     """Return a JPEG of the image with a subtle tiled account-id watermark."""
     from PIL import Image, ImageDraw, ImageFont, ImageOps

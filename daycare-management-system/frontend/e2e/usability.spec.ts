@@ -135,6 +135,7 @@ test.describe('account links', () => {
 test('forgot password says who to ask when email is off', async ({ page }) => {
   await page.goto('/login');
   await page.getByRole('link', { name: 'Forgot password?' }).click();
+  await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible();
   await page.getByLabel('Email').fill(ACCOUNTS.staff.email);
   await page.getByRole('button', { name: 'Send link' }).click();
   await expect(page.getByRole('heading', { name: 'Ask your center for a link' })).toBeVisible();

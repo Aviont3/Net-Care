@@ -3,6 +3,7 @@ import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { AuthCard } from '@/components/account/AuthCard';
 import { useAuth } from '@/context/AuthContext';
 import { errorText } from '@/utils/errors';
+import { kioskLock } from '@/services/kioskLock';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ export const LoginPage: React.FC = () => {
     setError('');
     try {
       await login({ username: email.trim(), password });
+      kioskLock.off(); // they just typed their password
       // Back to the page they wanted, filters and tabs included.
       const from = (location.state as { from?: { pathname: string; search?: string } } | null)?.from;
       navigate(from ? from.pathname + (from.search ?? '') : '/dashboard', { replace: true });

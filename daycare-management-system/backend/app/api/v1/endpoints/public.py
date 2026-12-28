@@ -19,6 +19,7 @@ from collections import defaultdict, deque
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.core.client_ip import client_ip
 from app.core.config import settings
 from app.database import get_db
 from app.models.enrollment_crm import AgeGroup, Lead
@@ -66,10 +67,6 @@ InquiryLimiter = SlidingWindowLimiter(max_per_window=5, window_seconds=3600)
 StatusLimiter = SlidingWindowLimiter(max_per_window=60, window_seconds=600)
 
 
-def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
-
-
 @router.get("/center", response_model=PublicCenterInfo)
 async def center_info(db: Session = Depends(get_db)):
     """Name, phone and age groups shown at the top of the inquiry form."""
@@ -86,7 +83,7 @@ async def center_info(db: Session = Depends(get_db)):
 
 @router.post("/inquiries", response_model=PublicInquiryResponse, status_code=status.HTTP_201_CREATED)
 async def submit_inquiry(data: PublicInquiryCreate, request: Request, db: Session = Depends(get_db)):
-    if not InquiryLimiter.allow(_client_ip(request)):
+    if not InquiryLimiter.allow(client_ip(request)):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                             detail="Too many inquiries from this connection. Please call us instead.")
     if data.website:  # honeypot tripped: look successful, save nothing
@@ -115,7 +112,7 @@ PARENT_STAGE_LABELS = {
 
 
 def _lead_by_token(db: Session, token: str, request: Request) -> Lead:
-    if not StatusLimiter.allow(_client_ip(request)):
+    if not StatusLimiter.allow(client_ip(request)):
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                             detail="Too many requests. Please try again in a few minutes.")
     lead = db.query(Lead).filter(Lead.status_token == token).first() if 20 <= len(token) <= 64 else None

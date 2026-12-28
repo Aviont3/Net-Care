@@ -38,7 +38,8 @@ Backend variables:
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | Railway Postgres reference |
-| `SECRET_KEY`, `REFRESH_SECRET_KEY` | Two different long random strings (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
+| `SETUP_TOKEN` | Long random string that protects creating the first admin (see LAUNCH.md) |
+| `SECRET_KEY`, `REFRESH_SECRET_KEY` | Two different long random strings; the server won't start with sample or short ones (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
 | `ENVIRONMENT` | `production` |
 | `DEBUG` | `false` |
 | `BACKEND_CORS_ORIGINS` | The Vercel production URL, for example `https://app.netcare.app` (comma-separated if several). The CSRF check uses this list too. |
