@@ -80,6 +80,15 @@ def test_expired_link_and_weak_password(client, db, test_user, admin_headers):
     assert reset(client, path).status_code == 400
 
 
+def test_reset_lifts_the_wrong_password_lockout(client, test_user, admin_headers):
+    for _ in range(8):
+        login(client, test_user.email, "wrong password")
+    assert login(client, test_user.email, "wrong password").status_code == 429
+    path = client.post(f"{API}/accounts/staff/{test_user.id}/reset-link", headers=admin_headers).json()["path"]
+    assert reset(client, path).status_code == 204
+    assert login(client, test_user.email, NEW_PASSWORD).status_code == 200
+
+
 def test_admin_adds_and_turns_off_staff(client, db, admin_headers, test_admin):
     r = client.post(f"{API}/accounts/staff", headers=admin_headers,
                     json={"email": "New.Teacher@example.com", "first_name": " Ann ", "last_name": "Lee"})

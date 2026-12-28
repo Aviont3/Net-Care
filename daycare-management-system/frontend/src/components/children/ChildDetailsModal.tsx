@@ -6,6 +6,7 @@ import { CustodyPanel } from './CustodyPanel';
 import { AddContactForm } from './AddContactForm';
 import { LinkParentForm } from './LinkParentForm';
 import { PickupRecord } from './PickupRecord';
+import { useAuth } from '@/context/AuthContext';
 import { useEscape } from '@/hooks/useEscape';
 import { SchoolInfoCard } from './SchoolInfoCard';
 
@@ -22,6 +23,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
   onClose,
   onEdit,
 }) => {
+  const { user } = useAuth();
   const [parents, setParents] = useState<Parent[]>([]);
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
   const [authorizedPickups, setAuthorizedPickups] = useState<AuthorizedPickup[]>([]);
@@ -261,7 +263,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
           {activeTab === 'parents' && (
             <div className="space-y-4">
               <CustodyPanel key={parents.length} childId={child.id} />
-              {!loading && !loadFailed && (
+              {user?.role === 'admin' && !loading && !loadFailed && (
                 <LinkParentForm childId={child.id} linkedIds={parents.map(p => p.id)} onAdded={loadRelatedData} />
               )}
               {loading ? (

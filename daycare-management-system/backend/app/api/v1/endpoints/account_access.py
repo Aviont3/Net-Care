@@ -17,6 +17,7 @@ from app.api.v1.endpoints.public import SlidingWindowLimiter
 from app.core.client_ip import client_ip
 from app.core.passwords import check_new_password
 from app.core.security import STAFF_ROLES, get_password_hash
+from app.core.throttle import password_throttle
 from app.database import get_db
 from app.dependencies import get_current_admin_user
 from app.models.audit import AuditLog
@@ -130,6 +131,7 @@ async def reset_password(data: ResetPasswordRequest, request: Request, db: Sessi
     user.reset_token_hash = None
     user.reset_token_expires_at = None
     db.commit()
+    password_throttle.clear(user.email)  # wrong guesses at the old password no longer count
 
 
 # ── Admin ─────────────────────────────────────────────────────

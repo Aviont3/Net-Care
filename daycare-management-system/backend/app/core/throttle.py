@@ -60,5 +60,11 @@ class FailureThrottle:
     def succeeded(self, account: str, ip: str) -> None:
         self._failures.pop(self._keys(account, ip)[0], None)
 
+    def clear(self, account: str) -> None:
+        """Forget every wrong password for this account, from any address."""
+        whole = account.strip().lower()
+        for key in [k for k in list(self._failures) if k == whole or k.startswith(f"{whole}|")]:
+            self._failures.pop(key, None)
+
 
 password_throttle = FailureThrottle()
