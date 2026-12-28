@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -23,7 +23,10 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/lo
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a plain password against a hashed password"""
-    return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+    raw = plain_password.encode('utf-8')
+    if len(raw) > 72:  # bcrypt's limit; no stored password is longer
+        return False
+    return bcrypt.checkpw(raw, hashed_password.encode('utf-8'))
 
 
 def get_password_hash(password: str) -> str:
@@ -56,12 +59,13 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return encoded_jwt
 
 
-def create_refresh_token(data: dict) -> str:
+def create_refresh_token(data: dict, token_id: Optional[str] = None) -> str:
     """
     Create a long-lived refresh token for token rotation.
     
     Args:
         data: Dictionary to encode (e.g., {"sub": user_email})
+        token_id: The session's current token id (app/services/sessions.py)
     
     Returns:
         Encoded JWT refresh token string
@@ -70,7 +74,7 @@ def create_refresh_token(data: dict) -> str:
     expire = datetime.utcnow() + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     # jti makes every refresh token unique, so rotation always issues a new
     # token even when two are minted in the same second.
-    to_encode.update({"exp": expire, "type": "refresh", "jti": uuid.uuid4().hex, "iat": time.time()})
+    to_encode.update({"exp": expire, "type": "refresh", "jti": token_id or uuid.uuid4().hex, "iat": time.time()})
     
     secret = settings.REFRESH_SECRET_KEY or settings.SECRET_KEY
     encoded_jwt = jwt.encode(to_encode, secret, algorithm=settings.ALGORITHM)
@@ -85,7 +89,7 @@ def decode_refresh_token(token: str) -> Optional[dict]:
         if payload.get("type") != "refresh":
             return None
         return payload
-    except JWTError:
+    except jwt.PyJWTError:
         return None
 
 
@@ -101,7 +105,7 @@ def decode_access_token(token: str) -> Optional[dict]:
     """
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-    except JWTError:
+    except jwt.PyJWTError:
         return None
     # A long-lived refresh token must not work as an access token.
     if payload.get("type") == "refresh":
@@ -167,6 +171,12 @@ async def get_current_user(
 
     if token_revoked(user, payload):
         logger.warning("Revoked session token used for: %s", email)
+        raise credentials_exception
+
+    from app.services import sessions
+
+    if not sessions.is_open(db, payload):
+        logger.warning("Signed-out session token used for: %s", email)
         raise credentials_exception
 
     if not user.is_active:

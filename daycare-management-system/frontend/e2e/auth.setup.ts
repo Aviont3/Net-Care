@@ -9,6 +9,7 @@ const HOME: Record<Role, RegExp> = {
   staff: /\/dashboard$/,
   parentA: /\/parent$/,
   parentB: /\/parent$/,
+  parentC: /\/parent$/,
 };
 
 for (const role of Object.keys(HOME) as Role[]) {

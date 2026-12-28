@@ -144,11 +144,11 @@ class TestChildrenEndpoints:
 class TestChildParentRelationships:
     """Test child-parent relationship endpoints"""
 
-    def test_link_parent_to_child(self, client, auth_headers, test_child, test_parent):
+    def test_link_parent_to_child(self, client, admin_headers, test_child, test_parent):
         """Test linking a parent to a child"""
         response = client.post(
             f"{settings.API_V1_PREFIX}/parents/relationships/",
-            headers=auth_headers,
+            headers=admin_headers,
             json={
                 "child_id": str(test_child.id),
                 "parent_id": str(test_parent.id),

@@ -14,6 +14,7 @@ from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from app.core.client_ip import client_ip
 from app.core.config import settings
 from app.database import get_db
 
@@ -97,7 +98,7 @@ class AccessLogMiddleware(BaseHTTPMiddleware):
             "status_code": response.status_code,
             "child_id": child_id_from(request),
             "is_sensitive": is_sensitive(path),
-            "ip_address": (request.client.host if request.client else None),
+            "ip_address": client_ip(request),
             "user_agent": (request.headers.get("user-agent") or "")[:255],
         }
         await run_in_threadpool(_write, request, row)

@@ -276,10 +276,18 @@ def child_checked_in(db: Session, child: Child, at) -> int:
                  tag=f"attendance-{child.id}", child_id=child.id)
 
 
-def child_checked_out(db: Session, child: Child, at) -> int:
+def child_checked_out(db: Session, child: Child, at, by: Optional[str] = None) -> int:
+    """`by` is set when someone other than a guardian took the child, so parents learn who."""
     return queue(db, guardian_user_ids(db, child.id), "checkin",
-                 f"{child.first_name} was checked out", f"Picked up at {_fmt_time(at)}.", "/parent",
+                 f"{child.first_name} was checked out", f"Picked up{f' by {by}' if by else ''} at {_fmt_time(at)}.", "/parent",
                  tag=f"attendance-{child.id}", child_id=child.id)
+
+
+def pickup_request(db: Session, child: Child, user_ids: Iterable[UUID], pass_id: UUID) -> int:
+    """Someone is at the door and needs a parent's signature. The name stays off the lock screen."""
+    return queue(db, user_ids, "checkin", f"Someone is here to pick up {child.first_name}",
+                 "Open the app to approve or decline.", "/parent",
+                 tag=f"pickup-{pass_id}", child_id=child.id, source_type="pickup_pass", source_id=pass_id)
 
 
 def incident_shared(db: Session, child: Child, incident_id: UUID) -> int:
@@ -390,6 +398,10 @@ def _source_still_valid(db: Session, n: PushNotification) -> bool:
         from app.models.health_safety import IncidentReport
         r = db.get(IncidentReport, n.source_id)
         return r is not None and bool(r.parent_notified)
+    if n.source_type == "pickup_pass":
+        from app.models.pickup import PickupPass
+        p = db.get(PickupPass, n.source_id)
+        return p is not None and p.status == "requested"
     if n.source_type == "announcement":
         from app.models.communication import Announcement
         a = db.get(Announcement, n.source_id)

@@ -13,7 +13,8 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.v1.endpoints.public import SlidingWindowLimiter, _client_ip
+from app.api.v1.endpoints.public import SlidingWindowLimiter
+from app.core.client_ip import client_ip
 from app.core.passwords import check_new_password
 from app.core.security import STAFF_ROLES, get_password_hash
 from app.database import get_db
@@ -93,7 +94,7 @@ async def forgot_password(
     data: ForgotPasswordRequest, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)
 ):
     """Email a reset link. The answer is the same whether or not the account exists."""
-    if not ForgotIpLimiter.allow(_client_ip(request)):
+    if not ForgotIpLimiter.allow(client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many requests. Please try again in an hour.")
     enabled = links.email_enabled()
     email = data.email.lower()
@@ -109,7 +110,7 @@ async def forgot_password(
 @public_router.post("/reset-password", status_code=204)
 async def reset_password(data: ResetPasswordRequest, request: Request, db: Session = Depends(get_db)):
     """Set a new password with a link from email or from the center. Ends every open session."""
-    if not ResetIpLimiter.allow(_client_ip(request)):
+    if not ResetIpLimiter.allow(client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many attempts. Please try again in an hour.")
     user = (
         db.query(User)

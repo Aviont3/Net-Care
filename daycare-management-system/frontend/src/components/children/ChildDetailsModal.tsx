@@ -5,6 +5,7 @@ import { childrenService } from '@/services/childrenService';
 import { CustodyPanel } from './CustodyPanel';
 import { AddContactForm } from './AddContactForm';
 import { LinkParentForm } from './LinkParentForm';
+import { PickupRecord } from './PickupRecord';
 import { useEscape } from '@/hooks/useEscape';
 import { SchoolInfoCard } from './SchoolInfoCard';
 
@@ -428,6 +429,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                   <p className="mt-2 text-sm text-gray-500">No authorized pickup persons on file</p>
                 </div>
               )}
+              <PickupRecord childId={child.id} />
             </div>
           )}
         </div>

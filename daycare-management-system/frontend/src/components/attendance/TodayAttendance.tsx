@@ -205,7 +205,7 @@ export const TodayAttendance: React.FC = () => {
               <input required autoFocus value={pickupName} onChange={e => setPickupName(e.target.value)} placeholder="Full name"
                 className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 font-normal" />
             </label>
-            <p className="mt-2 text-sm text-gray-500">Check that they are on the child's authorized pickup list.</p>
+            <p className="mt-2 text-sm text-gray-500">Enter a parent or guardian who may pick up. Anyone else needs a parent's signature at the kiosk.</p>
             {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
             <div className="mt-5 flex gap-3">
               <button type="button" onClick={closeCheckout} className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 font-medium text-gray-700">Cancel</button>

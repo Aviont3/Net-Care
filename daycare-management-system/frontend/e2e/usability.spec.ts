@@ -49,10 +49,21 @@ test.describe('staff', () => {
 
   test('check a child in and out from Attendance', async ({ page, request }) => {
     const headers = { Authorization: `Bearer ${await apiToken(request, 'staff')}` };
+    const adminHeaders = { Authorization: `Bearer ${await apiToken(request, 'admin')}` };
     const added = await request.post(`${API_URL}/api/v1/children/`, {
       headers, data: { first_name: 'Attie', last_name: 'Dance', date_of_birth: '2023-03-01', enrollment_date: '2026-01-05' },
     });
     expect(added.ok()).toBeTruthy();
+    const child = await added.json();
+    const parent = await request.post(`${API_URL}/api/v1/parents/`, {
+      headers, data: { first_name: 'Dan', last_name: 'Dance', phone_primary: '312-555-0199' },
+    });
+    expect(parent.ok()).toBeTruthy();
+    const linked = await request.post(`${API_URL}/api/v1/parents/relationships/`, {
+      headers: adminHeaders,
+      data: { child_id: child.id, parent_id: (await parent.json()).id, relationship_type: 'father', can_pickup: true, has_custody: true },
+    });
+    expect(linked.ok()).toBeTruthy();
     await page.goto('/attendance');
     await page.getByRole('button', { name: 'Check in Attie Dance' }).click();
     await page.getByRole('button', { name: 'Check out Attie Dance' }).click();
@@ -135,7 +146,8 @@ test.describe('account links', () => {
 test('forgot password says who to ask when email is off', async ({ page }) => {
   await page.goto('/login');
   await page.getByRole('link', { name: 'Forgot password?' }).click();
-  await page.getByLabel('Email').fill(ACCOUNTS.staff.email);
+  await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill(ACCOUNTS.staff.email);
   await page.getByRole('button', { name: 'Send link' }).click();
   await expect(page.getByRole('heading', { name: 'Ask your center for a link' })).toBeVisible();
 });

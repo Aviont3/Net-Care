@@ -3,6 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { childrenService } from '@/services/childrenService';
 import { attendanceService } from '@/services/attendanceService';
 import { errorText } from '@/utils/errors';
+import { authService } from '@/services/authService';
+import { kioskLock } from '@/services/kioskLock';
+import { useAuth } from '@/context/AuthContext';
+import { PickupDialog } from '@/components/checkin/PickupDialog';
 import { QRCheckIn } from '@/components/checkin/QRCheckIn';
 
 interface Child {
@@ -17,12 +21,14 @@ interface Child {
 
 export const CheckInKiosk: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [showExitModal, setShowExitModal] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
   const [selectedChild, setSelectedChild] = useState<Child | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
@@ -30,6 +36,8 @@ export const CheckInKiosk: React.FC = () => {
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
+  // Open while someone is picking up; without a child, they start from their pickup code.
+  const [pickup, setPickup] = useState<{ child?: Child } | null>(null);
 
   // Fetch children and today's attendance
   const fetchData = async () => {
@@ -72,8 +80,11 @@ export const CheckInKiosk: React.FC = () => {
     fetchData();
   }, []);
 
-  // Correct passcode - in production, this should come from settings
-  const ADMIN_PASSCODE = '1234';
+  // From here on, the staff pages need the signed-in person's password.
+  // Set at once, before the profile loads, so there is no gap to slip through.
+  useEffect(() => {
+    if (authService.isAuthenticated()) kioskLock.on();
+  }, []);
 
   const filteredChildren = children.filter(child =>
     `${child.first_name} ${child.last_name}`.toLowerCase().includes(searchQuery.toLowerCase())
@@ -82,11 +93,15 @@ export const CheckInKiosk: React.FC = () => {
   const handleChildClick = (child: Child) => {
     if (child.picked_up) return;
     setSaveError('');
+    if (child.is_checked_in) {
+      setPickup({ child });
+      return;
+    }
     setSelectedChild(child);
     setShowConfirmModal(true);
   };
 
-  const handleCheckInOut = async () => {
+  const handleCheckIn = async () => {
     if (!selectedChild || saving) return;
 
     setSaving(true);
@@ -94,40 +109,21 @@ export const CheckInKiosk: React.FC = () => {
     try {
       const currentTime = new Date().toTimeString().split(' ')[0]; // HH:MM:SS format
 
-      if (selectedChild.is_checked_in) {
-        // Check out the child
-        if (selectedChild.attendance_id) {
-          await attendanceService.checkOut(selectedChild.attendance_id, {
-            check_out_time: currentTime,
-            check_out_by_name: 'Kiosk User', // In production, get actual name
-          });
+      // Leaving goes through PickupDialog; this is arrival only.
+      const response = await attendanceService.checkIn({
+        child_id: selectedChild.id,
+        check_in_time: currentTime,
+        check_in_by_name: 'Kiosk User', // In production, get actual name
+      });
 
-          // Update local state
-          setChildren(prev =>
-            prev.map(child =>
-              child.id === selectedChild.id
-                ? { ...child, is_checked_in: false, picked_up: true }
-                : child
-            )
-          );
-        }
-      } else {
-        // Check in the child
-        const response = await attendanceService.checkIn({
-          child_id: selectedChild.id,
-          check_in_time: currentTime,
-          check_in_by_name: 'Kiosk User', // In production, get actual name
-        });
-
-        // Update local state with new attendance ID
-        setChildren(prev =>
-          prev.map(child =>
-            child.id === selectedChild.id
-              ? { ...child, is_checked_in: true, attendance_id: response.id }
-              : child
-          )
-        );
-      }
+      // Update local state with new attendance ID
+      setChildren(prev =>
+        prev.map(child =>
+          child.id === selectedChild.id
+            ? { ...child, is_checked_in: true, attendance_id: response.id }
+            : child
+        )
+      );
 
       // Close modal
       setShowConfirmModal(false);
@@ -146,13 +142,24 @@ export const CheckInKiosk: React.FC = () => {
     setPasscodeError('');
   };
 
-  const handlePasscodeSubmit = (e: React.FormEvent) => {
+  const handlePasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcode === ADMIN_PASSCODE) {
+    setUnlocking(true);
+    try {
+      await kioskLock.unlock(passcode);
       navigate('/dashboard');
-    } else {
-      setPasscodeError('Incorrect passcode');
+    } catch (error: any) {
+      const status = error.response?.status;
+      setPasscodeError(
+        status === 403
+          ? 'That password is not right.'
+          : status === 429
+            ? 'Too many tries. Wait a few minutes and try again.'
+            : 'Could not check the password. Check the connection and try again.'
+      );
       setPasscode('');
+    } finally {
+      setUnlocking(false);
     }
   };
 
@@ -190,6 +197,13 @@ export const CheckInKiosk: React.FC = () => {
             className="mt-4 w-full py-4 rounded-xl bg-primary-600 text-white text-xl font-semibold shadow hover:bg-primary-700"
           >
             Scan QR code
+          </button>
+          <button
+            type="button"
+            onClick={() => setPickup({})}
+            className="mt-3 w-full py-3 rounded-xl border border-primary-600 bg-white text-primary-700 text-lg font-semibold hover:bg-primary-50"
+          >
+            I have a pickup code
           </button>
 
           {/* Search Bar (manual fallback) */}
@@ -285,16 +299,16 @@ export const CheckInKiosk: React.FC = () => {
         </div>
       </main>
 
-      {/* Confirm Check-In/Out Modal */}
+      {/* Confirm Check-In Modal */}
       {showConfirmModal && selectedChild && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm">
           <div className="modal-panel max-w-md">
             <div className="p-6">
               <h3 className="text-lg font-medium text-gray-900 mb-4">
-                Confirm {selectedChild.is_checked_in ? 'Check-Out' : 'Check-In'}
+                Confirm Check-In
               </h3>
               <p className="text-sm text-gray-500 mb-6">
-                {selectedChild.is_checked_in ? 'Check out' : 'Check in'}{' '}
+                Check in{' '}
                 <span className="font-semibold">{selectedChild.first_name} {selectedChild.last_name}</span>?
               </p>
               {saveError && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{saveError}</p>}
@@ -309,15 +323,11 @@ export const CheckInKiosk: React.FC = () => {
                   Cancel
                 </button>
                 <button
-                  onClick={handleCheckInOut}
+                  onClick={handleCheckIn}
                   disabled={saving}
-                  className={`disabled:opacity-50 flex-1 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white ${
-                    selectedChild.is_checked_in
-                      ? 'bg-red-600 hover:bg-red-700'
-                      : 'bg-green-600 hover:bg-green-700'
-                  }`}
+                  className="disabled:opacity-50 flex-1 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700"
                 >
-                  {selectedChild.is_checked_in ? 'Check Out' : 'Check In'}
+                  Check In
                 </button>
               </div>
             </div>
@@ -325,14 +335,14 @@ export const CheckInKiosk: React.FC = () => {
         </div>
       )}
 
-      {/* Exit Passcode Modal */}
+      {/* Exit password modal */}
       {showExitModal && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-medium text-gray-900">
-                  Enter Admin Passcode
+                  Enter your password to exit
                 </h3>
                 <button
                   onClick={() => setShowExitModal(false)}
@@ -347,7 +357,7 @@ export const CheckInKiosk: React.FC = () => {
               <form onSubmit={handlePasscodeSubmit}>
                 <div className="mb-4">
                   <label htmlFor="passcode" className="block text-sm font-medium text-gray-700 mb-2">
-                    Passcode
+                    {user ? `Password for ${user.email}` : 'Password'}
                   </label>
                   <input
                     type="password"
@@ -357,13 +367,13 @@ export const CheckInKiosk: React.FC = () => {
                       setPasscode(e.target.value);
                       setPasscodeError('');
                     }}
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-lg text-center tracking-widest"
-                    placeholder="••••"
-                    maxLength={4}
+                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-lg"
+                    autoComplete="off"
+                    required
                     autoFocus
                   />
                   {passcodeError && (
-                    <p className="mt-2 text-sm text-red-600">{passcodeError}</p>
+                    <p role="alert" className="mt-2 text-sm text-red-600">{passcodeError}</p>
                   )}
                 </div>
 
@@ -377,7 +387,8 @@ export const CheckInKiosk: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700"
+                    disabled={unlocking}
+                    className="flex-1 px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-60"
                   >
                     Exit Kiosk
                   </button>
@@ -385,12 +396,13 @@ export const CheckInKiosk: React.FC = () => {
               </form>
 
               <p className="mt-4 text-xs text-gray-500 text-center">
-                Contact an administrator if you've forgotten the passcode
+                Use the password of the person signed in on this tablet.
               </p>
             </div>
           </div>
         </div>
       )}
+      {pickup && <PickupDialog child={pickup.child} onClose={() => setPickup(null)} onChanged={fetchData} />}
       {showScanner && <QRCheckIn onClose={() => setShowScanner(false)} onChanged={fetchData} />}
     </div>
   );

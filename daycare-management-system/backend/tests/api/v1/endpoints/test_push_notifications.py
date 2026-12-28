@@ -203,7 +203,7 @@ class TestEvents:
         assert "8:05 AM" in sent[0]["body"]
 
         r = client.patch(f"{API}/attendance/{r.json()['id']}/check-out", headers=_headers(world["staff"]),
-                         json={"check_out_time": "17:30", "check_out_by_name": "Ana"})
+                         json={"check_out_time": "17:30", "check_out_by_name": "Ana Alpha"})
         assert r.status_code == 200
         _deliver(db)
         assert sent[-1]["title"] == "Lila was checked out" and sent[-1]["user_id"] == world["pa"].id

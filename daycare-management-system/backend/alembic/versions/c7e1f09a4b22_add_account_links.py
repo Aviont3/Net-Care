@@ -1,7 +1,7 @@
 """add password reset links and parent invite expiry
 
 Revision ID: c7e1f09a4b22
-Revises: h2b3c4d5e6f7
+Revises: j4d5e6f7a8b9
 Create Date: 2026-12-22 19:30:00.000000
 """
 from typing import Sequence, Union
@@ -9,7 +9,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = 'c7e1f09a4b22'
-down_revision: Union[str, None] = 'h2b3c4d5e6f7'
+down_revision: Union[str, None] = 'j4d5e6f7a8b9'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

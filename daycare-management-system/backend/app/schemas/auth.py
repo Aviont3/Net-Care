@@ -18,6 +18,11 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
+class PasswordCheck(BaseModel):
+    """The signed-in person's own password"""
+    password: str
+
+
 class ParentActivateRequest(BaseModel):
     """Parent account activation request"""
     invite_code: str

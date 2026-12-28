@@ -25,6 +25,18 @@ logger = logging.getLogger(__name__)
 
 # key -> (display name, subject, body, allowed placeholders)
 EMAIL_TEMPLATE_DEFAULTS: Dict[str, dict] = {
+    "pickup_request": {
+        "name": "Pickup needs your signature",
+        "subject": "Someone is here to pick up {{child_first_name}}",
+        "body": (
+            "Hi {{parent_first_name}},\n\n"
+            "{{person_name}} is at {{center_name}} to pick up {{child_first_name}}. "
+            "We need your signature before {{child_first_name}} can leave.\n\n"
+            "Sign in to approve or decline: {{portal_link}}\n\n"
+            "If you did not expect this, call us right away at {{center_phone}}."
+        ),
+        "placeholders": ["parent_first_name", "child_first_name", "person_name", "portal_link", "center_name", "center_phone"],
+    },
     "inquiry_received": {
         "name": "Inquiry received",
         "subject": "Thanks for your interest in {{center_name}}",

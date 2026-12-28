@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import QRCode from 'qrcode';
-import { authFile, FAMILY_A, FAMILY_B } from './accounts';
+import { ACCOUNTS, authFile, FAMILY_A, FAMILY_B } from './accounts';
 
 // The kiosk runs on a staff-signed-in tablet.
 test.use({ storageState: authFile('staff') });
@@ -25,8 +25,8 @@ test('manual check-in and check-out from the kiosk', async ({ page }) => {
   await expect(childTile(page, FAMILY_A.child.first)).toContainText('Checked In');
 
   await childTile(page, FAMILY_A.child.first).click();
-  await expect(page.getByText('Confirm Check-Out')).toBeVisible();
-  await page.getByRole('button', { name: 'Check Out', exact: true }).click();
+  await page.getByRole('dialog', { name: `Who is picking up ${FAMILY_A.child.first}?` })
+    .getByRole('button', { name: FAMILY_A.parent }).click();
   // The server allows one visit a day, so the tile can't be tapped again.
   await expect(childTile(page, FAMILY_A.child.first)).toContainText('Picked up');
   await expect(childTile(page, FAMILY_A.child.first)).toBeDisabled();
@@ -74,4 +74,23 @@ test('QR check-in: scanning a family code checks the child in and out', async ({
 
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('leaving the kiosk needs the signed-in person\'s password', async ({ page }) => {
+  await page.goto('/kiosk');
+  await expect(page.getByPlaceholder('Search for a child')).toBeVisible();
+
+  // Typing another address comes straight back to the kiosk.
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/kiosk$/);
+
+  await page.getByRole('button', { name: 'Exit kiosk', exact: true }).click();
+  await page.locator('#passcode').fill('1234');
+  await page.getByRole('button', { name: 'Exit Kiosk', exact: true }).click();
+  await expect(page.getByText('That password is not right.')).toBeVisible();
+  await expect(page).toHaveURL(/\/kiosk$/);
+
+  await page.locator('#passcode').fill(ACCOUNTS.staff.password);
+  await page.getByRole('button', { name: 'Exit Kiosk', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
