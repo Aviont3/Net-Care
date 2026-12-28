@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-from app.api.v1.endpoints.public import InquiryLimiter
+from app.api.v1.endpoints.public import InquiryLimiter, TrialRequestLimiter
 from app.core.config import settings
 from app.models.enrollment_crm import AgeGroup, EmailLog, Lead, LeadEvent
 from app.services import lead_service
@@ -19,8 +19,10 @@ LEADS = f"{API}/leads"
 @pytest.fixture(autouse=True)
 def _reset_inquiry_limiter():
     InquiryLimiter.reset()
+    TrialRequestLimiter.reset()
     yield
     InquiryLimiter.reset()
+    TrialRequestLimiter.reset()
 
 
 @pytest.fixture
@@ -127,6 +129,21 @@ class TestPublicInquiry:
         assert r.status_code == 200
         assert r.json()["age_groups"] == ["Infant", "Toddler"]
 
+    def test_trial_request_accepted(self, client):
+        r = client.post(f"{PUB}/trial-requests", json={
+            "name": "Pat Provider", "email": "pat@example.com",
+            "program_name": "Pat's Day Care", "plan": "home",
+        })
+        assert r.status_code == 201
+        assert "trial" in r.json()["message"].lower()
+
+    def test_trial_request_rejects_bad_email(self, client):
+        r = client.post(f"{PUB}/trial-requests", json={
+            "name": "Pat Provider", "email": "not-an-email",
+            "program_name": "Pat's Day Care", "plan": "center",
+        })
+        assert r.status_code == 422
+
     def test_public_router_has_only_expected_routes(self):
         from fastapi.routing import iter_route_contexts
         from app.main import app
@@ -138,6 +155,7 @@ class TestPublicInquiry:
             ("GET", f"{PUB}/center"),
             ("GET", f"{PUB}/waitlist-status/{{token}}"),
             ("POST", f"{PUB}/inquiries"),
+            ("POST", f"{PUB}/trial-requests"),
             ("POST", f"{PUB}/waitlist-status/{{token}}/confirm"),
             ("POST", f"{PUB}/waitlist-status/{{token}}/offer"),
             ("POST", f"{PUB}/waitlist-status/{{token}}/withdraw"),

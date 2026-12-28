@@ -1,5 +1,5 @@
-# Public Endpoints (no login): enrollment inquiry form (issue #43, PR 2) and
-# the parent's waitlist status page (PR 3)
+# Public Endpoints (no login): enrollment inquiry form (issue #43, PR 2),
+# the parent's waitlist status page (PR 3), and Net Care trial requests
 # ============================================
 # The inquiry form is guarded by:
 #   - a honeypot field bots fill in (silently accepted, nothing saved),
@@ -13,10 +13,13 @@
 # open offer, and lets the parent accept or decline, confirm interest or
 # leave. Unknown tokens get a plain 404; lookups are rate limited per IP.
 
+import logging
 import time
 from collections import defaultdict, deque
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.core.client_ip import client_ip
@@ -37,8 +40,10 @@ from app.services import lead_service, waitlist_service
 from app.services.lead_service import PipelineError
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 THANK_YOU = "Thank you! We received your inquiry and will be in touch within two business days."
+TRIAL_THANK_YOU = "Thank you! We received your request and will be in touch within two business days to start your trial."
 
 
 class SlidingWindowLimiter:
@@ -64,7 +69,18 @@ class SlidingWindowLimiter:
 
 
 InquiryLimiter = SlidingWindowLimiter(max_per_window=5, window_seconds=3600)
+TrialRequestLimiter = SlidingWindowLimiter(max_per_window=5, window_seconds=3600)
 StatusLimiter = SlidingWindowLimiter(max_per_window=60, window_seconds=600)
+
+
+class TrialRequestCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=100)
+    email: EmailStr
+    program_name: str = Field(..., min_length=1, max_length=150)
+    plan: Literal["home", "center", "multisite"]
+    phone: Optional[str] = Field(None, max_length=20)
+    message: Optional[str] = Field(None, max_length=2000)
+    website: Optional[str] = None  # honeypot
 
 
 @router.get("/center", response_model=PublicCenterInfo)
@@ -96,6 +112,21 @@ async def submit_inquiry(data: PublicInquiryCreate, request: Request, db: Sessio
         db.commit()
     lead_service.send_lead_email(db, lead, "inquiry_received")
     return PublicInquiryResponse(message=THANK_YOU)
+
+
+@router.post("/trial-requests", response_model=PublicInquiryResponse, status_code=status.HTTP_201_CREATED)
+async def submit_trial_request(data: TrialRequestCreate, request: Request):
+    """Provider trial / contact request from the public pricing page. No login."""
+    if not TrialRequestLimiter.allow(client_ip(request)):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail="Too many requests from this connection. Please try again later.")
+    if data.website:
+        return PublicInquiryResponse(message=TRIAL_THANK_YOU)
+    logger.info(
+        "Trial request plan=%s program=%s email=%s",
+        data.plan, data.program_name, data.email,
+    )
+    return PublicInquiryResponse(message=TRIAL_THANK_YOU)
 
 
 # ── Parent waitlist status page (PR 3) ────────────────────────

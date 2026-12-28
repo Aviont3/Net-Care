@@ -13,7 +13,7 @@ const TIMEOUT_MS = MINUTES * 60_000;
 const WARN_MS = 60_000;
 const KEY = 'netcare:lastActivity';
 const EVENTS = ['mousedown', 'keydown', 'touchstart', 'scroll', 'visibilitychange'] as const;
-const EXEMPT = ['/kiosk', '/login', '/register', '/forgot-password', '/reset-password', '/pricing', '/inquire'];
+const EXEMPT = ['/kiosk', '/login', '/register', '/forgot-password', '/reset-password', '/pricing', '/start-trial', '/inquire'];
 
 const lastActivity = () => Number(localStorage.getItem(KEY)) || Date.now();
 
