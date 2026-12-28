@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 class GuardianInput(BaseModel):
     first_name: str
     last_name: str
-    email: BlankableEmail = None
+    email: BlankableEmail = None  # blank/null allowed; non-empty values must be a valid email
     phone_primary: str
     phone_secondary: Optional[str] = None
     address_street: Optional[str] = None
@@ -92,6 +92,8 @@ async def enroll_family(
         raise HTTPException(status_code=400, detail="At least one guardian is required")
     if not payload.children:
         raise HTTPException(status_code=400, detail="At least one child is required")
+    if len(payload.emergency_contacts) < 2:
+        raise HTTPException(status_code=400, detail="DCFS requires at least 2 emergency contacts")
 
     offer = None
     if payload.from_offer_id:

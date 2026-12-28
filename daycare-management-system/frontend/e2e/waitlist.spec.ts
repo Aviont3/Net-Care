@@ -68,6 +68,10 @@ test('admin offers a spot, the parent accepts from their link, admin enrolls the
   await page.getByPlaceholder('Jane Smith').fill('Grace Grandma');
   await page.getByPlaceholder('Grandmother, Aunt...').fill('Grandmother');
   await page.getByPlaceholder('312-555-0000').fill('312-555-0177');
+  await page.getByRole('button', { name: '+ Add emergency contact' }).click();
+  await page.getByPlaceholder('Jane Smith').nth(1).fill('Sam Neighbor');
+  await page.getByPlaceholder('Grandmother, Aunt...').nth(1).fill('Neighbor');
+  await page.getByPlaceholder('312-555-0000').nth(1).fill('312-555-0188');
   await page.getByRole('button', { name: 'Next →' }).click(); // emergency contacts
   await page.getByRole('button', { name: /Enroll Family/ }).click();
   await expect(page.getByRole('heading', { name: /Willa .* enrolled/ })).toBeVisible();

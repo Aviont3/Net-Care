@@ -99,6 +99,24 @@ def test_month_in_progress_is_not_ready(db, test_admin, test_child):
     assert result["ready"] is False
 
 
+def test_empty_past_month_is_not_ready(client, db, admin_headers):
+    result = claim_readiness(db, Y, M, today=date(2026, 12, 14))
+    checks = _by_key(result)
+    assert result["month_in_progress"] is False
+    assert result["claimable_meals"] == 0
+    assert result["ready"] is False
+    assert result["failing"] >= 1
+    assert checks["meals_recorded"]["status"] == "fail"
+    assert "0 operating days" in checks["meals_recorded"]["detail"]
+    assert "0 meals" in checks["meals_recorded"]["detail"]
+
+    r = client.get(f"{BASE}/claims/readiness", params={"year": Y, "month": M}, headers=admin_headers)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["ready"] is False
+    assert body["month_in_progress"] is False
+
+
 def test_readiness_requires_staff(client, db):
     r = client.get(f"{BASE}/claims/readiness", params={"year": Y, "month": M})
     assert r.status_code in (401, 403)
