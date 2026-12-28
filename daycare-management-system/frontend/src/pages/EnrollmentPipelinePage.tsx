@@ -76,8 +76,8 @@ const AddFamilyModal: React.FC<{ onClose: () => void; onSaved: (l: LeadDetail) =
     } catch (err) { setError(errorDetail(err, 'Could not add the family.')); }
   };
   return (
-    <div className="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <form onSubmit={save} className="bg-white rounded-xl p-6 w-full max-w-lg space-y-3">
+    <div className="modal-overlay" role="dialog" aria-modal="true">
+      <form onSubmit={save} className="modal-panel p-6 max-w-lg space-y-3">
         <h2 className="text-lg font-semibold">Add a family</h2>
         {error && <p className="text-sm text-red-600">{error}</p>}
         <div className="grid grid-cols-2 gap-3 text-sm">
@@ -126,7 +126,7 @@ const LeadDrawer: React.FC<{ id: string; onClose: () => void; onChanged: (l: Lea
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/30" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
       <aside className="w-full max-w-md h-full bg-white overflow-y-auto p-5 space-y-5" onClick={e => e.stopPropagation()} aria-label="Family details">
         <div className="flex justify-between items-start">
           <div>
@@ -265,7 +265,7 @@ export const EnrollmentPipelinePage: React.FC = () => {
 
   return (
     <AdminLayout>
-      <div className="p-4 md:p-6 space-y-4">
+      <div className="space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Enrollment</h1>

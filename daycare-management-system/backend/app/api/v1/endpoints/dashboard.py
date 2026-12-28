@@ -9,6 +9,7 @@ from app.core.security import get_current_user
 from app.models.user import User
 from app.models.child import Child
 from app.models.daily_operations import Attendance, Activity
+from app.models.compliance_monitoring import ComplianceAlert
 from app.models.health_safety import IncidentReport
 
 from app.services.family_comms import absences_between
@@ -36,15 +37,24 @@ async def get_dashboard_summary(
         User.role.in_(["staff", "admin"])
     ).scalar() or 0
 
-    pending_alerts = 0
+    incidents_to_notify = db.query(func.count(IncidentReport.id)).filter(
+        IncidentReport.parent_notified == False  # noqa: E712
+    ).scalar() or 0
+    # The compliance page is admin only, so staff aren't told about alerts they can't open.
+    compliance_alerts = 0
+    if current_user.role == "admin":
+        compliance_alerts = db.query(func.count(ComplianceAlert.id)).filter(
+            ComplianceAlert.is_resolved == False  # noqa: E712
+        ).scalar() or 0
 
     attendance_pct = round((present_today / total_children * 100), 1) if total_children > 0 else 0
 
     return {
         "total_children": total_children,
         "present_today": present_today,
-        "staff_on_duty": staff_count,
-        "pending_alerts": pending_alerts,
+        "staff_accounts": staff_count,
+        "incidents_to_notify": incidents_to_notify,
+        "compliance_alerts": compliance_alerts,
         "attendance_percentage": attendance_pct,
         "absent_today": len({a.child_id for a in absences_between(db, today, today)}),
     }

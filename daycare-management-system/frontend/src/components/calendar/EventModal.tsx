@@ -60,8 +60,8 @@ export const EventModal: React.FC<Props> = ({ initialDate, onClose, onSaved }) =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-label="Add calendar event">
-      <form onSubmit={submit} className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="modal-overlay" role="dialog" aria-label="Add calendar event">
+      <form onSubmit={submit} className="modal-panel max-w-lg">
         <div className="px-5 py-4 border-b flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">Add to the center calendar</h3>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close">✕</button>

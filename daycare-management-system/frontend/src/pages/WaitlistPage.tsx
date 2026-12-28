@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useEscape } from '@/hooks/useEscape';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -67,8 +68,8 @@ const OfferModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Offer a spot">
-      <form onSubmit={save} className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Offer a spot">
+      <form onSubmit={save} className="modal-panel max-w-md p-6 space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">Offer a {group.age_group_name} spot to {entry.child_first_name}</h2>
           <p className="text-sm text-gray-600">{entry.parent_name} gets an email with a link to accept or decline.</p>
@@ -127,8 +128,10 @@ export const WaitlistPage: React.FC = () => {
     try { await fn(); setNotice(done); await load(); } catch (err) { setError(errorDetail(err, 'That did not work.')); }
   };
 
-  const decline = (o: Offer) => {
-    const stay = window.confirm(`Keep ${o.child_first_name} on the waitlist? OK keeps them at the back of the line; Cancel removes the family.`);
+  const [declining, setDeclining] = useState<Offer | null>(null);
+  useEscape(!!declining, () => setDeclining(null));
+  const decline = (o: Offer, stay: boolean) => {
+    setDeclining(null);
     act(() => waitlistService.respond(o.id, 'decline', stay), `${o.child_first_name}'s offer was declined.`);
   };
 
@@ -144,7 +147,7 @@ export const WaitlistPage: React.FC = () => {
 
   return (
     <AdminLayout>
-      <div className="p-4 md:p-6 space-y-6">
+      <div className="space-y-6">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Waitlist</h1>
@@ -185,7 +188,7 @@ export const WaitlistPage: React.FC = () => {
                         {o.status === 'open' && (
                           <>
                             <button onClick={() => act(() => waitlistService.respond(o.id, 'accept'), `${o.child_first_name}'s family accepted.`)} className="text-green-700 hover:underline">Accepted</button>
-                            <button onClick={() => decline(o)} className="text-gray-700 hover:underline">Declined</button>
+                            <button onClick={() => setDeclining(o)} className="text-gray-700 hover:underline">Declined</button>
                           </>
                         )}
                         {o.status === 'accepted' && (
@@ -252,6 +255,19 @@ export const WaitlistPage: React.FC = () => {
       {offering && (
         <OfferModal group={offering.group} entry={offering.entry} onClose={() => setOffering(null)}
                     onSaved={() => { setNotice(`Offer sent to ${offering.entry.parent_name}.`); setOffering(null); load(); }} />
+      )}
+      {declining && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Offer declined">
+          <div className="modal-panel max-w-md p-6">
+            <h2 className="text-lg font-semibold text-gray-900">{declining.child_first_name}'s family declined</h2>
+            <p className="mt-2 text-sm text-gray-600">Should they stay on the waitlist? They would go to the back of the line.</p>
+            <div className="mt-6 flex flex-col gap-2">
+              <button type="button" onClick={() => decline(declining, true)} className="rounded-lg bg-primary-600 px-4 py-2.5 font-medium text-white hover:bg-primary-700">Keep on the waitlist</button>
+              <button type="button" onClick={() => decline(declining, false)} className="rounded-lg border border-red-300 px-4 py-2.5 font-medium text-red-700 hover:bg-red-50">Remove from the waitlist</button>
+              <button type="button" onClick={() => setDeclining(null)} className="rounded-lg px-4 py-2.5 font-medium text-gray-700 hover:bg-gray-50">Go back</button>
+            </div>
+          </div>
+        </div>
       )}
     </AdminLayout>
   );

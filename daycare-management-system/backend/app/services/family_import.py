@@ -17,7 +17,6 @@ mapped by hand with a {field: header} mapping.
 import csv
 import io
 import re
-import secrets
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
@@ -332,8 +331,7 @@ def commit(db: Session, analysis: dict, created_by) -> dict:
                 parent = _find_parent(db, g, cache)
                 if parent is None:
                     parent = Parent(first_name=g.first_name, last_name=g.last_name, email=g.email,
-                                    phone_primary=g.phone, is_primary_contact=(i == 0),
-                                    invite_code=secrets.token_urlsafe(32) if g.email else None)
+                                    phone_primary=g.phone, is_primary_contact=(i == 0))
                     db.add(parent)
                     db.flush()
                     created_parents += 1

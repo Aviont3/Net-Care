@@ -1,31 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { inboxService } from '@/services/familyCommsService';
 
 interface AdminSidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  unreadMessages: number;
 }
 
-export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) => {
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose, unreadMessages }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-
-  const [unreadMessages, setUnreadMessages] = useState(0);
-  const isStaff = user?.role === 'admin' || user?.role === 'staff';
-
-  // Unread parent messages badge; refreshes every minute and when the inbox is read.
-  useEffect(() => {
-    if (!isStaff) return;
-    let alive = true;
-    const refresh = () => inboxService.unreadCount().then(r => { if (alive) setUnreadMessages(r.unread); }).catch(() => {});
-    refresh();
-    const timer = window.setInterval(refresh, 60000);
-    window.addEventListener('netcare:inbox-read', refresh);
-    return () => { alive = false; window.clearInterval(timer); window.removeEventListener('netcare:inbox-read', refresh); };
-  }, [isStaff]);
 
   const isActive = (path: string) => {
     return location.pathname === path || location.pathname.startsWith(path + '/');
@@ -241,7 +227,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       {/* Mobile overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-gray-600 bg-opacity-75 z-20 lg:hidden"
+          className="fixed inset-0 bg-gray-600 bg-opacity-75 z-40 lg:hidden"
           onClick={onClose}
         />
       )}
@@ -250,7 +236,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
       <div
         className={`
           fixed inset-y-0 left-0 w-64 bg-gradient-to-b from-primary-800 to-primary-900
-          transform transition-transform duration-300 ease-in-out z-40
+          transform transition-transform duration-300 ease-in-out z-50
           ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
         `}
       >
@@ -265,7 +251,8 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isOpen, onClose }) =
             </Link>
             <button
               onClick={onClose}
-              className="lg:hidden text-white hover:text-gray-200"
+              aria-label="Close menu"
+              className="lg:hidden p-2 text-white hover:text-gray-200"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

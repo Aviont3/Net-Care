@@ -21,6 +21,9 @@ class User(BaseModel):
     # Tokens issued before this moment (UTC) are rejected: "sign out everywhere".
     # Set on custody changes (#26) and usable by future session rules (#31).
     sessions_valid_after = Column(DateTime, nullable=True)
+    # SHA-256 of the latest link for choosing a password, cleared once used.
+    reset_token_hash = Column(String(64), unique=True, index=True, nullable=True)
+    reset_token_expires_at = Column(DateTime, nullable=True)
 
     # Relationships
     credentials = relationship("StaffCredential", back_populates="user", cascade="all, delete-orphan")

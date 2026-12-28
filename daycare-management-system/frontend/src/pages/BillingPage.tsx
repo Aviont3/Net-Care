@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { localToday, parseDay } from '@/utils/dates';
 import { useSearchParams } from 'react-router-dom';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { childrenService } from '@/services/childrenService';
@@ -37,7 +38,7 @@ const STATUS_BADGE: Record<string, string> = {
   failed: 'bg-red-100 text-red-700',
 };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = localToday;
 const errText = (e: any) => {
   const d = e?.response?.data?.detail;
   if (Array.isArray(d)) return d.map((x: any) => x.msg).join('. ');
@@ -65,7 +66,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function useChildren() {
   const [children, setChildren] = useState<Child[]>([]);
   useEffect(() => {
-    childrenService.getChildren({ page_size: 200, is_active: true }).then(r => setChildren(r.children)).catch(() => setChildren([]));
+    childrenService.getAllActive().then(setChildren).catch(() => setChildren([]));
   }, []);
   return children;
 }
@@ -459,7 +460,7 @@ function SubsidiesTab() {
       <div className="space-y-6 lg:col-span-2">
         {(() => {
           const soon = new Date(); soon.setDate(soon.getDate() + 30);
-          const ending = rows.filter(r => r.end_date && new Date(r.end_date) <= soon);
+          const ending = rows.filter(r => r.end_date && parseDay(r.end_date) <= soon);
           return ending.length > 0 ? (
             <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
               Ending within 30 days, renew with the agency: {ending.map(r => `${r.child_name} (${r.agency_name}, ${fmtDate(r.end_date)})`).join('; ')}

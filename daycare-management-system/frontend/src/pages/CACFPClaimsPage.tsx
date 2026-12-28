@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { errorText } from '@/utils/errors';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -88,7 +89,7 @@ export const CACFPClaimsPage: React.FC = () => {
       setSuccess(done);
       await load();
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? 'Something went wrong.');
+      setError(errorText(e, 'Something went wrong.'));
     } finally {
       setBusy(false);
     }

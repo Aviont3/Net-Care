@@ -1,12 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import type { Child, ChildCreate, ChildUpdate, SchoolInfo } from '@/types';
 import { SCHOOL_TRANSPORT_LABELS } from '@/types';
+import { errorText } from '@/utils/errors';
+import { useEscape } from '@/hooks/useEscape';
+import { localToday } from '@/utils/dates';
 import { childrenService } from '@/services/childrenService';
 
 const SCHOOL_KEYS: (keyof SchoolInfo)[] = [
   'school_name', 'school_grade', 'school_teacher', 'school_phone', 'school_address',
   'school_start_time', 'school_dismissal_time', 'school_transport', 'school_notes',
 ];
+
+const blankChild = (): ChildCreate => ({
+  first_name: '',
+  last_name: '',
+  date_of_birth: '',
+  gender: '',
+  allergies: '',
+  dietary_restrictions: '',
+  medical_conditions: '',
+  special_needs: '',
+  photo_url: '',
+  enrollment_date: localToday(),
+  is_active: true,
+});
 
 interface AddEditChildModalProps {
   child?: Child | null;
@@ -23,26 +40,21 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
 }) => {
   const isEditMode = !!child;
 
-  const [formData, setFormData] = useState<ChildCreate>({
-    first_name: '',
-    last_name: '',
-    date_of_birth: '',
-    gender: '',
-    allergies: '',
-    dietary_restrictions: '',
-    medical_conditions: '',
-    special_needs: '',
-    photo_url: '',
-    enrollment_date: new Date().toISOString().split('T')[0],
-    is_active: true,
-  });
+  const [formData, setFormData] = useState<ChildCreate>(blankChild);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  useEscape(isOpen, onClose);
+
   useEffect(() => {
-    if (child) {
+    if (!isOpen) return;
+    setErrors({});
+    setApiError(null);
+    if (!child) {
+      setFormData(blankChild());
+    } else {
       setFormData({
         first_name: child.first_name,
         last_name: child.last_name,
@@ -67,7 +79,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
         school_notes: child.school_notes || '',
       });
     }
-  }, [child]);
+  }, [child, isOpen]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -102,9 +114,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
     if (!formData.date_of_birth) {
       newErrors.date_of_birth = 'Date of birth is required';
     } else {
-      const birthDate = new Date(formData.date_of_birth);
-      const today = new Date();
-      if (birthDate > today) {
+      if (formData.date_of_birth > localToday()) {
         newErrors.date_of_birth = 'Date of birth cannot be in the future';
       }
     }
@@ -155,7 +165,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
       onSuccess();
     } catch (err: any) {
       console.error('Error saving child:', err);
-      setApiError(err.response?.data?.detail || 'Failed to save child information');
+      setApiError(errorText(err, 'Failed to save child information'));
     } finally {
       setSaving(false);
     }
@@ -164,8 +174,8 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50 overflow-y-auto">
-      <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full mx-4 my-8">
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={isEditMode ? 'Edit child' : 'Add child'}>
+      <div className="modal-panel max-w-3xl">
         {/* Header */}
         <div className="px-6 py-4 border-b border-gray-200">
           <div className="flex items-center justify-between">
@@ -174,7 +184,8 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
             </h3>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
+              aria-label="Close"
+              className="p-2 text-gray-400 hover:text-gray-600"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

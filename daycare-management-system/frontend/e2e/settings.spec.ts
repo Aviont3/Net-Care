@@ -32,5 +32,5 @@ test('CSV import previews, then creates the family', async ({ page }) => {
 
   // The imported child now shows up in the children list.
   await page.goto('/children');
-  await expect(page.getByText('Cora').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cora Csvimport' })).toBeVisible();
 });

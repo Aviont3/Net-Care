@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { childrenService } from '@/services/childrenService';
 import { attendanceService } from '@/services/attendanceService';
+import { errorText } from '@/utils/errors';
 import { authService } from '@/services/authService';
 import { kioskLock } from '@/services/kioskLock';
 import { useAuth } from '@/context/AuthContext';
@@ -14,6 +15,7 @@ interface Child {
   last_name: string;
   photo_url?: string;
   is_checked_in: boolean;
+  picked_up: boolean;
   attendance_id?: string; // Store attendance ID for check-out
 }
 
@@ -31,6 +33,9 @@ export const CheckInKiosk: React.FC = () => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const [showScanner, setShowScanner] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
   // Open while someone is picking up; without a child, they start from their pickup code.
   const [pickup, setPickup] = useState<{ child?: Child } | null>(null);
 
@@ -39,7 +44,7 @@ export const CheckInKiosk: React.FC = () => {
       try {
         // Fetch both children and today's attendance in parallel
         const [childrenResponse, attendanceRecords] = await Promise.all([
-          childrenService.getChildren({ is_active: true }),
+          childrenService.getAllActive(),
           attendanceService.getTodayAttendance()
         ]);
 
@@ -49,7 +54,7 @@ export const CheckInKiosk: React.FC = () => {
         );
 
         // Map children with check-in status
-        const childrenWithCheckInStatus = childrenResponse.children.map(child => {
+        const childrenWithCheckInStatus = childrenResponse.map(child => {
           const attendance = attendanceMap.get(child.id);
           return {
             id: child.id,
@@ -57,13 +62,15 @@ export const CheckInKiosk: React.FC = () => {
             last_name: child.last_name,
             photo_url: child.photo_url,
             is_checked_in: attendance ? !attendance.check_out_time : false,
+            picked_up: !!attendance?.check_out_time,
             attendance_id: attendance?.id,
           };
         });
 
         setChildren(childrenWithCheckInStatus);
+        setLoadError('');
       } catch (error) {
-        console.error('Error fetching data:', error);
+        setLoadError(errorText(error, 'Could not load the children.'));
       } finally {
         setLoading(false);
       }
@@ -84,6 +91,8 @@ export const CheckInKiosk: React.FC = () => {
   );
 
   const handleChildClick = (child: Child) => {
+    if (child.picked_up) return;
+    setSaveError('');
     if (child.is_checked_in) {
       setPickup({ child });
       return;
@@ -93,8 +102,10 @@ export const CheckInKiosk: React.FC = () => {
   };
 
   const handleCheckIn = async () => {
-    if (!selectedChild) return;
+    if (!selectedChild || saving) return;
 
+    setSaving(true);
+    setSaveError('');
     try {
       const currentTime = new Date().toTimeString().split(' ')[0]; // HH:MM:SS format
 
@@ -117,10 +128,11 @@ export const CheckInKiosk: React.FC = () => {
       // Close modal
       setShowConfirmModal(false);
       setSelectedChild(null);
-    } catch (error: any) {
-      console.error('Error checking in:', error);
-      alert(error.response?.data?.detail || 'Failed to update attendance. Please try again.');
-      // Don't close modal on error so user can retry
+    } catch (error) {
+      // The pop-up stays open so they can try again.
+      setSaveError(errorText(error, 'Could not save. Please try again.'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -204,7 +216,8 @@ export const CheckInKiosk: React.FC = () => {
               </div>
               <input
                 type="text"
-                placeholder="Search for a child..."
+                aria-label="Search for a child"
+                placeholder="Search for a child"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-lg"
@@ -227,11 +240,14 @@ export const CheckInKiosk: React.FC = () => {
               <button
                 key={child.id}
                 onClick={() => handleChildClick(child)}
+                disabled={child.picked_up}
                 className={`
                   relative p-6 rounded-xl shadow-lg transition-all duration-200 transform hover:scale-105
                   ${child.is_checked_in
                     ? 'bg-green-500 text-white'
-                    : 'bg-white text-gray-900 hover:shadow-xl'
+                    : child.picked_up
+                      ? 'bg-gray-100 text-gray-600'
+                      : 'bg-white text-gray-900 hover:shadow-xl'
                   }
                 `}
               >
@@ -256,7 +272,7 @@ export const CheckInKiosk: React.FC = () => {
                   <p className="font-semibold text-lg">{child.first_name}</p>
                   <p className="font-semibold text-lg">{child.last_name}</p>
                   <p className={`text-sm mt-2 ${child.is_checked_in ? 'text-green-100' : 'text-gray-500'}`}>
-                    {child.is_checked_in ? 'Checked In' : 'Tap to Check In'}
+                    {child.is_checked_in ? 'Checked In' : child.picked_up ? 'Picked up' : 'Tap to Check In'}
                   </p>
                 </div>
               </button>
@@ -264,7 +280,14 @@ export const CheckInKiosk: React.FC = () => {
             </div>
           )}
 
-          {!loading && filteredChildren.length === 0 && (
+          {loadError && (
+            <div role="alert" className="py-12 text-center">
+              <p className="text-lg text-red-700">{loadError}</p>
+              <button type="button" onClick={() => { setLoading(true); fetchData(); }} className="mt-4 rounded-lg bg-primary-600 px-6 py-3 text-lg font-semibold text-white">Try again</button>
+            </div>
+          )}
+
+          {!loading && !loadError && filteredChildren.length === 0 && (
             <div className="text-center py-12">
               <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -278,8 +301,8 @@ export const CheckInKiosk: React.FC = () => {
 
       {/* Confirm Check-In Modal */}
       {showConfirmModal && selectedChild && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm">
+          <div className="modal-panel max-w-md">
             <div className="p-6">
               <h3 className="text-lg font-medium text-gray-900 mb-4">
                 Confirm Check-In
@@ -288,6 +311,7 @@ export const CheckInKiosk: React.FC = () => {
                 Check in{' '}
                 <span className="font-semibold">{selectedChild.first_name} {selectedChild.last_name}</span>?
               </p>
+              {saveError && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{saveError}</p>}
               <div className="flex space-x-3">
                 <button
                   onClick={() => {
@@ -300,7 +324,8 @@ export const CheckInKiosk: React.FC = () => {
                 </button>
                 <button
                   onClick={handleCheckIn}
-                  className="flex-1 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700"
+                  disabled={saving}
+                  className="disabled:opacity-50 flex-1 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700"
                 >
                   Check In
                 </button>

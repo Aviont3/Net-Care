@@ -3,8 +3,9 @@ import { apiRequest } from './api';
 export interface DashboardSummary {
   total_children: number;
   present_today: number;
-  staff_on_duty: number;
-  pending_alerts: number;
+  staff_accounts: number;
+  incidents_to_notify: number;
+  compliance_alerts: number;
   attendance_percentage: number;
   absent_today?: number;
 }

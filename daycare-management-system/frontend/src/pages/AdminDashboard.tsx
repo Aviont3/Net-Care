@@ -36,51 +36,28 @@ export const AdminDashboard: React.FC = () => {
 
   const fmt = (n: number | undefined) => loading ? '...' : (n ?? 0).toString();
 
+  const isAdmin = user?.role === 'admin';
+  const toNotify = summary?.incidents_to_notify ?? 0;
+  const alerts = summary?.compliance_alerts ?? 0;
   const stats = [
+    { name: 'Children enrolled', value: fmt(summary?.total_children), note: '', link: '/children' },
     {
-      name: 'Total Children',
-      value: fmt(summary?.total_children),
-      change: '',
-      icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-      ),
-      color: 'bg-blue-500',
-    },
-    {
-      name: 'Present Today',
+      name: 'Here now',
       value: fmt(summary?.present_today),
-      change: summary ? `${summary.attendance_percentage}%${summary.absent_today ? ` · ${summary.absent_today} reported out` : ''}` : '',
-      icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      ),
-      color: 'bg-green-500',
+      note: summary?.absent_today ? `${summary.absent_today} reported out today` : '',
+      link: '/attendance',
     },
     {
-      name: 'Staff On Duty',
-      value: fmt(summary?.staff_on_duty),
-      change: '',
-      icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      ),
-      color: 'bg-purple-500',
+      name: 'Needs attention',
+      value: fmt(toNotify + alerts),
+      note: [
+        toNotify && `${toNotify} incident${toNotify === 1 ? '' : 's'}: tell the parents`,
+        alerts && `${alerts} compliance alert${alerts === 1 ? '' : 's'}`,
+      ].filter(Boolean).join(', '),
+      link: alerts && !toNotify ? '/compliance' : '/incidents',
+      urgent: toNotify + alerts > 0,
     },
-    {
-      name: 'Pending Alerts',
-      value: fmt(summary?.pending_alerts),
-      change: '',
-      icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-        </svg>
-      ),
-      color: 'bg-yellow-500',
-    },
+    { name: 'Staff accounts', value: fmt(summary?.staff_accounts), note: '', link: isAdmin ? '/settings' : undefined },
   ];
 
   const quickActions = [
@@ -116,19 +93,20 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-        {stats.map(stat => (
-          <div key={stat.name} className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <p className="text-sm font-medium text-gray-600">{stat.name}</p>
-                <p className="mt-2 text-3xl font-bold text-gray-900">{stat.value}</p>
-                {stat.change && <p className="mt-2 text-sm font-medium text-gray-600">{stat.change}</p>}
-              </div>
-              <div className={`${stat.color} p-3 rounded-lg text-white`}>{stat.icon}</div>
-            </div>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 mb-8">
+        {stats.map(stat => {
+          const className = `block rounded-xl border bg-white p-4 shadow-sm sm:p-6 ${stat.urgent ? 'border-amber-400' : 'border-gray-100'} ${stat.link ? 'hover:shadow-md' : ''}`;
+          const content = (
+            <>
+              <span className="block text-sm font-medium text-gray-600">{stat.name}</span>
+              <span className="mt-1 block text-3xl font-bold text-gray-900">{stat.value}</span>
+              {stat.note && <span className={`mt-1 block text-sm ${stat.urgent ? 'font-medium text-amber-800' : 'text-gray-600'}`}>{stat.note}</span>}
+            </>
+          );
+          return stat.link
+            ? <Link key={stat.name} to={stat.link} className={className}>{content}</Link>
+            : <div key={stat.name} className={className}>{content}</div>;
+        })}
       </div>
 
       {/* CACFP: money coming in from the food program */}
