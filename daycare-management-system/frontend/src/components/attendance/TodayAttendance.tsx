@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { PickupDialog } from '@/components/checkin/PickupDialog';
 import { useAuth } from '@/context/AuthContext';
 import { useEscape } from '@/hooks/useEscape';
 import { attendanceService } from '@/services/attendanceService';
@@ -18,6 +19,8 @@ interface Row {
   status: Status;
 }
 
+type Leaving = Pick<Child, 'id' | 'first_name' | 'last_name'> & { attendance_id: string };
+
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'all', label: 'All' },
   { key: 'expected', label: 'Not here yet' },
@@ -26,7 +29,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'out', label: 'Reported out' },
 ];
 
-/** Today's roster: one tap checks a child in, two check them out. */
+/** Today's roster: one tap checks a child in; leaving asks who is picking up. */
 export const TodayAttendance: React.FC = () => {
   const { user } = useAuth();
   const [children, setChildren] = useState<Child[]>([]);
@@ -39,10 +42,8 @@ export const TodayAttendance: React.FC = () => {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState<Row | null>(null);
-  const [pickupName, setPickupName] = useState('');
-
-  const closeCheckout = () => { setLeaving(null); setPickupName(''); setError(''); };
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const closeCheckout = () => setLeaving(null);
   useEscape(!!leaving, closeCheckout);
 
   const load = useCallback(async () => {
@@ -107,27 +108,6 @@ export const TodayAttendance: React.FC = () => {
     }
   };
 
-  const checkOut = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!leaving?.record) return;
-    const { child, record } = leaving;
-    setBusyId(child.id);
-    setError('');
-    try {
-      const updated = await attendanceService.checkOut(record.id, {
-        check_out_time: localTime(),
-        check_out_by_name: pickupName.trim(),
-      });
-      setRecords(rs => rs.map(r => (r.id === updated.id ? updated : r)));
-      setNotice(`${child.first_name} checked out at ${fmtTime(updated.check_out_time)}.`);
-      closeCheckout();
-    } catch (err) {
-      setError(errorText(err, `Could not check out ${child.first_name}. Try again.`));
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const detail = (r: Row) => {
     if (r.status === 'here') return `Here since ${fmtTime(r.record!.check_in_time)}`;
     if (r.status === 'left') return `Left at ${fmtTime(r.record!.check_out_time)}`;
@@ -162,7 +142,7 @@ export const TodayAttendance: React.FC = () => {
       </div>
 
       {notice && <p role="status" className="mb-3 rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800">{notice}</p>}
-      {error && !leaving && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}
 
       {visible.length === 0 ? (
         <p className="rounded-lg border border-gray-200 bg-white py-10 text-center text-gray-500">
@@ -179,7 +159,7 @@ export const TodayAttendance: React.FC = () => {
                 {r.child.allergies && <p className="text-sm font-medium text-red-700">Allergies: {r.child.allergies}</p>}
               </div>
               {r.status === 'here' ? (
-                <button type="button" onClick={() => { setNotice(''); setError(''); setLeaving(r); }} disabled={busyId !== null}
+                <button type="button" onClick={() => { setNotice(''); setError(''); setLeaving({ id: r.child.id, first_name: r.child.first_name, last_name: r.child.last_name, attendance_id: r.record!.id }); }} disabled={busyId !== null}
                   aria-label={`Check out ${r.child.first_name} ${r.child.last_name}`}
                   className="min-h-[44px] shrink-0 rounded-lg border border-gray-300 px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50">
                   Check out
@@ -196,25 +176,7 @@ export const TodayAttendance: React.FC = () => {
         </ul>
       )}
 
-      {leaving && (
-        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`Check out ${leaving.child.first_name}`}>
-          <form onSubmit={checkOut} className="modal-panel max-w-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900">Check out {leaving.child.first_name} {leaving.child.last_name}</h2>
-            <label className="mt-4 block text-sm font-medium text-gray-700">
-              Who is picking up?
-              <input required autoFocus value={pickupName} onChange={e => setPickupName(e.target.value)} placeholder="Full name"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 font-normal" />
-            </label>
-            <p className="mt-2 text-sm text-gray-500">Enter a parent or guardian who may pick up. Anyone else needs a parent's signature at the kiosk.</p>
-            {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-            <div className="mt-5 flex gap-3">
-              <button type="button" onClick={closeCheckout} className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 font-medium text-gray-700">Cancel</button>
-              <button type="submit" disabled={busyId !== null || !pickupName.trim()}
-                className="flex-1 rounded-lg bg-primary-600 px-4 py-2.5 font-medium text-white hover:bg-primary-700 disabled:opacity-50">Check out</button>
-            </div>
-          </form>
-        </div>
-      )}
+      {leaving && <PickupDialog child={leaving} onClose={closeCheckout} onChanged={load} />}
     </div>
   );
 };
