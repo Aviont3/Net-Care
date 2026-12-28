@@ -23,6 +23,7 @@ import { BillingPage } from '@/pages/BillingPage';
 import { LicensingReportPage } from '@/pages/LicensingReportPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { PricingPage } from '@/pages/PricingPage';
+import { StartTrialPage } from '@/pages/StartTrialPage';
 import { EnrollFamilyWizard } from '@/pages/EnrollFamilyWizard';
 import { EnrollmentSettingsPage } from '@/pages/EnrollmentSettingsPage';
 import { EnrollmentPipelinePage } from '@/pages/EnrollmentPipelinePage';
@@ -51,6 +52,7 @@ function App() {
           <Route path="/inquire" element={<InquiryPage />} />
           <Route path="/waitlist/status/:token" element={<WaitlistStatusPage />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/start-trial" element={<StartTrialPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
 

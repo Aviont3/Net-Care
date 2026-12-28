@@ -44,6 +44,8 @@ const BLANK_EC: EmergencyContact = {
 };
 
 const STEPS = ['Guardians', 'Children', 'Emergency Contacts', 'Review & Submit'];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_EMERGENCY_CONTACTS = 2;
 
 // ── Sub-forms ─────────────────────────────────────────────────
 
@@ -68,7 +70,10 @@ export const EnrollFamilyWizard: React.FC = () => {
   const [step, setStep] = useState(0);
   const [guardians, setGuardians] = useState<Guardian[]>([{ ...BLANK_GUARDIAN, is_primary_contact: true }]);
   const [children, setChildren] = useState<ChildData[]>([BLANK_CHILD()]);
-  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([{ ...BLANK_EC, priority_order: 1 }]);
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([
+    { ...BLANK_EC, priority_order: 1 },
+    { ...BLANK_EC, priority_order: 2 },
+  ]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -113,7 +118,9 @@ export const EnrollFamilyWizard: React.FC = () => {
   const setEC = (i: number, patch: Partial<EmergencyContact>) =>
     setEmergencyContacts(ecs => ecs.map((e, idx) => idx === i ? { ...e, ...patch } : e));
   const addEC = () => setEmergencyContacts(ecs => [...ecs, { ...BLANK_EC, priority_order: ecs.length + 1 }]);
-  const removeEC = (i: number) => setEmergencyContacts(ecs => ecs.filter((_, idx) => idx !== i));
+  const removeEC = (i: number) => setEmergencyContacts(ecs =>
+    ecs.filter((_, idx) => idx !== i).map((ec, idx) => ({ ...ec, priority_order: idx + 1 })),
+  );
 
   // ── Validation ──
   const validateStep = () => {
@@ -121,6 +128,9 @@ export const EnrollFamilyWizard: React.FC = () => {
       for (const g of guardians) {
         if (!g.first_name || !g.last_name || !g.phone_primary) {
           setError('Each guardian needs a first name, last name, and primary phone.'); return false;
+        }
+        if (g.email.trim() && !EMAIL_RE.test(g.email.trim())) {
+          setError('Enter a valid email address, or leave email blank.'); return false;
         }
       }
     }
@@ -132,7 +142,7 @@ export const EnrollFamilyWizard: React.FC = () => {
       }
     }
     if (step === 2) {
-      if (emergencyContacts.length < 2) {
+      if (emergencyContacts.length < MIN_EMERGENCY_CONTACTS) {
         setError('DCFS requires at least 2 emergency contacts.'); return false;
       }
       for (const ec of emergencyContacts) {
@@ -171,7 +181,7 @@ export const EnrollFamilyWizard: React.FC = () => {
 
   return (
     <AdminLayout>
-      <div className="max-w-2xl mx-auto">
+      <div className="mx-auto min-w-0 max-w-2xl">
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-900">Enroll a Family</h1>
           <p className="mt-1 text-gray-600">Add guardians, children, and emergency contacts in one step.</p>
@@ -184,21 +194,21 @@ export const EnrollFamilyWizard: React.FC = () => {
         </div>
 
         {/* Step indicator */}
-        <div className="flex items-center mb-8">
+        <div className="mb-8 flex w-full min-w-0 items-start">
           {STEPS.map((label, i) => (
             <React.Fragment key={label}>
-              <div className="flex flex-col items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${i < step ? 'bg-primary-600 text-white' : i === step ? 'bg-primary-600 text-white ring-4 ring-primary-100' : 'bg-gray-200 text-gray-500'}`}>
+              <div className="flex min-w-0 flex-1 flex-col items-center px-0.5">
+                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${i < step ? 'bg-primary-600 text-white' : i === step ? 'bg-primary-600 text-white ring-4 ring-primary-100' : 'bg-gray-200 text-gray-500'}`}>
                   {i < step ? '✓' : i + 1}
                 </div>
-                <span className={`mt-1 text-xs whitespace-nowrap ${i === step ? 'text-primary-600 font-medium' : 'text-gray-400'}`}>{label}</span>
+                <span className={`mt-1 w-full text-center text-[11px] leading-tight sm:text-xs ${i === step ? 'font-medium text-primary-600' : 'text-gray-400'}`}>{label}</span>
               </div>
-              {i < STEPS.length - 1 && <div className={`flex-1 h-0.5 mx-2 mb-4 ${i < step ? 'bg-primary-600' : 'bg-gray-200'}`} />}
+              {i < STEPS.length - 1 && <div className={`mt-4 h-0.5 w-2 shrink-0 sm:w-4 ${i < step ? 'bg-primary-600' : 'bg-gray-200'}`} />}
             </React.Fragment>
           ))}
         </div>
 
-        {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
+        {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
 
@@ -222,7 +232,7 @@ export const EnrollFamilyWizard: React.FC = () => {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {field('First Name', inp({ value: g.first_name, onChange: e => setGuardian(i, { first_name: e.target.value }), placeholder: 'Sarah' }), true)}
                     {field('Last Name', inp({ value: g.last_name, onChange: e => setGuardian(i, { last_name: e.target.value }), placeholder: 'Johnson' }), true)}
-                    {field('Email', inp({ type: 'email', value: g.email, onChange: e => setGuardian(i, { email: e.target.value }), placeholder: 'sarah@email.com' }))}
+                    {field('Email', inp({ type: 'email', value: g.email, onChange: e => setGuardian(i, { email: e.target.value }), placeholder: 'sarah@email.com', autoComplete: 'email' }))}
                     {field('Primary Phone', inp({ value: g.phone_primary, onChange: e => setGuardian(i, { phone_primary: e.target.value }), placeholder: '312-555-0123' }), true)}
                     {field('Secondary Phone', inp({ value: g.phone_secondary, onChange: e => setGuardian(i, { phone_secondary: e.target.value }) }))}
                     {field('Employer', inp({ value: g.employer, onChange: e => setGuardian(i, { employer: e.target.value }) }))}
@@ -297,7 +307,7 @@ export const EnrollFamilyWizard: React.FC = () => {
                 <div key={i} className="p-4 border border-gray-200 rounded-xl">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="font-semibold text-gray-800">Contact #{ec.priority_order}</h3>
-                    {emergencyContacts.length > 1 && (
+                    {emergencyContacts.length > MIN_EMERGENCY_CONTACTS && (
                       <button onClick={() => removeEC(i)} className="text-red-500 text-xs hover:underline">Remove</button>
                     )}
                   </div>

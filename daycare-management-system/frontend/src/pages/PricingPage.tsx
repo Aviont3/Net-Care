@@ -58,7 +58,7 @@ const PlanCard: React.FC<{ plan: Plan }> = ({ plan }) => {
         ))}
       </ul>
 
-      <Link to={plan.monthly === null ? '/register?plan=multisite' : `/register?plan=${plan.id}`}
+      <Link to={plan.monthly === null ? '/start-trial?plan=multisite' : `/start-trial?plan=${plan.id}`}
         className={`mt-6 block rounded-lg px-4 py-2.5 text-center text-sm font-semibold ${plan.highlight ? 'bg-primary-600 text-white hover:bg-primary-700' : 'border border-primary-600 text-primary-700 hover:bg-primary-50'}`}>
         {plan.monthly === null ? 'Contact us' : `Start ${TRIAL_DAYS}-day free trial`}
       </Link>

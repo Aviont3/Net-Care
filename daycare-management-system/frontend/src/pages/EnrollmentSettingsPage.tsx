@@ -75,6 +75,8 @@ const AgeGroupsTab: React.FC = () => {
     setForm(f => ({ ...f, [field]: Number(e.target.value) }));
 
   const totalCap = groups.reduce((s, g) => s + g.licensed_capacity, 0);
+  const totalEnrolled = groups.reduce((s, g) => s + g.enrolled_count, 0);
+  const totalHeld = groups.reduce((s, g) => s + g.held_spots, 0);
   const totalOpen = groups.reduce((s, g) => s + g.open_spots, 0);
 
   return (
@@ -89,14 +91,15 @@ const AgeGroupsTab: React.FC = () => {
               <th className="text-left px-4 py-3 font-medium">Ages</th>
               <th className="text-right px-4 py-3 font-medium">Capacity</th>
               <th className="text-right px-4 py-3 font-medium">Enrolled</th>
+              <th className="text-right px-4 py-3 font-medium">Held</th>
               <th className="text-right px-4 py-3 font-medium">Open spots</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {loading && <tr><td colSpan={6} className="px-4 py-6 text-center text-gray-500">Loading…</td></tr>}
+            {loading && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-500">Loading…</td></tr>}
             {!loading && groups.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-6 text-center text-gray-500">No age groups yet. Add your licensed groups below.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-500">No age groups yet. Add your licensed groups below.</td></tr>
             )}
             {groups.map(g => (
               <tr key={g.id}>
@@ -104,6 +107,7 @@ const AgeGroupsTab: React.FC = () => {
                 <td className="px-4 py-3 text-gray-600">{ageLabel(g.min_age_months)} to {ageLabel(g.max_age_months)}</td>
                 <td className="px-4 py-3 text-right">{g.licensed_capacity}</td>
                 <td className="px-4 py-3 text-right">{g.enrolled_count}</td>
+                <td className="px-4 py-3 text-right">{g.held_spots}</td>
                 <td className="px-4 py-3 text-right">
                   <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${g.open_spots > 0 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
                     {g.open_spots}
@@ -121,7 +125,8 @@ const AgeGroupsTab: React.FC = () => {
               <tr>
                 <td className="px-4 py-3" colSpan={2}>Total</td>
                 <td className="px-4 py-3 text-right">{totalCap}</td>
-                <td className="px-4 py-3 text-right">{totalCap - totalOpen}</td>
+                <td className="px-4 py-3 text-right">{totalEnrolled}</td>
+                <td className="px-4 py-3 text-right">{totalHeld}</td>
                 <td className="px-4 py-3 text-right">{totalOpen}</td>
                 <td />
               </tr>
@@ -129,7 +134,7 @@ const AgeGroupsTab: React.FC = () => {
           )}
         </table>
       </div>
-      <p className="text-xs text-gray-500">Enrolled counts active children by their age today. A child counts in a group from its starting age up to, but not including, its ending age.</p>
+      <p className="text-xs text-gray-500">Enrolled counts active children by their age today. Held spots are open or accepted waitlist offers. Open spots = capacity − enrolled − held. A child counts in a group from its starting age up to, but not including, its ending age.</p>
 
       <form onSubmit={save} className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
         <label className="col-span-2 md:col-span-1 text-sm">
@@ -288,10 +293,12 @@ const InquiryFormTab: React.FC = () => {
       <p className="text-sm text-gray-600">Families fill in this form to join your pipeline. Each inquiry lands in the Inquiry column on the Enrollment page and gets the "Inquiry received" email.</p>
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
         <h3 className="font-semibold text-gray-900">Share a link</h3>
-        <div className="flex gap-2">
-          <input readOnly value={link} className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50" aria-label="Inquiry form link" />
-          <button onClick={() => copy(link, 'link')} className="border border-gray-300 rounded-lg px-3 py-2 text-sm">{copied === 'link' ? 'Copied' : 'Copy'}</button>
-          <a href={link} target="_blank" rel="noreferrer" className="border border-gray-300 rounded-lg px-3 py-2 text-sm">Open</a>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input readOnly value={link} className="min-w-0 w-full flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50" aria-label="Inquiry form link" />
+          <div className="flex shrink-0 gap-2">
+            <button onClick={() => copy(link, 'link')} className="border border-gray-300 rounded-lg px-3 py-2 text-sm">{copied === 'link' ? 'Copied' : 'Copy'}</button>
+            <a href={link} target="_blank" rel="noreferrer" className="border border-gray-300 rounded-lg px-3 py-2 text-sm">Open</a>
+          </div>
         </div>
       </div>
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
@@ -313,7 +320,7 @@ export const EnrollmentSettingsPage: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Enrollment settings</h1>
           <p className="text-gray-600 text-sm mt-1">Set your licensed age groups and the emails families get as they move through the waitlist.</p>
         </div>
-        <div className="flex gap-2 border-b border-gray-200">
+        <div className="flex flex-wrap gap-2 border-b border-gray-200">
           {([['groups', 'Age groups and capacity'], ['emails', 'Waitlist emails'], ['form', 'Inquiry form']] as [Tab, string][]).map(([id, label]) => (
             <button key={id} onClick={() => setTab(id)}
                     className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>

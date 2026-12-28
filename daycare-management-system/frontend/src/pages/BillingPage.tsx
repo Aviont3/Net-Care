@@ -45,7 +45,7 @@ const errText = (e: any) => {
   return d ?? 'Something went wrong.';
 };
 
-const input = 'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500';
+const input = 'box-border w-full min-w-0 max-w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500';
 const btn = 'rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50';
 const primaryBtn = `${btn} bg-primary-600 text-white hover:bg-primary-700`;
 const ghostBtn = `${btn} border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`;
@@ -56,7 +56,7 @@ function Badge({ status }: { status: string }) {
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block text-sm">
+    <label className="block min-w-0 text-sm">
       <span className="mb-1 block font-medium text-gray-700">{label}</span>
       {children}
     </label>
@@ -351,8 +351,8 @@ function PlansTab() {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <form onSubmit={submit} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
+    <div className="grid min-w-0 gap-6 lg:grid-cols-3">
+      <form onSubmit={submit} className="min-w-0 space-y-3 rounded-xl border border-gray-200 bg-white p-4">
         <h2 className="font-semibold text-gray-900">Add a tuition plan</h2>
         <Field label="Child">
           <select required className={input} value={form.child_id} onChange={e => setForm({ ...form, child_id: e.target.value })}>
@@ -371,7 +371,7 @@ function PlansTab() {
         {err && <p className="text-sm text-red-700">{err}</p>}
         <button type="submit" className={primaryBtn}>Save plan</button>
       </form>
-      <div className="space-y-4 lg:col-span-2">
+      <div className="min-w-0 space-y-4 lg:col-span-2">
       {children.length > 0 && (() => {
         const withPlan = new Set(plans.map(p => p.child_id));
         const missing = children.filter(c => !withPlan.has(c.id));
@@ -381,7 +381,7 @@ function PlansTab() {
           </p>
         ) : null;
       })()}
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+      <div className="min-w-0 overflow-x-auto rounded-xl border border-gray-200 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th className="px-4 py-2">Child</th><th className="px-4 py-2">Plan</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Since</th><th /></tr></thead>
           <tbody>
