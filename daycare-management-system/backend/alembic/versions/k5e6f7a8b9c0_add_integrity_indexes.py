@@ -1,7 +1,7 @@
 """add uniqueness and lookup indexes for attendance, billing and audit
 
 Revision ID: k5e6f7a8b9c0
-Revises: j4d5e6f7a8b9
+Revises: c7e1f09a4b22
 Create Date: 2026-12-28 10:00:00.000000
 """
 from typing import Sequence, Union
@@ -10,7 +10,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "k5e6f7a8b9c0"
-down_revision: Union[str, None] = "j4d5e6f7a8b9"
+down_revision: Union[str, None] = "c7e1f09a4b22"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

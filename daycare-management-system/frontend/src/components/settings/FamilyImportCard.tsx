@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { errorText } from '@/utils/errors';
 import { familyImportService, type ImportPreview, type ImportResult, type ImportRow } from '@/services/familyImportService';
 
 const STATUS: Record<ImportRow['status'], { label: string; cls: string }> = {
@@ -7,7 +8,6 @@ const STATUS: Record<ImportRow['status'], { label: string; cls: string }> = {
   error: { label: 'Needs fixing', cls: 'bg-red-100 text-red-700' },
 };
 
-const errorText = (e: any, fallback: string) => e?.response?.data?.detail ?? fallback;
 
 /**
  * Import children, guardians and emergency contacts from another app's CSV

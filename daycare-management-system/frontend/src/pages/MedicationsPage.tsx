@@ -9,26 +9,25 @@ import {
   type MedicationLogCreate,
 } from '@/services/medicationService';
 import type { Child } from '@/types';
+import { daysUntil, fmtDay, localTime, localToday } from '@/utils/dates';
 
 type Tab = 'authorizations' | 'log' | 'history';
 
-const today = new Date().toISOString().split('T')[0];
-const nowTime = new Date().toTimeString().slice(0, 5);
-
-const EMPTY_AUTH: MedicationAuthorizationCreate = {
+// Functions, so a page left open overnight does not keep yesterday's date.
+const emptyAuth = (): MedicationAuthorizationCreate => ({
   child_id: '', medication_name: '', dosage: '', frequency: '',
-  administration_instructions: '', start_date: today, end_date: '', prescribing_doctor: '',
-};
+  administration_instructions: '', start_date: localToday(), end_date: '', prescribing_doctor: '',
+});
 
-const EMPTY_LOG: MedicationLogCreate = {
-  child_id: '', authorization_id: '', administration_date: today,
-  administration_time: nowTime, dosage_given: '', notes: '',
-};
+const emptyLog = (): MedicationLogCreate => ({
+  child_id: '', authorization_id: '', administration_date: localToday(),
+  administration_time: localTime(), dosage_given: '', notes: '',
+});
 
 function authStatus(auth: MedicationAuthorization): 'expired' | 'expiring' | 'active' {
   if (!auth.is_active) return 'expired';
   if (!auth.end_date) return 'active';
-  const diff = (new Date(auth.end_date).getTime() - Date.now()) / 86400000;
+  const diff = daysUntil(auth.end_date);
   if (diff < 0) return 'expired';
   if (diff <= 7) return 'expiring';
   return 'active';
@@ -55,8 +54,8 @@ export const MedicationsPage: React.FC = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const [authForm, setAuthForm] = useState<MedicationAuthorizationCreate>(EMPTY_AUTH);
-  const [logForm, setLogForm] = useState<MedicationLogCreate>(EMPTY_LOG);
+  const [authForm, setAuthForm] = useState<MedicationAuthorizationCreate>(emptyAuth());
+  const [logForm, setLogForm] = useState<MedicationLogCreate>(emptyLog());
   const [showAuthForm, setShowAuthForm] = useState(false);
 
   // History filters
@@ -77,11 +76,11 @@ export const MedicationsPage: React.FC = () => {
     const init = async () => {
       try {
         const [childRes, authRes, logRes] = await Promise.all([
-          childrenService.getChildren({ is_active: true, page_size: 200 }),
+          childrenService.getAllActive(),
           medicationService.getAuthorizations(),
           medicationService.getLogs(),
         ]);
-        setChildren(childRes.children);
+        setChildren(childRes);
         setAuthorizations(authRes);
         setLogs(logRes);
       } catch { setError('Failed to load data.'); }
@@ -119,7 +118,7 @@ export const MedicationsPage: React.FC = () => {
       const payload = { ...authForm, end_date: authForm.end_date || undefined, prescribing_doctor: authForm.prescribing_doctor || undefined };
       const created = await medicationService.createAuthorization(payload);
       setAuthorizations(prev => [created, ...prev]);
-      setAuthForm(EMPTY_AUTH);
+      setAuthForm(emptyAuth());
       setShowAuthForm(false);
       flash('Authorization added.');
     } catch { setError('Failed to save authorization.'); }
@@ -136,7 +135,7 @@ export const MedicationsPage: React.FC = () => {
       const payload = { ...logForm, notes: logForm.notes || undefined };
       const created = await medicationService.createLog(payload);
       setLogs(prev => [created, ...prev]);
-      setLogForm({ ...EMPTY_LOG, administration_date: today, administration_time: new Date().toTimeString().slice(0, 5) });
+      setLogForm(emptyLog());
       flash('Dose logged successfully.');
       setTab('history');
     } catch { setError('Failed to log dose. Check authorization dates.'); }
@@ -144,7 +143,7 @@ export const MedicationsPage: React.FC = () => {
   };
 
   const startLogDose = (auth: MedicationAuthorization) => {
-    setLogForm({ ...EMPTY_LOG, authorization_id: auth.id, child_id: auth.child_id, dosage_given: auth.dosage, administration_date: today, administration_time: new Date().toTimeString().slice(0, 5) });
+    setLogForm({ ...emptyLog(), authorization_id: auth.id, child_id: auth.child_id, dosage_given: auth.dosage });
     setTab('log');
   };
 
@@ -203,50 +202,50 @@ export const MedicationsPage: React.FC = () => {
                   <h3 className="text-base font-semibold text-gray-900 mb-4">New Medication Authorization</h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
-                      <select name="child_id" value={authForm.child_id} onChange={handleAuthChange}
+                      <label htmlFor="f-child-id" className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
+                      <select id="f-child-id" name="child_id" value={authForm.child_id} onChange={handleAuthChange}
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                         <option value="">Select child...</option>
                         {children.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Medication Name *</label>
-                      <input type="text" name="medication_name" value={authForm.medication_name} onChange={handleAuthChange}
+                      <label htmlFor="f-medication-name" className="block text-sm font-medium text-gray-700 mb-1">Medication Name *</label>
+                      <input id="f-medication-name" type="text" name="medication_name" value={authForm.medication_name} onChange={handleAuthChange}
                         placeholder="e.g. Amoxicillin"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Dosage *</label>
-                      <input type="text" name="dosage" value={authForm.dosage} onChange={handleAuthChange}
+                      <label htmlFor="f-dosage" className="block text-sm font-medium text-gray-700 mb-1">Dosage *</label>
+                      <input id="f-dosage" type="text" name="dosage" value={authForm.dosage} onChange={handleAuthChange}
                         placeholder="e.g. 250mg"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Frequency *</label>
-                      <input type="text" name="frequency" value={authForm.frequency} onChange={handleAuthChange}
+                      <label htmlFor="f-frequency" className="block text-sm font-medium text-gray-700 mb-1">Frequency *</label>
+                      <input id="f-frequency" type="text" name="frequency" value={authForm.frequency} onChange={handleAuthChange}
                         placeholder="e.g. Twice daily"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Start Date *</label>
-                      <input type="date" name="start_date" value={authForm.start_date} onChange={handleAuthChange}
+                      <label htmlFor="f-start-date" className="block text-sm font-medium text-gray-700 mb-1">Start Date *</label>
+                      <input id="f-start-date" type="date" name="start_date" value={authForm.start_date} onChange={handleAuthChange}
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-                      <input type="date" name="end_date" value={authForm.end_date} onChange={handleAuthChange}
+                      <label htmlFor="f-end-date" className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                      <input id="f-end-date" type="date" name="end_date" value={authForm.end_date} onChange={handleAuthChange}
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Prescribing Doctor</label>
-                      <input type="text" name="prescribing_doctor" value={authForm.prescribing_doctor} onChange={handleAuthChange}
+                      <label htmlFor="f-prescribing-doctor" className="block text-sm font-medium text-gray-700 mb-1">Prescribing Doctor</label>
+                      <input id="f-prescribing-doctor" type="text" name="prescribing_doctor" value={authForm.prescribing_doctor} onChange={handleAuthChange}
                         placeholder="Dr. Smith"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Administration Instructions *</label>
-                      <input type="text" name="administration_instructions" value={authForm.administration_instructions} onChange={handleAuthChange}
+                      <label htmlFor="f-administration-instructions" className="block text-sm font-medium text-gray-700 mb-1">Administration Instructions *</label>
+                      <input id="f-administration-instructions" type="text" name="administration_instructions" value={authForm.administration_instructions} onChange={handleAuthChange}
                         placeholder="e.g. Give with food at 12pm"
                         className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>
@@ -281,7 +280,7 @@ export const MedicationsPage: React.FC = () => {
                           <div><span className="font-medium">Dosage:</span> {auth.dosage}</div>
                           <div><span className="font-medium">Frequency:</span> {auth.frequency}</div>
                           <div><span className="font-medium">Instructions:</span> {auth.administration_instructions}</div>
-                          {auth.end_date && <div><span className="font-medium">Expires:</span> {auth.end_date}</div>}
+                          {auth.end_date && <div><span className="font-medium">Expires:</span> {fmtDay(auth.end_date)}</div>}
                           {auth.prescribing_doctor && <div><span className="font-medium">Dr:</span> {auth.prescribing_doctor}</div>}
                         </dl>
                         {status !== 'expired' && (
@@ -304,8 +303,8 @@ export const MedicationsPage: React.FC = () => {
               <form onSubmit={submitLog} className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
                 <h2 className="text-lg font-semibold text-gray-900">Log Dose</h2>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Medication *</label>
-                  <select name="authorization_id" value={logForm.authorization_id} onChange={handleLogChange}
+                  <label htmlFor="f-authorization-id" className="block text-sm font-medium text-gray-700 mb-1">Medication *</label>
+                  <select id="f-authorization-id" name="authorization_id" value={logForm.authorization_id} onChange={handleLogChange}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                     <option value="">Select medication...</option>
                     {authorizations.filter(a => authStatus(a) !== 'expired').map(a => (
@@ -314,26 +313,26 @@ export const MedicationsPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Dosage Given *</label>
-                  <input type="text" name="dosage_given" value={logForm.dosage_given} onChange={handleLogChange}
+                  <label htmlFor="f-dosage-given" className="block text-sm font-medium text-gray-700 mb-1">Dosage Given *</label>
+                  <input id="f-dosage-given" type="text" name="dosage_given" value={logForm.dosage_given} onChange={handleLogChange}
                     placeholder="e.g. 250mg"
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
-                    <input type="date" name="administration_date" value={logForm.administration_date} onChange={handleLogChange}
+                    <label htmlFor="f-administration-date" className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+                    <input id="f-administration-date" type="date" name="administration_date" value={logForm.administration_date} onChange={handleLogChange}
                       className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Time *</label>
-                    <input type="time" name="administration_time" value={logForm.administration_time} onChange={handleLogChange}
+                    <label htmlFor="f-administration-time" className="block text-sm font-medium text-gray-700 mb-1">Time *</label>
+                    <input id="f-administration-time" type="time" name="administration_time" value={logForm.administration_time} onChange={handleLogChange}
                       className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-                  <textarea name="notes" value={logForm.notes} onChange={handleLogChange} rows={2}
+                  <label htmlFor="f-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                  <textarea id="f-notes" name="notes" value={logForm.notes} onChange={handleLogChange} rows={2}
                     placeholder="Any observations..."
                     className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
                 </div>
@@ -382,7 +381,7 @@ export const MedicationsPage: React.FC = () => {
                     <tbody className="divide-y divide-gray-100">
                       {filteredLogs.map(log => (
                         <tr key={log.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-gray-900">{log.administration_date}</td>
+                          <td className="px-4 py-3 text-gray-900">{fmtDay(log.administration_date)}</td>
                           <td className="px-4 py-3 text-gray-700">{formatTime(log.administration_time)}</td>
                           <td className="px-4 py-3 font-medium text-gray-900">{childName(log.child_id)}</td>
                           <td className="px-4 py-3 text-gray-700">{authName(log.authorization_id)}</td>

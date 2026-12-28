@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from '@/context/AuthContext';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { AdminDashboard } from '@/pages/AdminDashboard';
 import { CheckInKiosk } from '@/pages/CheckInKiosk';
 import { ChildrenPage } from '@/pages/ChildrenPage';
@@ -30,10 +32,12 @@ import { WaitlistStatusPage } from '@/pages/WaitlistStatusPage';
 import { TermsPage } from '@/pages/TermsPage';
 import { PrivacyPage } from '@/pages/PrivacyPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { IdleTimeout } from '@/components/auth/IdleTimeout';
 
 function App() {
   return (
+    <ErrorBoundary>
     <Router>
       <AuthProvider>
         <IdleTimeout />
@@ -41,6 +45,8 @@ function App() {
           {/* Public Routes */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/kiosk" element={<CheckInKiosk />} />
           <Route path="/inquire" element={<InquiryPage />} />
           <Route path="/waitlist/status/:token" element={<WaitlistStatusPage />} />
@@ -246,6 +252,7 @@ function App() {
         </Routes>
       </AuthProvider>
     </Router>
+    </ErrorBoundary>
   );
 }
 

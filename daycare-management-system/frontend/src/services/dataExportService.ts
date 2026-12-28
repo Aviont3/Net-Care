@@ -1,3 +1,4 @@
+import { localToday } from '@/utils/dates';
 import api from './api';
 
 export const dataExportService = {
@@ -7,7 +8,7 @@ export const dataExportService = {
     const url = URL.createObjectURL(r.data);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `netcare-export-${new Date().toISOString().slice(0, 10)}.zip`;
+    a.download = `netcare-export-${localToday()}.zip`;
     a.click();
     URL.revokeObjectURL(url);
   },

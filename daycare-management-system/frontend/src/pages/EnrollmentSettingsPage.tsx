@@ -308,7 +308,7 @@ export const EnrollmentSettingsPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>('groups');
   return (
     <AdminLayout>
-      <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-6">
+      <div className="max-w-6xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Enrollment settings</h1>
           <p className="text-gray-600 text-sm mt-1">Set your licensed age groups and the emails families get as they move through the waitlist.</p>

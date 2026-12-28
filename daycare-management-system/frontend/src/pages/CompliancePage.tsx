@@ -9,6 +9,7 @@ import {
   type ComplianceAlert,
 } from '@/services/complianceService';
 import type { Child } from '@/types';
+import { daysUntil } from '@/utils/dates';
 
 type Tab = 'overview' | 'immunizations' | 'credentials' | 'enrollment' | 'alerts';
 
@@ -21,7 +22,7 @@ const SEVERITY_STYLE: Record<string, string> = {
 
 function immunizationStatus(r: ImmunizationRecord): 'expired' | 'expiring' | 'current' {
   if (!r.expiration_date) return 'current';
-  const diff = (new Date(r.expiration_date).getTime() - Date.now()) / 86400000;
+  const diff = daysUntil(r.expiration_date);
   if (diff < 0) return 'expired';
   if (diff <= 30) return 'expiring';
   return 'current';
@@ -30,7 +31,7 @@ function immunizationStatus(r: ImmunizationRecord): 'expired' | 'expiring' | 'cu
 function credentialStatus(c: StaffCredential): 'expired' | 'expiring' | 'current' {
   if (c.is_expired) return 'expired';
   if (!c.expiration_date) return 'current';
-  const diff = (new Date(c.expiration_date).getTime() - Date.now()) / 86400000;
+  const diff = daysUntil(c.expiration_date);
   if (diff <= 30) return 'expiring';
   return 'current';
 }
@@ -74,13 +75,13 @@ export const CompliancePage: React.FC = () => {
     const init = async () => {
       try {
         const [childRes, immRes, credRes, formRes, alertRes] = await Promise.all([
-          childrenService.getChildren({ is_active: true, page_size: 200 }),
+          childrenService.getAllActive(),
           complianceService.getImmunizations(),
           complianceService.getCredentials(),
           complianceService.getEnrollmentForms(),
           complianceService.getAlerts({ is_resolved: false }),
         ]);
-        setChildren(childRes.children);
+        setChildren(childRes);
         setImmunizations(immRes);
         setCredentials(credRes);
         setForms(formRes);
@@ -172,6 +173,7 @@ export const CompliancePage: React.FC = () => {
               {[
                 {
                   label: 'Immunization Compliance',
+                  empty: immunizations.length === 0,
                   value: `${immunPct}%`,
                   sub: `${immunExpired} expired · ${immunExpiring} expiring`,
                   color: immunExpired > 0 ? 'border-red-200 bg-red-50' : immunExpiring > 0 ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50',
@@ -179,6 +181,7 @@ export const CompliancePage: React.FC = () => {
                 },
                 {
                   label: 'Staff Credentials',
+                  empty: credentials.length === 0,
                   value: `${credentials.length - credExpired} / ${credentials.length}`,
                   sub: `${credExpired} expired · ${credExpiring} expiring`,
                   color: credExpired > 0 ? 'border-red-200 bg-red-50' : credExpiring > 0 ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50',
@@ -186,6 +189,7 @@ export const CompliancePage: React.FC = () => {
                 },
                 {
                   label: 'Enrollment Forms',
+                  empty: forms.length === 0,
                   value: `${formsComplete} / ${forms.length}`,
                   sub: `${formsPending} pending completion`,
                   color: formsPending > 0 ? 'border-yellow-200 bg-yellow-50' : 'border-green-200 bg-green-50',
@@ -193,12 +197,15 @@ export const CompliancePage: React.FC = () => {
                 },
                 {
                   label: 'Active Alerts',
+                  empty: false,
                   value: activeAlerts.toString(),
                   sub: 'Unresolved compliance issues',
                   color: activeAlerts > 0 ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50',
                   textColor: activeAlerts > 0 ? 'text-red-700' : 'text-green-700',
                 },
-              ].map(card => (
+              ].map(card => (card.empty
+                ? { ...card, value: 'None yet', sub: 'Nothing recorded', color: 'border-gray-200 bg-white', textColor: 'text-gray-600' }
+                : card)).map(card => (
                 <div key={card.label} className={`rounded-xl border p-5 ${card.color}`}>
                   <p className="text-sm font-medium text-gray-600">{card.label}</p>
                   <p className={`text-3xl font-bold mt-1 ${card.textColor}`}>{card.value}</p>

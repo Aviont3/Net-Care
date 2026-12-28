@@ -2,9 +2,15 @@
 # ============================================
 
 from datetime import date, datetime, time
-from typing import Optional, List
+from typing import Annotated, Optional, List
 from uuid import UUID
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, BeforeValidator, EmailStr, field_validator
+
+
+# Forms send "" for an email left blank.
+BlankableEmail = Annotated[
+    Optional[EmailStr], BeforeValidator(lambda v: None if isinstance(v, str) and not v.strip() else v)
+]
 
 
 # ============================================
@@ -85,6 +91,9 @@ class ChildListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+    active: int
+    with_allergies: int
+    with_special_needs: int
 
 
 # ============================================
@@ -95,7 +104,7 @@ class ParentBase(BaseModel):
     """Base parent schema with common fields"""
     first_name: str
     last_name: str
-    email: Optional[EmailStr] = None
+    email: BlankableEmail = None
     phone_primary: str
     phone_secondary: Optional[str] = None
     address_street: Optional[str] = None
@@ -116,7 +125,7 @@ class ParentUpdate(BaseModel):
     """Schema for updating a parent (all fields optional)"""
     first_name: Optional[str] = None
     last_name: Optional[str] = None
-    email: Optional[EmailStr] = None
+    email: BlankableEmail = None
     phone_primary: Optional[str] = None
     phone_secondary: Optional[str] = None
     address_street: Optional[str] = None
@@ -131,6 +140,7 @@ class ParentUpdate(BaseModel):
 class ParentResponse(ParentBase):
     """Schema for parent response"""
     id: UUID
+    has_portal_account: bool = False
     created_at: datetime
     updated_at: datetime
 

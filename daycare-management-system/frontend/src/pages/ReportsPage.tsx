@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { errorText } from '@/utils/errors';
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { useAuth } from '@/context/AuthContext';
@@ -61,7 +62,7 @@ export const ReportsPage: React.FC = () => {
       .catch(e => {
         if (cancelled) return;
         setReport(null);
-        setError(e?.response?.data?.detail || 'Could not load this report.');
+        setError(errorText(e, 'Could not load this report.'));
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };

@@ -38,7 +38,7 @@ export interface IncidentReportCreate {
 
 export const incidentService = {
   async getIncidents(params?: { child_id?: string; incident_type?: string; start_date?: string; end_date?: string }) {
-    const response = await api.get<IncidentReport[]>('/api/v1/incidents/', { params });
+    const response = await api.get<IncidentReport[]>('/api/v1/incidents/', { params: { page_size: 100, ...params } });
     return response.data;
   },
   async createIncident(data: IncidentReportCreate) {

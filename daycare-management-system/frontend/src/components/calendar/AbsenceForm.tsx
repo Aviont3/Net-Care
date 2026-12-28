@@ -38,8 +38,8 @@ export const AbsenceForm: React.FC<Props> = ({ children, initialDate, minDate, t
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" role="dialog" aria-label={title}>
-      <form onSubmit={submit} className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-xl shadow-xl">
+    <div className="modal-overlay" role="dialog" aria-label={title}>
+      <form onSubmit={submit} className="modal-panel max-w-md">
         <div className="px-5 py-4 border-b flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close">✕</button>

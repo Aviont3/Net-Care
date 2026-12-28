@@ -32,7 +32,7 @@ async function drawSignature(page: Page) {
 }
 
 const tile = (page: Page, first: string) =>
-  page.getByRole('button').filter({ hasText: first }).filter({ hasText: /Tap to Check In|Checked In/ });
+  page.getByRole('button').filter({ hasText: first }).filter({ hasText: /Tap to Check In|Checked In|Picked up/ });
 
 async function staffChecks(page: Page, how = 'Car') {
   await page.getByLabel('I checked their photo ID').check();
@@ -81,13 +81,13 @@ test('a parent signs ahead and the other person leaves with both children', asyn
   await expect(release).toBeDisabled();
   await staffChecks(desk);
   await release.click();
-  await expect(tile(desk, 'Cody')).toContainText('Tap to Check In');
-  await expect(tile(desk, 'Cleo')).toContainText('Tap to Check In');
+  await expect(tile(desk, 'Cody')).toContainText('Picked up');
+  await expect(tile(desk, 'Cleo')).toContainText('Picked up');
 
   // The signature and the release are in the child's file.
   const admin = await (await browser.newContext({ storageState: authFile('admin') })).newPage();
   await admin.goto('/children');
-  await admin.getByText('Cody Cruz').first().click();
+  await admin.getByRole('button', { name: 'Cody Cruz' }).filter({ visible: true }).click();
   await admin.getByRole('button', { name: /Authorized Pickups/ }).click();
   const record = admin.getByRole('region', { name: 'Signed pickups' });
   await expect(record).toContainText('Rosa Diaz (Aunt)');
@@ -114,7 +114,7 @@ test('the front desk asks and the parent signs from their phone', async ({ brows
   await expect(desk.getByRole('heading', { name: 'Pickup by Marcus Hill' })).toBeVisible();
   await staffChecks(desk, 'On foot');
   await desk.getByRole('button', { name: 'Release to Marcus Hill' }).click();
-  await expect(tile(desk, 'Cody')).toContainText('Tap to Check In');
+  await expect(tile(desk, 'Cody')).toContainText('Picked up');
 });
 
 test('a parent can say no, and paper permission needs the staff password', async ({ browser, page }) => {
@@ -143,5 +143,5 @@ test('a parent can say no, and paper permission needs the staff password', async
   await expect(desk.getByRole('alert')).toContainText('not right');
   await desk.getByLabel(/Password of the staff member/).fill(ACCOUNTS.staff.password);
   await desk.getByRole('button', { name: 'Release to Nora Lane' }).click();
-  await expect(tile(desk, 'Cody')).toContainText('Tap to Check In');
+  await expect(tile(desk, 'Cody')).toContainText('Picked up');
 });

@@ -23,6 +23,17 @@ export const childrenService = {
     return response.data;
   },
 
+  // Every active child, however many pages that takes
+  async getAllActive(): Promise<Child[]> {
+    const pageSize = 200;
+    const all: Child[] = [];
+    for (let page = 1; ; page++) {
+      const { children, total } = await this.getChildren({ is_active: true, page, page_size: pageSize });
+      all.push(...children);
+      if (children.length < pageSize || all.length >= total) return all;
+    }
+  },
+
   // Get single child by ID
   async getChild(childId: string): Promise<Child> {
     const response = await api.get<Child>(`/api/v1/children/${childId}`);
@@ -60,20 +71,20 @@ export const childrenService = {
 
   // Get child's parents
   async getChildParents(childId: string): Promise<Parent[]> {
-    const response = await api.get<Parent[]>(`/api/v1/children/${childId}/parents`);
+    const response = await api.get<Parent[]>(`/api/v1/parents/child/${childId}`);
     return response.data;
   },
 
   // Get child's emergency contacts
   async getEmergencyContacts(childId: string): Promise<EmergencyContact[]> {
-    const response = await api.get<EmergencyContact[]>(`/api/v1/children/${childId}/emergency-contacts`);
+    const response = await api.get<EmergencyContact[]>(`/api/v1/emergency-contacts/child/${childId}`);
     return response.data;
   },
 
   // Create emergency contact
   async createEmergencyContact(contactData: EmergencyContactCreate): Promise<EmergencyContact> {
     const response = await api.post<EmergencyContact>(
-      `/api/v1/children/${contactData.child_id}/emergency-contacts`,
+      '/api/v1/emergency-contacts/',
       contactData
     );
     return response.data;
@@ -81,14 +92,14 @@ export const childrenService = {
 
   // Get authorized pickup persons
   async getAuthorizedPickups(childId: string): Promise<AuthorizedPickup[]> {
-    const response = await api.get<AuthorizedPickup[]>(`/api/v1/children/${childId}/authorized-pickups`);
+    const response = await api.get<AuthorizedPickup[]>(`/api/v1/authorized-pickup/child/${childId}`);
     return response.data;
   },
 
   // Create authorized pickup person
   async createAuthorizedPickup(pickupData: AuthorizedPickupCreate): Promise<AuthorizedPickup> {
     const response = await api.post<AuthorizedPickup>(
-      `/api/v1/children/${pickupData.child_id}/authorized-pickups`,
+      '/api/v1/authorized-pickup/',
       pickupData
     );
     return response.data;
