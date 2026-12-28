@@ -10,7 +10,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 from app.core.security import get_current_user
@@ -52,8 +52,17 @@ def sender_dict(m: Message, user: Optional[User], for_parent: bool) -> dict:
     return {"name": f"{user.first_name} {user.last_name}" if user else "Staff", "role": m.sender_role}
 
 
-def thread_summary(t: MessageThread, parent: Optional[Parent], child: Optional[Child], for_parent: bool) -> dict:
-    last = t.messages[-1] if t.messages else None
+def thread_summary(
+    t: MessageThread,
+    parent: Optional[Parent],
+    child: Optional[Child],
+    for_parent: bool,
+    last: Optional[Message] = None,
+    message_count: Optional[int] = None,
+) -> dict:
+    if last is None and message_count is None:
+        last = t.messages[-1] if t.messages else None
+        message_count = len(t.messages)
     return {
         "id": str(t.id),
         "subject": t.subject,
@@ -66,8 +75,47 @@ def thread_summary(t: MessageThread, parent: Optional[Parent], child: Optional[C
         "last_message_preview": (last.body[:120] if last else ""),
         "last_sender_role": last.sender_role if last else None,
         "unread": t.parent_unread if for_parent else t.staff_unread,
-        "message_count": len(t.messages),
+        "message_count": message_count or 0,
     }
+
+
+def thread_list_summaries(db: Session, threads, parents, children, for_parent: bool) -> list:
+    """Inbox rows without loading every message body in each thread."""
+    if not threads:
+        return []
+    ids = [t.id for t in threads]
+    counts = dict(
+        db.query(Message.thread_id, func.count(Message.id))
+        .filter(Message.thread_id.in_(ids))
+        .group_by(Message.thread_id)
+        .all()
+    )
+    latest = (
+        db.query(Message.thread_id, func.max(Message.created_at).label("created_at"))
+        .filter(Message.thread_id.in_(ids))
+        .group_by(Message.thread_id)
+        .subquery()
+    )
+    last_by_thread = {}
+    for message in (
+        db.query(Message)
+        .join(latest, and_(Message.thread_id == latest.c.thread_id, Message.created_at == latest.c.created_at))
+        .all()
+    ):
+        current = last_by_thread.get(message.thread_id)
+        if current is None or str(message.id) > str(current.id):
+            last_by_thread[message.thread_id] = message
+    return [
+        thread_summary(
+            t,
+            parents.get(t.parent_id) if parents else None,
+            children.get(t.child_id) if children and t.child_id else None,
+            for_parent,
+            last=last_by_thread.get(t.id),
+            message_count=counts.get(t.id, 0),
+        )
+        for t in threads
+    ]
 
 
 def thread_detail(db: Session, t: MessageThread, for_parent: bool) -> dict:
@@ -146,7 +194,7 @@ async def list_threads(
     parents = {p.id: p for p in db.query(Parent).filter(Parent.id.in_({t.parent_id for t in threads})).all()} if threads else {}
     child_ids = {t.child_id for t in threads if t.child_id}
     children = {c.id: c for c in db.query(Child).filter(Child.id.in_(child_ids)).all()} if child_ids else {}
-    return [thread_summary(t, parents.get(t.parent_id), children.get(t.child_id), False) for t in threads]
+    return thread_list_summaries(db, threads, parents, children, False)
 
 
 @router.get("/unread-count")

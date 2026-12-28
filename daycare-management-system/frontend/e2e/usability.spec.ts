@@ -67,10 +67,9 @@ test.describe('staff', () => {
     await page.goto('/attendance');
     await page.getByRole('button', { name: 'Check in Attie Dance' }).click();
     await page.getByRole('button', { name: 'Check out Attie Dance' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Check out Attie' });
-    await expect(dialog.getByRole('button', { name: 'Check out' })).toBeDisabled();
-    await dialog.getByLabel('Who is picking up?').fill('Dan Dance');
-    await dialog.getByRole('button', { name: 'Check out' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Who is picking up Attie?' });
+    await expect(dialog.getByRole('button', { name: 'Someone else' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Dan Dance' }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'Attie Dance' })).toContainText('Left at');
     await page.getByRole('button', { name: 'Week' }).click();
     await expect(page.getByRole('row').filter({ hasText: 'Attie Dance' })).toBeVisible();

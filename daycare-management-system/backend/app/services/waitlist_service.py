@@ -138,15 +138,20 @@ def ranked_waitlist(db: Session) -> Dict[Optional[object], GroupWaitlist]:
     return by_group
 
 
-def position_of(db: Session, child: LeadChild) -> Optional[tuple]:
-    """(position, total) of a waitlisted child in their age group, or None."""
-    bucket = ranked_waitlist(db).get(child.age_group_id)
+def position_in(ranked: Dict[Optional[object], GroupWaitlist], child: LeadChild) -> Optional[tuple]:
+    """(position, total) of a waitlisted child in an already ranked waitlist."""
+    bucket = ranked.get(child.age_group_id)
     if not bucket:
         return None
     for entry in bucket.entries:
         if entry.child.id == child.id:
             return entry.position, len(bucket.entries)
     return None
+
+
+def position_of(db: Session, child: LeadChild) -> Optional[tuple]:
+    """(position, total) of a waitlisted child in their age group, or None."""
+    return position_in(ranked_waitlist(db), child)
 
 
 # ── Offers ────────────────────────────────────────────────────

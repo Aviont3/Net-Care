@@ -2,6 +2,7 @@ from datetime import date
 from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -64,7 +65,21 @@ async def generate_daily_report(
         )
         db.add(report)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        report = db.query(DailyReport).filter(
+            DailyReport.child_id == payload.child_id,
+            DailyReport.report_date == payload.report_date,
+        ).first()
+        if report is None:
+            raise
+        report.ai_generated_summary = result["summary_text"]
+        report.activities_summary = result["activities_summary"]
+        report.overall_mood = result["overall_mood"]
+        report.generated_by = current_user.id
+        db.commit()
     db.refresh(report)
     push.daily_report_ready(db, child, report.id)
     db.refresh(report)

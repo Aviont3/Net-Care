@@ -3,7 +3,7 @@
 # The daycare's own tuition and invoice records. No payment provider is
 # wired up here: these tables only describe what a family owes.
 
-from sqlalchemy import Column, String, Date, DateTime, Boolean, Text, ForeignKey, Integer, Numeric, UniqueConstraint
+from sqlalchemy import Column, String, Date, DateTime, Boolean, Text, ForeignKey, Integer, Numeric, UniqueConstraint, Index, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.models.base import BaseModel
@@ -48,6 +48,15 @@ class Invoice(BaseModel):
     __tablename__ = "invoices"
     __table_args__ = (
         UniqueConstraint("invoice_number", name="uq_invoices_invoice_number"),
+        Index(
+            "uq_invoices_parent_period_active",
+            "parent_id",
+            "period_start",
+            "period_end",
+            unique=True,
+            postgresql_where=text("status <> 'void'"),
+            sqlite_where=text("status <> 'void'"),
+        ),
     )
 
     parent_id = Column(UUID(as_uuid=True), ForeignKey("parents.id"), nullable=False, index=True)
@@ -55,7 +64,7 @@ class Invoice(BaseModel):
     period_start = Column(Date, nullable=False, index=True)
     period_end = Column(Date, nullable=False)
     issue_date = Column(Date, nullable=False)
-    due_date = Column(Date, nullable=False)
+    due_date = Column(Date, nullable=False, index=True)
     status = Column(String(20), nullable=False, default="open", index=True)
     subtotal = Column(Numeric(10, 2), nullable=False, default=0)
     total = Column(Numeric(10, 2), nullable=False, default=0)
@@ -170,7 +179,7 @@ class Payment(BaseModel):
     method = Column(String(20), nullable=False)  # cash, check, card, ach, other
     status = Column(String(20), nullable=False, default="succeeded", index=True)
     source = Column(String(20), nullable=False, default="manual")  # manual, stripe
-    paid_on = Column(Date, nullable=False)
+    paid_on = Column(Date, nullable=False, index=True)
     reference = Column(String(100))  # check number, Stripe payment id
     notes = Column(Text)
     stripe_checkout_session_id = Column(String(255), nullable=True)

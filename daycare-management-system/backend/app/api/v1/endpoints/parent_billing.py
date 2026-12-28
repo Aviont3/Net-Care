@@ -8,7 +8,7 @@ from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.v1.endpoints.billing import invoice_response, payment_response
 from app.api.v1.endpoints.parent_portal import _get_parent_records
@@ -35,6 +35,11 @@ def _parent_ids(db: Session, user: User) -> list:
 def _own_invoice(db: Session, user: User, invoice_id: UUID) -> Invoice:
     invoice = (
         db.query(Invoice)
+        .options(
+            selectinload(Invoice.line_items),
+            selectinload(Invoice.payments),
+            selectinload(Invoice.parent),
+        )
         .filter(Invoice.id == invoice_id, Invoice.parent_id.in_(_parent_ids(db, user)), Invoice.status != "void")
         .first()
     )
@@ -55,6 +60,11 @@ async def my_invoices(db: Session = Depends(get_db), current_user: User = Depend
     """The family's invoices, newest first. Void invoices are hidden."""
     rows = (
         db.query(Invoice)
+        .options(
+            selectinload(Invoice.line_items),
+            selectinload(Invoice.payments),
+            selectinload(Invoice.parent),
+        )
         .filter(Invoice.parent_id.in_(_parent_ids(db, current_user)), Invoice.status != "void")
         .order_by(Invoice.period_start.desc(), Invoice.invoice_number.desc())
         .limit(60)
@@ -73,6 +83,7 @@ async def my_payments(db: Session = Depends(get_db), current_user: User = Depend
     """Payment history: every payment except ones staff voided."""
     rows = (
         db.query(Payment)
+        .options(selectinload(Payment.parent), selectinload(Payment.invoice))
         .filter(Payment.parent_id.in_(_parent_ids(db, current_user)), Payment.status != "void")
         .order_by(Payment.paid_on.desc(), Payment.created_at.desc())
         .limit(200)

@@ -11,7 +11,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.security import get_current_user
 from app.database import get_db
@@ -135,7 +135,16 @@ _invoice_response = invoice_response
 
 
 def _get_invoice(db: Session, invoice_id: UUID) -> Invoice:
-    invoice = db.query(Invoice).filter(Invoice.id == invoice_id).first()
+    invoice = (
+        db.query(Invoice)
+        .options(
+            selectinload(Invoice.line_items),
+            selectinload(Invoice.payments),
+            selectinload(Invoice.parent),
+        )
+        .filter(Invoice.id == invoice_id)
+        .first()
+    )
     if not invoice:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
     return invoice
@@ -158,7 +167,7 @@ async def list_tuition_plans(
 ):
     """Tuition plans, optionally for one child."""
     _require_admin(current_user)
-    query = db.query(TuitionPlan)
+    query = db.query(TuitionPlan).options(selectinload(TuitionPlan.child))
     if child_id:
         query = query.filter(TuitionPlan.child_id == child_id)
     if active_only:
@@ -294,7 +303,11 @@ async def list_invoices(
 ):
     """Invoices, newest period first."""
     _require_admin(current_user)
-    query = db.query(Invoice)
+    query = db.query(Invoice).options(
+        selectinload(Invoice.line_items),
+        selectinload(Invoice.payments),
+        selectinload(Invoice.parent),
+    )
     if status_filter:
         if status_filter not in INVOICE_STATUSES:
             raise HTTPException(
@@ -470,7 +483,7 @@ async def list_payments(
 ):
     """Payment history, newest first."""
     _require_admin(current_user)
-    query = db.query(Payment)
+    query = db.query(Payment).options(selectinload(Payment.parent), selectinload(Payment.invoice))
     if parent_id:
         query = query.filter(Payment.parent_id == parent_id)
     if invoice_id:

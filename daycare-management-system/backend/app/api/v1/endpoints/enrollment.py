@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 class GuardianInput(BaseModel):
     first_name: str
     last_name: str
-    email: BlankableEmail = None
+    email: BlankableEmail = None  # blank/null allowed; non-empty values must be a valid email
     phone_primary: str
     phone_secondary: Optional[str] = None
     address_street: Optional[str] = None
@@ -92,6 +92,8 @@ async def enroll_family(
         raise HTTPException(status_code=400, detail="At least one guardian is required")
     if not payload.children:
         raise HTTPException(status_code=400, detail="At least one child is required")
+    if len(payload.emergency_contacts) < 2:
+        raise HTTPException(status_code=400, detail="DCFS requires at least 2 emergency contacts")
 
     offer = None
     if payload.from_offer_id:
@@ -122,9 +124,13 @@ async def enroll_family(
             created_children.append(child)
 
             # Link to guardians
+            linked_indexes = set()
             for rel in child_input.guardian_relationships:
                 if rel.guardian_index >= len(created_parents):
                     raise HTTPException(status_code=400, detail=f"guardian_index {rel.guardian_index} out of range")
+                if rel.guardian_index in linked_indexes:
+                    continue
+                linked_indexes.add(rel.guardian_index)
                 link = ChildParent(
                     child_id=child.id,
                     parent_id=created_parents[rel.guardian_index].id,

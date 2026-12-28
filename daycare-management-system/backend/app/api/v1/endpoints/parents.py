@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
 from app.models.child import Parent, ChildParent, Child
@@ -234,7 +235,13 @@ async def create_child_parent_relationship(
 
     new_relationship = ChildParent(**relationship_data.model_dump())
 
-    return link_guardian(db, new_relationship, current_user)
+    try:
+        return link_guardian(db, new_relationship, current_user)
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Relationship between this child and parent already exists"
+        )
 
 
 @router.get("/relationships/child/{child_id}", response_model=List[ChildParentResponse])

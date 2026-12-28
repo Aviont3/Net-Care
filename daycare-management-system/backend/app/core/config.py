@@ -215,4 +215,3 @@ def use_center_timezone() -> None:
 
 
 use_center_timezone()
-

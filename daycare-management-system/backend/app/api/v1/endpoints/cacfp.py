@@ -216,7 +216,11 @@ async def save_claim_draft(
         CACFPMonthlyClaim.status == "draft",
     ).delete()
 
-    claim = CACFPMonthlyClaim(**data.model_dump())
+    # Persist the live calculation so drafts cannot drift from /calculate
+    # (operating days, attendance, meal counts, reimbursement).
+    calc = calculate_monthly_claim(db, data.claim_year, data.claim_month)
+    calc.pop("_breakdown", None)
+    claim = CACFPMonthlyClaim(**calc, notes=data.notes)
     db.add(claim)
     db.flush()
 
@@ -345,7 +349,8 @@ async def export_claim_csv(
 ):
     """
     Export a WINS-compatible CSV for the given month/year.
-    If a saved claim exists it is used; otherwise a live calculation is run.
+    Submitted or approved claims use the saved row; drafts and unsaved months
+    use the live calculation so operating days match /calculate.
     """
     claim_row = (
         db.query(CACFPMonthlyClaim)
@@ -357,7 +362,7 @@ async def export_claim_csv(
         .first()
     )
 
-    if claim_row:
+    if claim_row and claim_row.status != "draft":
         data = {
             "claim_month":         claim_row.claim_month,
             "claim_year":          claim_row.claim_year,
@@ -373,6 +378,8 @@ async def export_claim_csv(
             "total_reimbursement": float(claim_row.total_reimbursement or 0),
         }
     else:
+        # Drafts (and months with no saved claim) export the live calculation
+        # so operating days stay consistent with /calculate.
         data = calculate_monthly_claim(db, year, month)
         data.pop("_breakdown", None)
 

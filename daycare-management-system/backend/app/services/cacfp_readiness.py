@@ -6,7 +6,8 @@ file?" Each check returns pass, warn or fail with the records to fix, so the
 claim can go to the state without a sponsor or reviewer finding problems first.
 
 Checks:
-  1. Meals recorded        - every day children attended has meals logged
+  1. Meals recorded        - every day children attended has meals logged;
+                             a finished month with no activity is not ready
   2. Meal type set         - every meal says breakfast/lunch/supper/snack
   3. Meal pattern          - no meals failing the USDA component check
   4. Eligibility on file   - every child who attended has an active eligibility
@@ -94,8 +95,12 @@ def claim_readiness(db: Session, year: int, month: int, today: date | None = Non
     }
     missing_days = sorted(attendance_days - meal_days)
     if not attendance_days and not meal_days:
-        checks.append(_check("meals_recorded", "Meals recorded", WARN,
-                             "No attendance or meals recorded for this month yet."))
+        if in_progress:
+            checks.append(_check("meals_recorded", "Meals recorded", WARN,
+                                 "No attendance or meals recorded for this month yet."))
+        else:
+            checks.append(_check("meals_recorded", "Meals recorded", FAIL,
+                                 "No claimable activity this month: 0 operating days and 0 meals."))
     elif missing_days:
         checks.append(_check(
             "meals_recorded", "Meals recorded", FAIL,
@@ -269,6 +274,7 @@ def claim_readiness(db: Session, year: int, month: int, today: date | None = Non
     checks.append(_check("claim_saved", "Claim saved", status, detail))
 
     calc = calculate_monthly_claim(db, year, month)
+    claimable_meals = calc["breakfast_count"] + calc["lunch_count"] + calc["supper_count"] + calc["snack_count"]
     failing = sum(1 for c in checks if c["status"] == FAIL)
     warnings = sum(1 for c in checks if c["status"] == WARN)
 
@@ -281,6 +287,6 @@ def claim_readiness(db: Session, year: int, month: int, today: date | None = Non
         "warnings": warnings,
         "claim_status": claim_status,
         "estimated_reimbursement": calc["total_reimbursement"],
-        "claimable_meals": calc["breakfast_count"] + calc["lunch_count"] + calc["supper_count"] + calc["snack_count"],
+        "claimable_meals": claimable_meals,
         "checks": checks,
     }

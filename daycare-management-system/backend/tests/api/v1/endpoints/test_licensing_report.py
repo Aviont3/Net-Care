@@ -83,3 +83,20 @@ def test_renewed_credential_counts(db, test_admin, test_child):
 
 def test_parents_cannot_read(client):
     assert client.get(URL).status_code in (401, 403)
+
+
+def test_same_day_check_in_counts_in_last_30_days(client, db, admin_headers, test_admin, test_child):
+    """Today's check-ins belong in the 30-day window (center-local date, inclusive)."""
+    today = date.today()
+    db.add(Attendance(child_id=test_child.id, attendance_date=today, check_in_time=time(8),
+                      check_out_time=time(17), check_in_by_name="Parent", recorded_by=test_admin.id))
+    db.commit()
+
+    report = licensing_report(db, today=today)
+    attendance = next(s for s in report["sections"] if s["key"] == "attendance")
+    assert attendance["summary"] == "1 check-ins in the last 30 days"
+
+    r = client.get(URL, headers=admin_headers)
+    assert r.status_code == 200, r.text
+    api_attendance = next(s for s in r.json()["sections"] if s["key"] == "attendance")
+    assert api_attendance["summary"] == "1 check-ins in the last 30 days"

@@ -5,7 +5,7 @@ from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import and_
+from sqlalchemy import and_, func
 
 from app.database import get_db
 from app.models.child import EmergencyContact, Child
@@ -253,13 +253,16 @@ async def get_children_missing_emergency_contacts(
     """
     # Get all active children
     children = db.query(Child).filter(Child.is_active == True).all()
+    counts = dict(
+        db.query(EmergencyContact.child_id, func.count(EmergencyContact.id))
+        .group_by(EmergencyContact.child_id)
+        .all()
+    ) if children else {}
 
     missing_contacts = []
 
     for child in children:
-        contact_count = db.query(EmergencyContact)\
-            .filter(EmergencyContact.child_id == child.id)\
-            .count()
+        contact_count = counts.get(child.id, 0)
 
         if contact_count < 2:
             missing_contacts.append({

@@ -84,10 +84,10 @@ async def create_activity(
             new_activity.compliance_notes = result["notes"] if not result["compliant"] else None
 
         db.add(new_activity)
-        db.commit()
-        db.refresh(new_activity)
+        db.flush()
 
-        # Immutable audit entry for CACFP meal records
+        # Immutable audit entry for CACFP meal records. Same transaction as
+        # the meal row so a failed audit write cannot leave an unaudited meal.
         if new_activity.activity_type == "meal":
             log_audit(
                 db,
@@ -96,7 +96,8 @@ async def create_activity(
                 entity_id=new_activity.id,
                 performed_by=current_user.id,
             )
-            db.commit()
+        db.commit()
+        db.refresh(new_activity)
     except Exception:
         logger.exception("Could not save activity")
         db.rollback()

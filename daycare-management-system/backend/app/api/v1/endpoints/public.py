@@ -154,8 +154,9 @@ def _lead_by_token(db: Session, token: str, request: Request) -> Lead:
 
 def _status_out(db: Session, lead: Lead) -> WaitlistStatus:
     children = []
+    ranked = waitlist_service.ranked_waitlist(db) if lead.stage == "waitlisted" else {}
     for c in lead.children:
-        pos = waitlist_service.position_of(db, c) if lead.stage == "waitlisted" else None
+        pos = waitlist_service.position_in(ranked, c) if lead.stage == "waitlisted" else None
         children.append(StatusChild(
             first_name=c.first_name, age_group_name=c.age_group.name if c.age_group else None,
             position=pos[0] if pos else None, waitlist_size=pos[1] if pos else None,

@@ -12,6 +12,7 @@ class DailyReport(BaseModel):
     AI-generated daily reports sent to parents via email.
     """
     __tablename__ = "daily_reports"
+    __table_args__ = (UniqueConstraint("child_id", "report_date", name="uq_daily_reports_child_date"),)
 
     child_id = Column(UUID(as_uuid=True), ForeignKey("children.id"), nullable=False, index=True)
     report_date = Column(Date, nullable=False, index=True)
