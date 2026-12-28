@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { childrenService } from '@/services/childrenService';
 import { attendanceService } from '@/services/attendanceService';
+import { authService } from '@/services/authService';
+import { kioskLock } from '@/services/kioskLock';
+import { useAuth } from '@/context/AuthContext';
 import { QRCheckIn } from '@/components/checkin/QRCheckIn';
 
 interface Child {
@@ -15,12 +18,14 @@ interface Child {
 
 export const CheckInKiosk: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [children, setChildren] = useState<Child[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [showExitModal, setShowExitModal] = useState(false);
   const [passcode, setPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
   const [selectedChild, setSelectedChild] = useState<Child | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
@@ -65,8 +70,11 @@ export const CheckInKiosk: React.FC = () => {
     fetchData();
   }, []);
 
-  // Correct passcode - in production, this should come from settings
-  const ADMIN_PASSCODE = '1234';
+  // From here on, the staff pages need the signed-in person's password.
+  // Set at once, before the profile loads, so there is no gap to slip through.
+  useEffect(() => {
+    if (authService.isAuthenticated()) kioskLock.on();
+  }, []);
 
   const filteredChildren = children.filter(child =>
     `${child.first_name} ${child.last_name}`.toLowerCase().includes(searchQuery.toLowerCase())
@@ -134,13 +142,24 @@ export const CheckInKiosk: React.FC = () => {
     setPasscodeError('');
   };
 
-  const handlePasscodeSubmit = (e: React.FormEvent) => {
+  const handlePasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (passcode === ADMIN_PASSCODE) {
+    setUnlocking(true);
+    try {
+      await kioskLock.unlock(passcode);
       navigate('/dashboard');
-    } else {
-      setPasscodeError('Incorrect passcode');
+    } catch (error: any) {
+      const status = error.response?.status;
+      setPasscodeError(
+        status === 403
+          ? 'That password is not right.'
+          : status === 429
+            ? 'Too many tries. Wait a few minutes and try again.'
+            : 'Could not check the password. Check the connection and try again.'
+      );
       setPasscode('');
+    } finally {
+      setUnlocking(false);
     }
   };
 
@@ -162,6 +181,7 @@ export const CheckInKiosk: React.FC = () => {
             </div>
             <button
               onClick={handleExitAttempt}
+              aria-label="Exit kiosk"
               className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -299,14 +319,14 @@ export const CheckInKiosk: React.FC = () => {
         </div>
       )}
 
-      {/* Exit Passcode Modal */}
+      {/* Exit password modal */}
       {showExitModal && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-medium text-gray-900">
-                  Enter Admin Passcode
+                  Enter your password to exit
                 </h3>
                 <button
                   onClick={() => setShowExitModal(false)}
@@ -321,7 +341,7 @@ export const CheckInKiosk: React.FC = () => {
               <form onSubmit={handlePasscodeSubmit}>
                 <div className="mb-4">
                   <label htmlFor="passcode" className="block text-sm font-medium text-gray-700 mb-2">
-                    Passcode
+                    {user ? `Password for ${user.email}` : 'Password'}
                   </label>
                   <input
                     type="password"
@@ -331,13 +351,13 @@ export const CheckInKiosk: React.FC = () => {
                       setPasscode(e.target.value);
                       setPasscodeError('');
                     }}
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-lg text-center tracking-widest"
-                    placeholder="••••"
-                    maxLength={4}
+                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-lg"
+                    autoComplete="off"
+                    required
                     autoFocus
                   />
                   {passcodeError && (
-                    <p className="mt-2 text-sm text-red-600">{passcodeError}</p>
+                    <p role="alert" className="mt-2 text-sm text-red-600">{passcodeError}</p>
                   )}
                 </div>
 
@@ -351,7 +371,8 @@ export const CheckInKiosk: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700"
+                    disabled={unlocking}
+                    className="flex-1 px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-60"
                   >
                     Exit Kiosk
                   </button>
@@ -359,7 +380,7 @@ export const CheckInKiosk: React.FC = () => {
               </form>
 
               <p className="mt-4 text-xs text-gray-500 text-center">
-                Contact an administrator if you've forgotten the passcode
+                Use the password of the person signed in on this tablet.
               </p>
             </div>
           </div>

@@ -46,6 +46,64 @@ def pickup_alert(link: ChildParent) -> str | None:
     return None
 
 
+def _same_name(a: str, b: str) -> bool:
+    return " ".join((a or "").lower().split()) == " ".join((b or "").lower().split())
+
+
+def blocked_guardian_alert(db: Session, child_id, name: str) -> str | None:
+    """
+    The front-desk warning when `name` is a guardian of this child who must
+    not take them. None when nobody matches, or when another guardian with
+    the same name may pick up.
+    """
+    matches = [
+        link
+        for link, parent in db.query(ChildParent, Parent)
+        .join(Parent, Parent.id == ChildParent.parent_id)
+        .filter(ChildParent.child_id == child_id)
+        .all()
+        if _same_name(f"{parent.first_name} {parent.last_name}", name)
+    ]
+    if not matches or any(pickup_allowed(link) for link in matches):
+        return None
+    return pickup_alert(matches[0])
+
+
+def _sign_out_guardian(db: Session, parent_id) -> None:
+    parent = db.query(Parent).filter(Parent.id == parent_id).first()
+    if parent and parent.user_id:
+        user = db.query(User).filter(User.id == parent.user_id).first()
+        if user:
+            user.sessions_valid_after = datetime.utcnow()
+
+
+def _link_audit(link: ChildParent, actor: User, action: str, reason: str) -> AuditLog:
+    state = json.dumps({**_snapshot(link), "parent_id": str(link.parent_id)})
+    added = action == "guardian_linked"
+    return AuditLog(
+        actor_id=actor.id, action=action, entity_type="child_parent", entity_id=link.id, child_id=link.child_id,
+        old_value=None if added else state, new_value=state if added else None, reason=reason,
+    )
+
+
+def link_guardian(db: Session, link: ChildParent, actor: User) -> ChildParent:
+    """Give a guardian access to a child, on the record."""
+    db.add(link)
+    db.flush()
+    db.add(_link_audit(link, actor, "guardian_linked", "Guardian added to the family record"))
+    db.commit()
+    db.refresh(link)
+    return link
+
+
+def unlink_guardian(db: Session, link: ChildParent, actor: User) -> None:
+    """Remove a guardian from a child, on the record, and end their sessions."""
+    db.add(_link_audit(link, actor, "guardian_unlinked", "Guardian removed from the family record"))
+    _sign_out_guardian(db, link.parent_id)
+    db.delete(link)
+    db.commit()
+
+
 def _snapshot(link: ChildParent) -> dict:
     return {f: getattr(link, f) for f in TRACKED_FIELDS}
 
@@ -78,11 +136,7 @@ def change_custody(db: Session, link: ChildParent, changes: dict, actor: User, r
     db.add(entry)
 
     if any(f in diff for f in SESSION_FIELDS):
-        parent = db.query(Parent).filter(Parent.id == link.parent_id).first()
-        if parent and parent.user_id:
-            user = db.query(User).filter(User.id == parent.user_id).first()
-            if user:
-                user.sessions_valid_after = datetime.utcnow()
+        _sign_out_guardian(db, link.parent_id)
     db.commit()
     db.refresh(entry)
     return entry

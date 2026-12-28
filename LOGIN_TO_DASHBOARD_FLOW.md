@@ -12,7 +12,7 @@
 
 2. **User Enters Credentials**
    - Email: `admin@nettas.com`
-   - Password: `admin123`
+   - Password: your local admin password
    - Form validation runs (email format, required fields)
 
 3. **Form Submission** → `LoginPage.tsx` (line 46-70)
@@ -108,7 +108,7 @@
 POST http://localhost:8000/api/v1/auth/login
 Content-Type: application/x-www-form-urlencoded
 
-username=admin@nettas.com&password=admin123
+username=admin@nettas.com&password=YOUR_PASSWORD
 ```
 
 **Response:**
@@ -294,7 +294,7 @@ Navigate to: `http://localhost:5173`
 ### 3. Login with Test Account
 
 - **Email**: admin@nettas.com
-- **Password**: admin123
+- **Password**: the one you chose for your local admin
 
 ### 4. Verify Navigation
 

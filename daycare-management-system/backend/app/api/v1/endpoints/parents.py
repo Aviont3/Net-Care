@@ -19,8 +19,17 @@ from app.schemas.child import (
     ChildParentResponse,
 )
 from app.core.security import get_current_user
+from app.services.custody import SESSION_FIELDS, change_custody, link_guardian, unlink_guardian
 
 router = APIRouter()
+
+
+def _require_director(user: User) -> None:
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the director can change who has access to a child",
+        )
 
 
 # ============================================
@@ -174,8 +183,10 @@ async def create_child_parent_relationship(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Create a relationship between a child and parent.
+    Create a relationship between a child and parent. Director only: the link
+    gives the guardian portal access and pickup rights. Audited.
     """
+    _require_director(current_user)
     # Verify child exists
     child = db.query(Child).filter(Child.id == relationship_data.child_id).first()
     if not child:
@@ -206,11 +217,7 @@ async def create_child_parent_relationship(
 
     new_relationship = ChildParent(**relationship_data.model_dump())
 
-    db.add(new_relationship)
-    db.commit()
-    db.refresh(new_relationship)
-
-    return new_relationship
+    return link_guardian(db, new_relationship, current_user)
 
 
 @router.get("/relationships/child/{child_id}", response_model=List[ChildParentResponse])
@@ -254,7 +261,8 @@ async def update_child_parent_relationship(
 ):
     """
     Update a child-parent relationship.
-    Can update relationship type, custody status, pickup authorization, etc.
+    Custody and pickup changes are director-only and go through the custody
+    audit trail (#26); staff can correct the other details.
     """
     relationship = db.query(ChildParent).filter(ChildParent.id == relationship_id).first()
 
@@ -266,8 +274,14 @@ async def update_child_parent_relationship(
 
     # Update only provided fields
     update_data = relationship_data.model_dump(exclude_unset=True)
+    custody = {f: update_data.pop(f) for f in SESSION_FIELDS if f in update_data}
+    custody = {f: v for f, v in custody.items() if v is not None and v != getattr(relationship, f)}
+    if custody:
+        _require_director(current_user)
     for field, value in update_data.items():
         setattr(relationship, field, value)
+    if custody:
+        change_custody(db, relationship, custody, current_user, "Changed from the family record")
 
     db.commit()
     db.refresh(relationship)
@@ -282,8 +296,10 @@ async def delete_child_parent_relationship(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Delete a child-parent relationship.
+    Delete a child-parent relationship. Director only, audited, and signs the
+    guardian out.
     """
+    _require_director(current_user)
     relationship = db.query(ChildParent).filter(ChildParent.id == relationship_id).first()
 
     if not relationship:
@@ -292,7 +308,6 @@ async def delete_child_parent_relationship(
             detail=f"Relationship with ID {relationship_id} not found"
         )
 
-    db.delete(relationship)
-    db.commit()
+    unlink_guardian(db, relationship, current_user)
 
     return None

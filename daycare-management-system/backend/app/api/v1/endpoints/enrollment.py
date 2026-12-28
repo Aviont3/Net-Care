@@ -1,4 +1,5 @@
 from typing import List, Optional
+import logging
 import secrets
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,6 +16,7 @@ from app.services import waitlist_service
 from app.services.lead_service import PipelineError
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 # ── Input schemas ──────────────────────────────────────────────
@@ -172,6 +174,7 @@ async def enroll_family(
     except HTTPException:
         db.rollback()
         raise
-    except Exception as e:
+    except Exception:
+        logger.exception("Family enrollment failed")
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Enrollment failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Could not enroll this family. Nothing was saved; please try again.")
