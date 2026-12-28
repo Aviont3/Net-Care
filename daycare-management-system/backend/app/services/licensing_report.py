@@ -152,10 +152,10 @@ def _attendance_section(db: Session, today: date):
     since = today - timedelta(days=ATTENDANCE_DAYS)
     rows = (db.query(Attendance, Child.first_name, Child.last_name)
             .join(Child, Child.id == Attendance.child_id)
-            .filter(Attendance.attendance_date >= since, Attendance.attendance_date < today,
+            .filter(Attendance.attendance_date >= since, Attendance.attendance_date <= today,
                     Attendance.check_out_time.is_(None))
             .order_by(Attendance.attendance_date).all())
-    total = db.query(Attendance).filter(Attendance.attendance_date >= since, Attendance.attendance_date < today).count()
+    total = db.query(Attendance).filter(Attendance.attendance_date >= since, Attendance.attendance_date <= today).count()
     items = [{"date": a.attendance_date.isoformat(), "child": _name(f, l)} for a, f, l in rows]
     return {
         "key": "attendance", "title": "Sign-in and sign-out", "summary": f"{total} check-ins in the last {ATTENDANCE_DAYS} days",

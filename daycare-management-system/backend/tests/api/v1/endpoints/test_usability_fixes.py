@@ -53,16 +53,44 @@ def test_server_day_is_the_centers_day():
     assert time.tzname[0] == "CST"  # default America/Chicago, whatever the host uses
 
 
-def test_enroll_family_with_blank_email(client, auth_headers):
-    r = client.post(f"{API}/enrollment/family", headers=auth_headers, json={
-        "guardians": [{"first_name": "Jo", "last_name": "Lee", "email": "", "phone_primary": "555-0101"}],
+_TWO_EMERGENCY_CONTACTS = [
+    {"name": "Ann Lee", "relationship_type": "aunt", "phone_primary": "555-0102", "priority_order": 1},
+    {"name": "Ben Lee", "relationship_type": "uncle", "phone_primary": "555-0103", "priority_order": 2},
+]
+
+
+def _enroll_payload(**guardian_extra):
+    guardian = {"first_name": "Jo", "last_name": "Lee", "email": "", "phone_primary": "555-0101"}
+    guardian.update(guardian_extra)
+    return {
+        "guardians": [guardian],
         "children": [{"first_name": "Bo", "last_name": "Lee", "date_of_birth": "2023-01-01", "enrollment_date": "2026-12-01",
                       "guardian_relationships": [{"guardian_index": 0, "relationship_type": "mother"}]}],
-        "emergency_contacts": [],
-    })
+        "emergency_contacts": list(_TWO_EMERGENCY_CONTACTS),
+    }
+
+
+def test_enroll_family_with_blank_email(client, auth_headers):
+    r = client.post(f"{API}/enrollment/family", headers=auth_headers, json=_enroll_payload(email=""))
     assert r.status_code == 201, r.text
     assert r.json()["guardians"][0]["email"] is None
     assert "invite_code" not in r.text
+
+
+def test_enroll_family_rejects_invalid_email(client, auth_headers):
+    r = client.post(f"{API}/enrollment/family", headers=auth_headers, json=_enroll_payload(email="not-an-email"))
+    assert r.status_code == 422, r.text
+    r = client.post(f"{API}/enrollment/family", headers=auth_headers, json=_enroll_payload(email=None))
+    assert r.status_code == 201, r.text
+    assert r.json()["guardians"][0]["email"] is None
+
+
+def test_enroll_family_requires_two_emergency_contacts(client, auth_headers):
+    payload = _enroll_payload(email="jo.lee@example.com")
+    payload["emergency_contacts"] = payload["emergency_contacts"][:1]
+    r = client.post(f"{API}/enrollment/family", headers=auth_headers, json=payload)
+    assert r.status_code == 400, r.text
+    assert "2 emergency contacts" in r.json()["detail"]
 
 
 def test_children_counts_cover_every_page(client, db, auth_headers, test_child, test_user):

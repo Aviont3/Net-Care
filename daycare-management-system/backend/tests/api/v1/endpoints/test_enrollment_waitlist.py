@@ -333,7 +333,10 @@ def _family(child_first="Kid", offer_id=None, start=None):
                       "date_of_birth": (date.today() - timedelta(days=200)).isoformat(),
                       "enrollment_date": (start or date.today() + timedelta(days=7)).isoformat(),
                       "guardian_relationships": [{"guardian_index": 0, "relationship_type": "mother", "is_primary": True}]}],
-        "emergency_contacts": [],
+        "emergency_contacts": [
+            {"name": "Ann A", "relationship_type": "aunt", "phone_primary": "312-555-0101", "priority_order": 1},
+            {"name": "Ben A", "relationship_type": "uncle", "phone_primary": "312-555-0102", "priority_order": 2},
+        ],
     }
     if offer_id:
         body["from_offer_id"] = offer_id

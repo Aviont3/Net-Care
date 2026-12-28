@@ -77,6 +77,39 @@ class TestClaimRoutes:
         assert csv.status_code == 200
         assert csv.text.splitlines()[0].startswith("Site Name,Claim Month")
 
+    def test_saved_draft_and_csv_match_calculate_operating_days(self, client, db, admin_headers, test_admin, test_child):
+        from datetime import time
+        from app.models.daily_operations import Attendance
+
+        _seed(db, test_child, test_admin, lunches=1)
+        db.add(Attendance(child_id=test_child.id, attendance_date=date(2026, 11, 1), check_in_time=time(8, 0),
+                          check_in_by_name="Parent", recorded_by=test_admin.id))
+        db.commit()
+
+        calc = client.get(f"{BASE}/claims/calculate", params={"year": 2026, "month": 11}, headers=admin_headers).json()
+        assert calc["operating_days"] == 1
+        assert calc["total_attendance"] == 1
+
+        stale = {k: calc[k] for k in calc if k != "breakdown"}
+        stale["operating_days"] = 0
+        saved = client.post(f"{BASE}/claims/", json=stale, headers=admin_headers)
+        assert saved.status_code == 201, saved.text
+        assert saved.json()["operating_days"] == calc["operating_days"]
+        assert saved.json()["total_attendance"] == calc["total_attendance"]
+
+        listed = client.get(f"{BASE}/claims/", params={"year": 2026}, headers=admin_headers).json()
+        draft = next(c for c in listed if c["claim_month"] == 11)
+        assert draft["operating_days"] == 1
+        assert draft["total_attendance"] == 1
+
+        csv = client.get(f"{BASE}/claims/export/csv", params={"year": 2026, "month": 11}, headers=admin_headers)
+        assert csv.status_code == 200
+        import csv as csv_mod
+        import io
+        exported = next(csv_mod.DictReader(io.StringIO(csv.text)))
+        assert exported["Operating Days"] == "1"
+        assert exported["Total Attendance"] == "1"
+
 
 class TestReconciliation:
     def test_breakfast_and_lunch_for_one_present_child_is_valid(self, client, db, admin_headers, test_admin, test_child):
