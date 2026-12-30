@@ -5,14 +5,14 @@ import {
   announcementService, ALERT_CATEGORIES, type Announcement,
 } from '@/services/familyCommsService';
 
-const field = 'block w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500';
+const field = 'block w-full px-3 py-2 border border-line rounded-md text-sm focus:outline-none focus:ring-action focus:border-action';
 
 const CATEGORY_STYLES: Record<string, string> = {
   emergency: 'bg-red-100 text-red-800',
   closure: 'bg-rose-100 text-rose-800',
   event: 'bg-violet-100 text-violet-800',
   reminder: 'bg-amber-100 text-amber-800',
-  general: 'bg-gray-100 text-gray-700',
+  general: 'bg-canvas text-ink',
 };
 
 /** Parent alerts (#39): admins post closures, events and reminders to every family. */
@@ -84,8 +84,8 @@ export const AnnouncementsPage: React.FC = () => {
   return (
     <AdminLayout>
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-2xl font-bold text-gray-900">Parent alerts</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <h1 className="ui-page-title">Parent alerts</h1>
+        <p className="text-sm text-muted mt-1">
           Closures, events and reminders for every family. Alerts show at the top of the parent portal.
           {` ${recipients} famil${recipients === 1 ? 'y' : 'ies'} with portal access will get them.`}
         </p>
@@ -95,66 +95,66 @@ export const AnnouncementsPage: React.FC = () => {
 
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-5 gap-6">
           {isAdmin && (
-            <form onSubmit={submit} className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100 p-5 space-y-4 self-start">
-              <h2 className="font-semibold text-gray-900">New alert</h2>
+            <form onSubmit={submit} className="lg:col-span-2 ui-card p-5 space-y-4 self-start">
+              <h2 className="font-semibold text-ink">New alert</h2>
               <div>
-                <label htmlFor="al-title" className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                <label htmlFor="al-title" className="block text-sm font-medium text-ink mb-1">Title</label>
                 <input id="al-title" className={field} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Closed Monday for snow" />
               </div>
               <div>
-                <label htmlFor="al-body" className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                <label htmlFor="al-body" className="block text-sm font-medium text-ink mb-1">Message</label>
                 <textarea id="al-body" rows={5} className={field} value={content} onChange={e => setContent(e.target.value)} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="al-cat" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                  <label htmlFor="al-cat" className="block text-sm font-medium text-ink mb-1">Type</label>
                   <select id="al-cat" className={field} value={category} onChange={e => setCategory(e.target.value)}>
                     {Object.entries(ALERT_CATEGORIES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="al-exp" className="block text-sm font-medium text-gray-700 mb-1">Show until (optional)</label>
+                  <label htmlFor="al-exp" className="block text-sm font-medium text-ink mb-1">Show until (optional)</label>
                   <input id="al-exp" type="date" className={field} value={expiresOn} onChange={e => setExpiresOn(e.target.value)} />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-sm text-gray-800">
+              <label className="flex items-center gap-2 text-sm text-ink">
                 <input type="checkbox" checked={urgent} onChange={e => setUrgent(e.target.checked)} /> Mark as urgent
               </label>
-              <label className="flex items-center gap-2 text-sm text-gray-800">
+              <label className="flex items-center gap-2 text-sm text-ink">
                 <input type="checkbox" checked={sendEmail} onChange={e => setSendEmail(e.target.checked)} /> Email it to every family too
               </label>
-              <button type="submit" disabled={saving} className="w-full px-4 py-2 text-sm rounded-md bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50">
+              <button type="submit" disabled={saving} className="w-full px-4 py-2 text-sm rounded-md bg-action text-white hover:bg-action-hover disabled:opacity-50">
                 {saving ? 'Posting…' : 'Post alert'}
               </button>
-              <p className="text-xs text-gray-500">For a holiday, closure or field trip, add it on the Calendar instead: it can post the alert for you and shows on parents' calendars.</p>
+              <p className="text-xs text-muted">For a holiday, closure or field trip, add it on the Calendar instead: it can post the alert for you and shows on parents' calendars.</p>
             </form>
           )}
 
           <div className={isAdmin ? 'lg:col-span-3' : 'lg:col-span-5'}>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-gray-900">{showOld ? 'All alerts' : 'Showing to parents'}</h2>
-              <label className="text-sm text-gray-600 flex items-center gap-2">
+              <h2 className="font-semibold text-ink">{showOld ? 'All alerts' : 'Showing to parents'}</h2>
+              <label className="text-sm text-muted flex items-center gap-2">
                 <input type="checkbox" checked={showOld} onChange={e => setShowOld(e.target.checked)} /> Include removed
               </label>
             </div>
             {loading ? (
-              <p className="text-sm text-gray-400">Loading…</p>
+              <p className="text-sm text-faint">Loading…</p>
             ) : items.length === 0 ? (
-              <div className="bg-white rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-500 text-sm">No alerts yet.</div>
+              <div className="bg-white rounded-xl border border-dashed border-line p-8 text-center text-muted text-sm">No alerts yet.</div>
             ) : (
               <ul className="space-y-3">
                 {items.map(a => (
-                  <li key={a.id} className={`bg-white rounded-xl shadow-sm border p-4 ${a.is_active ? 'border-gray-100' : 'border-gray-100 opacity-60'}`}>
+                  <li key={a.id} className={`ui-card border p-4 ${a.is_active ? 'border-line' : 'border-line opacity-60'}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className={`text-xs px-2 py-0.5 rounded-full ${CATEGORY_STYLES[a.category] ?? CATEGORY_STYLES.general}`}>{ALERT_CATEGORIES[a.category] ?? a.category}</span>
                           {a.priority === 'urgent' && <span className="text-xs px-2 py-0.5 rounded-full bg-red-600 text-white">Urgent</span>}
-                          {!a.is_active && <span className="text-xs text-gray-500">Removed</span>}
+                          {!a.is_active && <span className="text-xs text-muted">Removed</span>}
                         </div>
-                        <h3 className="font-medium text-gray-900 mt-1">{a.title}</h3>
-                        <p className="text-sm text-gray-700 whitespace-pre-line mt-1">{a.content}</p>
-                        <p className="text-xs text-gray-500 mt-2">
+                        <h3 className="font-medium text-ink mt-1">{a.title}</h3>
+                        <p className="text-sm text-ink whitespace-pre-line mt-1">{a.content}</p>
+                        <p className="text-xs text-muted mt-2">
                           Posted {new Date(a.announcement_date + 'T12:00:00').toLocaleDateString()}
                           {a.expires_on ? ` · shows until ${new Date(a.expires_on + 'T12:00:00').toLocaleDateString()}` : ''}
                           {` · seen by ${a.read_count}`}
@@ -163,8 +163,8 @@ export const AnnouncementsPage: React.FC = () => {
                       </div>
                       {isAdmin && a.is_active && (
                         <div className="flex flex-col gap-1 shrink-0">
-                          {!a.emailed_at && <button onClick={() => emailNow(a)} className="text-xs px-2 py-1 rounded border border-gray-200 hover:bg-gray-50">Email now</button>}
-                          <button onClick={() => takeDown(a)} className="text-xs px-2 py-1 rounded border border-gray-200 text-red-600 hover:bg-red-50">Remove</button>
+                          {!a.emailed_at && <button onClick={() => emailNow(a)} className="text-xs px-2 py-1 rounded border border-line hover:bg-canvas">Email now</button>}
+                          <button onClick={() => takeDown(a)} className="text-xs px-2 py-1 rounded border border-line text-red-600 hover:bg-red-50">Remove</button>
                         </div>
                       )}
                     </div>

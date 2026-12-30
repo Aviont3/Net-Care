@@ -11,7 +11,7 @@ import type { Parent } from '@/types';
 import { errorText } from '@/utils/errors';
 
 const PAGE_SIZE = 100;
-const action = 'rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50';
+const action = 'rounded-lg border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50';
 
 export const ParentsPage: React.FC = () => {
   const { user } = useAuth();
@@ -87,12 +87,12 @@ export const ParentsPage: React.FC = () => {
   return (
     <AdminLayout>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Parents & Guardians</h1>
-        <button type="button" onClick={() => setEditing('new')} className="rounded-lg bg-primary-600 px-4 py-2 font-medium text-white hover:bg-primary-700">Add parent</button>
+        <h1 className="ui-page-title">Parents & Guardians</h1>
+        <button type="button" onClick={() => setEditing('new')} className="rounded-lg bg-action px-4 py-2 font-medium text-white hover:bg-action-hover">Add parent</button>
       </div>
 
       <input type="search" value={search} onChange={e => setSearch(e.target.value)} aria-label="Search parents"
-        placeholder="Search by name, email or phone" className="mb-4 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5" />
+        placeholder="Search by name, email or phone" className="mb-4 w-full rounded-lg border border-line bg-white px-4 py-2.5" />
 
       {notice && (
         <p role={notice.ok ? 'status' : 'alert'} className={`mb-4 rounded-lg border px-4 py-2.5 text-sm ${notice.ok
@@ -105,25 +105,25 @@ export const ParentsPage: React.FC = () => {
           <button type="button" onClick={() => load(1)} className="mt-3 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium">Try again</button>
         </div>
       ) : loading ? (
-        <p className="py-12 text-center text-gray-500">Loading parents…</p>
+        <p className="py-12 text-center text-muted">Loading parents…</p>
       ) : parents.length === 0 ? (
-        <p className="rounded-lg border border-gray-200 bg-white py-10 text-center text-gray-500">{search ? 'No parents match.' : 'No parents yet.'}</p>
+        <p className="rounded-lg border border-line bg-white py-10 text-center text-muted">{search ? 'No parents match.' : 'No parents yet.'}</p>
       ) : (
-        <ul aria-label="Parents" className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+        <ul aria-label="Parents" className="divide-y divide-line rounded-lg border border-line bg-white">
           {parents.map(p => (
             <li key={p.id} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
               <div className="min-w-0 flex-1 lg:grid lg:grid-cols-2 lg:gap-6">
                 <div className="min-w-0">
-                  <p className="font-medium text-gray-900">{p.first_name} {p.last_name}</p>
-                  {p.email && <p className="break-all text-sm text-gray-500">{p.email}</p>}
-                  <p className="text-sm text-gray-500">{p.has_portal_account ? 'Has a portal account' : 'No portal account yet'}</p>
+                  <p className="font-medium text-ink">{p.first_name} {p.last_name}</p>
+                  {p.email && <p className="break-all text-sm text-muted">{p.email}</p>}
+                  <p className="text-sm text-muted">{p.has_portal_account ? 'Has a portal account' : 'No portal account yet'}</p>
                 </div>
                 <div className="mt-1 text-sm lg:mt-0">
                   {[p.phone_primary, p.phone_secondary].filter(Boolean).map(n => (
-                    <a key={n} href={`tel:${n}`} className="mr-4 inline-block py-1 font-medium text-primary-600 hover:underline">{n}</a>
+                    <a key={n} href={`tel:${n}`} className="mr-4 inline-block py-1 font-medium text-action hover:underline">{n}</a>
                   ))}
                   {p.address_street && (
-                    <p className="text-gray-500">{[p.address_street, p.address_city, [p.address_state, p.address_zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</p>
+                    <p className="text-muted">{[p.address_street, p.address_city, [p.address_state, p.address_zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</p>
                   )}
                 </div>
               </div>
@@ -150,8 +150,8 @@ export const ParentsPage: React.FC = () => {
       {deleting && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Delete parent">
           <div className="modal-panel max-w-md p-6">
-            <h2 className="text-lg font-semibold text-gray-900">Delete {deleting.first_name} {deleting.last_name}?</h2>
-            <p className="mt-2 text-sm text-gray-600">Their contact details and links to children are removed. This can't be undone.</p>
+            <h2 className="text-lg font-semibold text-ink">Delete {deleting.first_name} {deleting.last_name}?</h2>
+            <p className="mt-2 text-sm text-muted">Their contact details and links to children are removed. This can't be undone.</p>
             <div className="mt-6 flex justify-end gap-3">
               <button type="button" onClick={() => setDeleting(null)} className={action}>Cancel</button>
               <button type="button" onClick={remove} disabled={busy} className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">Delete</button>

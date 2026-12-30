@@ -93,6 +93,8 @@ Unused leftovers (`DashboardPage`, `DashboardLayout`, `PlaceholderPage`) are not
 
 ## Phase 3 — Families, messages, parent portal
 
+**Status:** delivered in the phase 3 PR.
+
 **Scope:** `/messages`, `/alerts`, `/parents`, `/parent` and parent components (feed, billing, calendar, messages, pickup passes, QR).
 
 **Acceptance**
