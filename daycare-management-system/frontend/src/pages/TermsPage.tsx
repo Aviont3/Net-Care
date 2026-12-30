@@ -54,7 +54,7 @@ export const TermsPage: React.FC = () => (
       <p>
         You own the information you and your families put into the Service ("Provider Data"), including records
         about children. We use Provider Data only to run, secure and support the Service for you, as described in
-        our <Link to="/privacy" className="text-primary-600 underline">Privacy Policy</Link>. We do not sell it and
+        our <Link to="/privacy" className="text-action underline">Privacy Policy</Link>. We do not sell it and
         do not use it for advertising.
       </p>
       <p>
@@ -85,7 +85,7 @@ export const TermsPage: React.FC = () => (
       <ul className="list-disc space-y-2 pl-6">
         <li>
           New providers get a {TRIAL_DAYS}-day free trial. Plans and prices are listed on our{' '}
-          <Link to="/pricing" className="text-primary-600 underline">pricing page</Link>.
+          <Link to="/pricing" className="text-action underline">pricing page</Link>.
         </li>
         <li>
           Paid plans renew monthly or yearly until cancelled. Fees are charged in advance and are not refundable

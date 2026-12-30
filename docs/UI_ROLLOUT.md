@@ -153,6 +153,8 @@ Unused leftovers (`DashboardPage`, `DashboardLayout`, `PlaceholderPage`) are not
 
 ## Phase 7 — Auth, public, legal, leftovers
 
+**Status:** delivered in the phase 7 PR.
+
 **Scope:** `/login`, `/register`, `/forgot-password`, `/reset-password`, `/pricing`, `/start-trial`, `/terms`, `/privacy`, `AuthCard`, `ErrorBoundary`, legal layout. Remove or restyle unused `DashboardLayout` if it is still in the tree. Align PWA `theme_color` with peach/action.
 
 **Acceptance**

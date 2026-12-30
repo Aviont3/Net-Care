@@ -11,20 +11,20 @@ export const Blank: React.FC<{ value: string }> = ({ value }) =>
 
 export const Section: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
   <section id={id} className="scroll-mt-6">
-    <h2 className="mt-10 text-xl font-semibold text-gray-900">{title}</h2>
-    <div className="mt-3 space-y-3 text-gray-700 leading-relaxed">{children}</div>
+    <h2 className="mt-10 text-xl font-semibold text-ink">{title}</h2>
+    <div className="mt-3 space-y-3 text-ink leading-relaxed">{children}</div>
   </section>
 );
 
 export const LegalDocument: React.FC<{ title: string; intro: React.ReactNode; children: React.ReactNode }> = ({ title, intro, children }) => (
-  <div className="min-h-screen bg-gray-50">
-    <header className="border-b border-gray-200 bg-white">
+  <div className="min-h-screen bg-canvas">
+    <header className="border-b border-line bg-white">
       <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
-        <Link to="/pricing" className="flex items-center gap-2 font-semibold text-gray-900">
+        <Link to="/pricing" className="flex items-center gap-2 font-semibold text-ink">
           <img src="/icons/favicon-32.png" alt="" className="h-7 w-7" />
           {LEGAL.companyName}
         </Link>
-        <Link to="/login" className="text-sm font-medium text-primary-600 hover:text-primary-500">Sign in</Link>
+        <Link to="/login" className="text-sm font-medium text-action hover:text-action-hover">Sign in</Link>
       </div>
     </header>
 
@@ -35,15 +35,15 @@ export const LegalDocument: React.FC<{ title: string; intro: React.ReactNode; ch
           in effect. Highlighted text in brackets still needs to be filled in.
         </div>
       )}
-      <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
-      <p className="mt-2 text-sm text-gray-500">
+      <h1 className="text-3xl font-bold text-ink">{title}</h1>
+      <p className="mt-2 text-sm text-muted">
         Effective <Blank value={LEGAL.effectiveDate} /> · Last updated {LEGAL.lastUpdated}
       </p>
-      <div className="mt-6 text-gray-700 leading-relaxed">{intro}</div>
+      <div className="mt-6 text-ink leading-relaxed">{intro}</div>
       {children}
     </main>
 
-    <footer className="border-t border-gray-200 bg-white py-6">
+    <footer className="border-t border-line bg-white py-6">
       <LegalLinks />
     </footer>
   </div>
