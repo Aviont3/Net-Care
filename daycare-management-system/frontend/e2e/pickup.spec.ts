@@ -3,7 +3,11 @@ import { ACCOUNTS, authFile, FAMILY_C } from './accounts';
 import { API_URL } from './env';
 import { apiToken } from './helpers';
 
-const PHONE = { viewport: { width: 390, height: 844 } };
+const PHONE = { viewport: { width: 390, height: 844 }, timezoneId: 'America/Chicago' };
+
+// The API uses the center's Chicago day. Keep this file on that day so a
+// pickup code signed after UTC midnight is still valid "today".
+test.use({ timezoneId: 'America/Chicago' });
 
 async function parentPhone(browser: Browser): Promise<Page> {
   const ctx = await browser.newContext({ ...PHONE, storageState: authFile('parentC') });
@@ -13,7 +17,7 @@ async function parentPhone(browser: Browser): Promise<Page> {
 }
 
 async function kiosk(browser: Browser): Promise<Page> {
-  const ctx = await browser.newContext({ viewport: { width: 1024, height: 1366 }, storageState: authFile('staff') });
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 1366 }, timezoneId: 'America/Chicago', storageState: authFile('staff') });
   const page = await ctx.newPage();
   await page.goto('/kiosk');
   return page;

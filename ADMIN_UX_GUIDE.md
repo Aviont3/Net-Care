@@ -1,5 +1,7 @@
 # Admin UX Guide - Netta's Bounce Around Daycare Management System
 
+> **Visual design:** this file describes an older admin shell. For current tokens, components, navigation, and illustration rules, use [`docs/UI_GUIDE.md`](docs/UI_GUIDE.md) and [`docs/UI_ROLLOUT.md`](docs/UI_ROLLOUT.md).
+
 ## Overview
 
 The admin UX features a professional, modern interface with a left sidebar navigation and a comprehensive dashboard. The interface is fully responsive and adapts to different screen sizes.

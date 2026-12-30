@@ -6,7 +6,11 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Nunito', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
+        // Legacy scales stay so unmigrated screens keep their current look.
         primary: {
           50: '#eff6ff',
           100: '#dbeafe',
@@ -31,9 +35,63 @@ export default {
           800: '#86198f',
           900: '#701a75',
         },
+        canvas: '#FFF9F0',
+        surface: '#FFFFFF',
+        ink: '#2E2A33',
+        muted: '#5F5968',
+        faint: '#6C6478',
+        line: {
+          DEFAULT: '#F0E6D8',
+          soft: '#F7F0E6',
+        },
+        peach: {
+          DEFAULT: '#FF8A4C',
+          ink: '#3A1A06',
+          deep: '#B8500F',
+          active: '#8A3B0E',
+          wash: '#FFE3CC',
+        },
+        sun: {
+          DEFAULT: '#FFE8B8',
+          ink: '#5A4632',
+        },
+        action: {
+          DEFAULT: '#2F5F8F',
+          hover: '#254C73',
+        },
+        sky: '#3E7CB1',
+        success: {
+          DEFAULT: '#1F6B40',
+          wash: '#DDF1E3',
+        },
+        warn: {
+          DEFAULT: '#D9A441',
+          wash: '#FFFBF2',
+          ink: '#6E4706',
+        },
+        danger: {
+          DEFAULT: '#9A2F22',
+          wash: '#FBE1DC',
+        },
+        info: {
+          wash: '#E3F0FB',
+        },
+      },
+      borderRadius: {
+        control: '14px',
+        card: '22px',
+        banner: '26px',
+      },
+      boxShadow: {
+        sticker: '0 4px 0 #F0E6D8',
+      },
+      width: {
+        sidebar: '264px',
+      },
+      spacing: {
+        sidebar: '264px',
       },
     },
   },
   plugins: [],
 }
-

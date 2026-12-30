@@ -2,13 +2,66 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/nunito-500.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/nunito-600.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/nunito-700.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/nunito-800.ttf') format('truetype');
+}
+
+:root {
+  --canvas: #FFF9F0;
+  --surface: #FFFFFF;
+  --ink: #2E2A33;
+  --muted: #5F5968;
+  --faint: #6C6478;
+  --line: #F0E6D8;
+  --line-soft: #F7F0E6;
+  --peach: #FF8A4C;
+  --peach-ink: #3A1A06;
+  --peach-deep: #B8500F;
+  --peach-active: #8A3B0E;
+  --peach-wash: #FFE3CC;
+  --sun: #FFE8B8;
+  --sun-ink: #5A4632;
+  --action: #2F5F8F;
+  --action-hover: #254C73;
+  --sky: #3E7CB1;
+  --success: #1F6B40;
+  --warn: #D9A441;
+  --danger: #9A2F22;
+}
+
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900;
+    @apply bg-canvas text-ink font-sans;
   }
 }
 
 @layer components {
+  /* Shared classes stay close to the previous look so unmigrated screens remain coherent. */
   .btn {
     @apply px-4 py-2 rounded-lg font-medium transition-colors duration-200;
   }
@@ -52,6 +105,27 @@
   .badge-info {
     @apply bg-blue-100 text-blue-800;
   }
+
+  /* Migrated surfaces */
+  .ui-card {
+    @apply bg-surface border-2 border-line rounded-card;
+  }
+
+  .ui-btn {
+    @apply inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2.5 rounded-control font-bold text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2;
+  }
+
+  .ui-btn-primary {
+    @apply ui-btn bg-action text-white hover:bg-action-hover;
+  }
+
+  .ui-btn-ghost {
+    @apply ui-btn bg-surface text-action shadow-[inset_0_0_0_2px_#2F5F8F] hover:bg-canvas;
+  }
+
+  .ui-link {
+    @apply inline-flex items-center gap-1 font-bold text-peach-deep hover:text-peach-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2 rounded;
+  }
 }
 
 @layer components {
@@ -80,4 +154,15 @@
 /* Room for the home bar on newer iPhones. */
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
