@@ -45,22 +45,22 @@ export const AddContactForm: React.FC<Props> = ({ kind, childId, nextPriority, o
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className="w-full rounded-lg border border-dashed border-gray-300 px-4 py-3 text-sm font-medium text-primary-600 hover:bg-gray-50">
+        className="w-full rounded-lg border border-dashed border-line px-4 py-3 text-sm font-medium text-action hover:bg-canvas">
         + {title}
       </button>
     );
   }
 
   const field = (key: keyof typeof BLANK, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <label className="block text-sm font-medium text-gray-700">
+    <label className="block text-sm font-medium text-ink">
       {label}
       <input {...props} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
-        className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal" />
+        className="mt-1 w-full rounded-lg border border-line px-3 py-2 font-normal" />
     </label>
   );
 
   return (
-    <form onSubmit={save} aria-label={title} className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+    <form onSubmit={save} aria-label={title} className="rounded-lg border border-line bg-canvas p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {field('name', 'Full name', { required: true, autoFocus: true })}
         {field('relationship', 'Relationship', { required: true, placeholder: 'e.g. Grandmother' })}
@@ -69,8 +69,8 @@ export const AddContactForm: React.FC<Props> = ({ kind, childId, nextPriority, o
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
       <div className="mt-4 flex justify-end gap-2">
-        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700">Cancel</button>
-        <button type="submit" disabled={saving} className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink">Cancel</button>
+        <button type="submit" disabled={saving} className="rounded-lg bg-action px-4 py-2 text-sm font-medium text-white hover:bg-action-hover disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
       </div>
     </form>
   );

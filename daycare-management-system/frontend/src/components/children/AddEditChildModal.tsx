@@ -177,15 +177,15 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={isEditMode ? 'Edit child' : 'Add child'}>
       <div className="modal-panel max-w-3xl">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-200">
+        <div className="px-6 py-4 border-b border-line">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium text-gray-900">
+            <h3 className="text-lg font-medium text-ink">
               {isEditMode ? 'Edit Child Information' : 'Add New Child'}
             </h3>
             <button
               onClick={onClose}
               aria-label="Close"
-              className="p-2 text-gray-400 hover:text-gray-600"
+              className="p-2 text-faint hover:text-muted"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -205,10 +205,10 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
           <div className="space-y-6">
             {/* Personal Information */}
             <div>
-              <h4 className="text-sm font-medium text-gray-900 mb-4">Personal Information</h4>
+              <h4 className="text-sm font-medium text-ink mb-4">Personal Information</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="first_name" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="first_name" className="block text-sm font-medium text-ink mb-1">
                     First Name *
                   </label>
                   <input
@@ -217,8 +217,8 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     name="first_name"
                     value={formData.first_name}
                     onChange={handleChange}
-                    className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                      errors.first_name ? 'border-red-300' : 'border-gray-300'
+                    className={`block w-full px-3 py-2 border rounded-md  focus:outline-none focus:ring-action focus:border-action ${
+                      errors.first_name ? 'border-red-300' : 'border-line'
                     }`}
                   />
                   {errors.first_name && (
@@ -227,7 +227,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="last_name" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="last_name" className="block text-sm font-medium text-ink mb-1">
                     Last Name *
                   </label>
                   <input
@@ -236,8 +236,8 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     name="last_name"
                     value={formData.last_name}
                     onChange={handleChange}
-                    className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                      errors.last_name ? 'border-red-300' : 'border-gray-300'
+                    className={`block w-full px-3 py-2 border rounded-md  focus:outline-none focus:ring-action focus:border-action ${
+                      errors.last_name ? 'border-red-300' : 'border-line'
                     }`}
                   />
                   {errors.last_name && (
@@ -246,7 +246,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="date_of_birth" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="date_of_birth" className="block text-sm font-medium text-ink mb-1">
                     Date of Birth *
                   </label>
                   <input
@@ -255,8 +255,8 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     name="date_of_birth"
                     value={formData.date_of_birth}
                     onChange={handleChange}
-                    className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                      errors.date_of_birth ? 'border-red-300' : 'border-gray-300'
+                    className={`block w-full px-3 py-2 border rounded-md  focus:outline-none focus:ring-action focus:border-action ${
+                      errors.date_of_birth ? 'border-red-300' : 'border-line'
                     }`}
                   />
                   {errors.date_of_birth && (
@@ -265,7 +265,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="gender" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="gender" className="block text-sm font-medium text-ink mb-1">
                     Gender
                   </label>
                   <select
@@ -273,7 +273,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     name="gender"
                     value={formData.gender}
                     onChange={handleChange}
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                    className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action"
                   >
                     <option value="">Select...</option>
                     <option value="Male">Male</option>
@@ -283,7 +283,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="enrollment_date" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="enrollment_date" className="block text-sm font-medium text-ink mb-1">
                     Enrollment Date *
                   </label>
                   <input
@@ -292,8 +292,8 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     name="enrollment_date"
                     value={formData.enrollment_date}
                     onChange={handleChange}
-                    className={`block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 ${
-                      errors.enrollment_date ? 'border-red-300' : 'border-gray-300'
+                    className={`block w-full px-3 py-2 border rounded-md  focus:outline-none focus:ring-action focus:border-action ${
+                      errors.enrollment_date ? 'border-red-300' : 'border-line'
                     }`}
                   />
                   {errors.enrollment_date && (
@@ -302,7 +302,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="withdrawal_date" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="withdrawal_date" className="block text-sm font-medium text-ink mb-1">
                     Withdrawal Date (if applicable)
                   </label>
                   <input
@@ -311,7 +311,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     name="withdrawal_date"
                     value={formData.withdrawal_date || ''}
                     onChange={handleChange}
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                    className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action"
                   />
                 </div>
               </div>
@@ -319,10 +319,10 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
 
             {/* Medical Information */}
             <div>
-              <h4 className="text-sm font-medium text-gray-900 mb-4">Medical & Dietary Information</h4>
+              <h4 className="text-sm font-medium text-ink mb-4">Medical & Dietary Information</h4>
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="allergies" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="allergies" className="block text-sm font-medium text-ink mb-1">
                     Allergies
                   </label>
                   <textarea
@@ -332,12 +332,12 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     onChange={handleChange}
                     rows={2}
                     placeholder="List any known allergies..."
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                    className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="dietary_restrictions" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="dietary_restrictions" className="block text-sm font-medium text-ink mb-1">
                     Dietary Restrictions
                   </label>
                   <textarea
@@ -347,12 +347,12 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     onChange={handleChange}
                     rows={2}
                     placeholder="List any dietary restrictions..."
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                    className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="medical_conditions" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="medical_conditions" className="block text-sm font-medium text-ink mb-1">
                     Medical Conditions
                   </label>
                   <textarea
@@ -362,12 +362,12 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     onChange={handleChange}
                     rows={2}
                     placeholder="List any medical conditions..."
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                    className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="special_needs" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="special_needs" className="block text-sm font-medium text-ink mb-1">
                     Special Needs
                   </label>
                   <textarea
@@ -377,7 +377,7 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                     onChange={handleChange}
                     rows={2}
                     placeholder="List any special needs or accommodations..."
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                    className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action"
                   />
                 </div>
               </div>
@@ -385,47 +385,47 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
 
             {/* School (school-age children) */}
             <div>
-              <h4 className="text-sm font-semibold text-gray-900 mb-1">School</h4>
-              <p className="text-xs text-gray-500 mb-3">For school-age children. Parents can see and update this in their portal.</p>
+              <h4 className="text-sm font-semibold text-ink mb-1">School</h4>
+              <p className="text-xs text-muted mb-3">For school-age children. Parents can see and update this in their portal.</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="school_name" className="block text-sm font-medium text-gray-700 mb-1">School name</label>
-                  <input id="school_name" name="school_name" value={formData.school_name || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_name" className="block text-sm font-medium text-ink mb-1">School name</label>
+                  <input id="school_name" name="school_name" value={formData.school_name || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
                 <div>
-                  <label htmlFor="school_grade" className="block text-sm font-medium text-gray-700 mb-1">Grade</label>
-                  <input id="school_grade" name="school_grade" value={formData.school_grade || ''} onChange={handleChange} placeholder="e.g. Kindergarten, 2nd" className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_grade" className="block text-sm font-medium text-ink mb-1">Grade</label>
+                  <input id="school_grade" name="school_grade" value={formData.school_grade || ''} onChange={handleChange} placeholder="e.g. Kindergarten, 2nd" className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
                 <div>
-                  <label htmlFor="school_teacher" className="block text-sm font-medium text-gray-700 mb-1">Teacher</label>
-                  <input id="school_teacher" name="school_teacher" value={formData.school_teacher || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_teacher" className="block text-sm font-medium text-ink mb-1">Teacher</label>
+                  <input id="school_teacher" name="school_teacher" value={formData.school_teacher || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
                 <div>
-                  <label htmlFor="school_phone" className="block text-sm font-medium text-gray-700 mb-1">School phone</label>
-                  <input id="school_phone" name="school_phone" type="tel" value={formData.school_phone || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_phone" className="block text-sm font-medium text-ink mb-1">School phone</label>
+                  <input id="school_phone" name="school_phone" type="tel" value={formData.school_phone || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
                 <div className="md:col-span-2">
-                  <label htmlFor="school_address" className="block text-sm font-medium text-gray-700 mb-1">School address</label>
-                  <input id="school_address" name="school_address" value={formData.school_address || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_address" className="block text-sm font-medium text-ink mb-1">School address</label>
+                  <input id="school_address" name="school_address" value={formData.school_address || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
                 <div>
-                  <label htmlFor="school_start_time" className="block text-sm font-medium text-gray-700 mb-1">School starts</label>
-                  <input id="school_start_time" name="school_start_time" type="time" value={formData.school_start_time || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_start_time" className="block text-sm font-medium text-ink mb-1">School starts</label>
+                  <input id="school_start_time" name="school_start_time" type="time" value={formData.school_start_time || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
                 <div>
-                  <label htmlFor="school_dismissal_time" className="block text-sm font-medium text-gray-700 mb-1">Dismissal</label>
-                  <input id="school_dismissal_time" name="school_dismissal_time" type="time" value={formData.school_dismissal_time || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_dismissal_time" className="block text-sm font-medium text-ink mb-1">Dismissal</label>
+                  <input id="school_dismissal_time" name="school_dismissal_time" type="time" value={formData.school_dismissal_time || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
                 <div>
-                  <label htmlFor="school_transport" className="block text-sm font-medium text-gray-700 mb-1">Gets to and from school by</label>
-                  <select id="school_transport" name="school_transport" value={formData.school_transport || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500">
+                  <label htmlFor="school_transport" className="block text-sm font-medium text-ink mb-1">Gets to and from school by</label>
+                  <select id="school_transport" name="school_transport" value={formData.school_transport || ''} onChange={handleChange} className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action">
                     <option value="">Not set</option>
                     {Object.entries(SCHOOL_TRANSPORT_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                   </select>
                 </div>
                 <div className="md:col-span-2">
-                  <label htmlFor="school_notes" className="block text-sm font-medium text-gray-700 mb-1">School notes</label>
-                  <textarea id="school_notes" name="school_notes" rows={2} value={formData.school_notes || ''} onChange={handleChange} placeholder="Early dismissal days, bus number, who to call..." className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500" />
+                  <label htmlFor="school_notes" className="block text-sm font-medium text-ink mb-1">School notes</label>
+                  <textarea id="school_notes" name="school_notes" rows={2} value={formData.school_notes || ''} onChange={handleChange} placeholder="Early dismissal days, bus number, who to call..." className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action" />
                 </div>
               </div>
             </div>
@@ -439,31 +439,31 @@ export const AddEditChildModal: React.FC<AddEditChildModalProps> = ({
                   name="is_active"
                   checked={formData.is_active}
                   onChange={handleChange}
-                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                  className="h-4 w-4 text-action focus:ring-action border-line rounded"
                 />
-                <label htmlFor="is_active" className="ml-2 block text-sm text-gray-900">
+                <label htmlFor="is_active" className="ml-2 block text-sm text-ink">
                   Active Enrollment
                 </label>
               </div>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-muted">
                 Uncheck this if the child is no longer enrolled
               </p>
             </div>
           </div>
 
           {/* Footer */}
-          <div className="mt-6 flex items-center justify-end space-x-3 border-t border-gray-200 pt-4">
+          <div className="mt-6 flex items-center justify-end space-x-3 border-t border-line pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+              className="px-4 py-2 border border-line rounded-md text-sm font-medium text-ink bg-white hover:bg-canvas focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-action"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-action hover:bg-action-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-action disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? (
                 <span className="flex items-center">

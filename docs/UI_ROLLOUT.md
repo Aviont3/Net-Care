@@ -4,7 +4,7 @@ This plan splits the redesign into independently mergeable phases. Each phase sh
 
 Visual reference: the approved Flat illustration mockups (staff dashboard, desktop and phone). Mockup search, sample-data chips, and placeholder numbers are not product requirements.
 
-**This document’s phase 1 is the first PR.** Later phases are separate PRs.
+**Phase 1 is merged.** Later phases are separate PRs. This update marks phase 2 in progress on its PR.
 
 ---
 
@@ -76,6 +76,8 @@ Unused leftovers (`DashboardPage`, `DashboardLayout`, `PlaceholderPage`) are not
 ---
 
 ## Phase 2 — Daily operations and kiosk
+
+**Status:** delivered in the phase 2 PR.
 
 **Scope:** `/children`, `/attendance`, `/calendar`, `/activities`, `/kiosk`. Shared child, attendance, calendar, and activity components used by those pages.
 

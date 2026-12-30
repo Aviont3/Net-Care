@@ -18,9 +18,9 @@ const Ink: React.FC<{ strokes: Strokes }> = ({ strokes }) => (
 /** A saved signature: the drawing, or the typed name in italics. */
 export const SignatureView: React.FC<{ strokes: Strokes | null; name: string | null }> = ({ strokes, name }) =>
   strokes ? (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-16 w-48 text-gray-900" role="img" aria-label={`Signature of ${name}`}><Ink strokes={strokes} /></svg>
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-16 w-48 text-ink" role="img" aria-label={`Signature of ${name}`}><Ink strokes={strokes} /></svg>
   ) : (
-    <p className="font-serif text-xl italic text-gray-900">{name}</p>
+    <p className="font-serif text-xl italic text-ink">{name}</p>
   );
 
 /** Sign with a finger or mouse, or type a name. Reports null until there is something to send. */
@@ -61,26 +61,26 @@ export const SignaturePad: React.FC<{ name: string; onChange: (s: SignatureInput
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <span className="text-sm font-medium text-gray-700">Your signature</span>
-        <button type="button" onClick={() => { clear(); setTyping(t => !t); }} className="py-1 text-sm text-primary-700 underline">
+        <span className="text-sm font-medium text-ink">Your signature</span>
+        <button type="button" onClick={() => { clear(); setTyping(t => !t); }} className="py-1 text-sm text-action underline">
           {typing ? 'Draw it instead' : 'Type it instead'}
         </button>
       </div>
       {typing ? (
         <input aria-label="Type your full name to sign" placeholder={name} value={typed} autoComplete="off"
           onChange={e => { setTyped(e.target.value); onChange(e.target.value.trim() ? { typed_name: e.target.value.trim() } : null); }}
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-3 font-serif text-xl italic" />
+          className="mt-1 w-full rounded-lg border border-line px-3 py-3 font-serif text-xl italic" />
       ) : (
         <div className="relative mt-1">
           <svg ref={box} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Signature box. Draw with your finger."
             onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
-            className="aspect-[3/1] w-full touch-none rounded-lg border border-gray-300 bg-white text-gray-900">
+            className="aspect-[3/1] w-full touch-none rounded-lg border border-line bg-white text-ink">
             <line x1="16" x2={W - 16} y1="78" y2="78" stroke="#d1d5db" />
             <Ink strokes={strokes} />
           </svg>
           {strokes.length === 0
-            ? <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-gray-500">Sign here with your finger</p>
-            : <button type="button" onClick={clear} className="absolute right-1 top-1 rounded bg-white/90 px-2 py-1 text-sm text-gray-600">Clear</button>}
+            ? <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-muted">Sign here with your finger</p>
+            : <button type="button" onClick={clear} className="absolute right-1 top-1 rounded bg-white/90 px-2 py-1 text-sm text-muted">Clear</button>}
         </div>
       )}
     </div>

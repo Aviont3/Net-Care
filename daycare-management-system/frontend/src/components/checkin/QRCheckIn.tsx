@@ -112,8 +112,8 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Scan QR code">
       <div className="modal-panel max-w-lg p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-2xl font-bold text-gray-900">{family ? `Hi, ${family.parent_name}` : 'Scan your QR code'}</h2>
-          <button type="button" onClick={onClose} className="text-gray-500 hover:text-gray-700 text-sm">Close</button>
+          <h2 className="text-2xl font-bold text-ink">{family ? `Hi, ${family.parent_name}` : 'Scan your QR code'}</h2>
+          <button type="button" onClick={onClose} className="text-muted hover:text-ink text-sm">Close</button>
         </div>
 
         {!family && (
@@ -127,24 +127,24 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
               </div>
             )}
             <canvas ref={canvasRef} className="hidden" />
-            <p className="mt-3 text-sm text-gray-600 text-center">
+            <p className="mt-3 text-sm text-muted text-center">
               Open the parent portal, tap <strong>Check-in QR code</strong>, and hold your phone up to the camera.
             </p>
             {!cameraError && (
               <button type="button" onClick={() => setFacing(f => (f === 'user' ? 'environment' : 'user'))}
-                className="mt-2 w-full text-sm text-primary-600 hover:underline">Switch camera</button>
+                className="mt-2 w-full text-sm text-action hover:underline">Switch camera</button>
             )}
           </>
         )}
 
         {family && (
           <ul className="space-y-3">
-            {family.children.length === 0 && <li className="text-gray-600">No children are linked to this account.</li>}
+            {family.children.length === 0 && <li className="text-muted">No children are linked to this account.</li>}
             {family.children.map(c => (
-              <li key={c.id} className="flex items-center justify-between rounded-xl border border-gray-200 p-4">
+              <li key={c.id} className="flex items-center justify-between rounded-xl border border-line p-4">
                 <div>
-                  <p className="text-lg font-semibold text-gray-900">{c.first_name} {c.last_name}</p>
-                  <p className="text-sm text-gray-500">
+                  <p className="text-lg font-semibold text-ink">{c.first_name} {c.last_name}</p>
+                  <p className="text-sm text-muted">
                     {c.status === 'checked_in' ? 'Here now' : c.status === 'checked_out' ? 'Picked up today' : 'Not here yet'}
                   </p>
                   {c.alert && <p role="alert" className="mt-1 text-sm font-semibold text-red-700">{c.alert}</p>}
@@ -165,7 +165,7 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
 
         {family && (
           <button type="button" onClick={onClose}
-            className="mt-6 w-full py-3 rounded-xl bg-gray-100 text-gray-800 font-semibold hover:bg-gray-200">Done</button>
+            className="mt-6 w-full py-3 rounded-xl bg-canvas text-ink font-semibold hover:bg-peach-wash">Done</button>
         )}
       </div>
     </div>

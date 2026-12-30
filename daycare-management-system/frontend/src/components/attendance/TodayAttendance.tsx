@@ -116,7 +116,7 @@ export const TodayAttendance: React.FC = () => {
   };
 
   if (loading) {
-    return <p className="py-12 text-center text-gray-500">Loading today's attendance…</p>;
+    return <p className="py-12 text-center text-muted">Loading today's attendance…</p>;
   }
   if (loadError) {
     return (
@@ -130,12 +130,12 @@ export const TodayAttendance: React.FC = () => {
   return (
     <div>
       <input type="search" value={query} onChange={e => setQuery(e.target.value)} aria-label="Search children"
-        placeholder="Search children" className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5" />
+        placeholder="Search children" className="w-full rounded-lg border border-line bg-white px-4 py-2.5" />
       <div className="my-4 flex flex-wrap gap-2" role="group" aria-label="Filter by status">
         {FILTERS.map(f => (
           <button key={f.key} type="button" onClick={() => setFilter(f.key)} aria-pressed={filter === f.key}
             className={`rounded-full border px-3.5 py-2 text-sm font-medium ${filter === f.key
-              ? 'border-primary-600 bg-primary-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`}>
+              ? 'border-action bg-action text-white' : 'border-line bg-white text-ink hover:bg-canvas'}`}>
             {f.label} {count(f.key)}
           </button>
         ))}
@@ -145,23 +145,23 @@ export const TodayAttendance: React.FC = () => {
       {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}
 
       {visible.length === 0 ? (
-        <p className="rounded-lg border border-gray-200 bg-white py-10 text-center text-gray-500">
+        <p className="rounded-lg border border-line bg-white py-10 text-center text-muted">
           {children.length === 0 ? 'No active children yet.' : 'No children match.'}
         </p>
       ) : (
         <ul aria-label="Children today" className="grid gap-2 lg:grid-cols-2">
           {visible.map(r => (
-            <li key={r.child.id} className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-3">
-              <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${{ here: 'bg-green-500', left: 'bg-gray-400', out: 'bg-amber-400', expected: 'border-2 border-gray-300' }[r.status]}`} />
+            <li key={r.child.id} className="flex items-center gap-3 rounded-lg border border-line bg-white p-3">
+              <span aria-hidden className={`h-3 w-3 shrink-0 rounded-full ${{ here: 'bg-green-500', left: 'bg-gray-400', out: 'bg-amber-400', expected: 'border-2 border-line' }[r.status]}`} />
               <div className="min-w-0 flex-1">
-                <p className="break-words font-medium text-gray-900">{r.child.first_name} {r.child.last_name}</p>
-                <p className="text-sm text-gray-500">{detail(r)}</p>
+                <p className="break-words font-medium text-ink">{r.child.first_name} {r.child.last_name}</p>
+                <p className="text-sm text-muted">{detail(r)}</p>
                 {r.child.allergies && <p className="text-sm font-medium text-red-700">Allergies: {r.child.allergies}</p>}
               </div>
               {r.status === 'here' ? (
                 <button type="button" onClick={() => { setNotice(''); setError(''); setLeaving({ id: r.child.id, first_name: r.child.first_name, last_name: r.child.last_name, attendance_id: r.record!.id }); }} disabled={busyId !== null}
                   aria-label={`Check out ${r.child.first_name} ${r.child.last_name}`}
-                  className="min-h-[44px] shrink-0 rounded-lg border border-gray-300 px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50 disabled:opacity-50">
+                  className="min-h-[44px] shrink-0 rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50">
                   Check out
                 </button>
               ) : r.status !== 'left' && (
