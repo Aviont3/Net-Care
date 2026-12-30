@@ -16,8 +16,8 @@ export const MobileBottomNav: React.FC = () => {
       name: 'Home',
       path: '/dashboard',
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />
         </svg>
       ),
     },
@@ -25,8 +25,9 @@ export const MobileBottomNav: React.FC = () => {
       name: 'Check In',
       path: '/attendance',
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+          <path d="M9 12h11M16.5 8.5L20 12l-3.5 3.5" />
         </svg>
       ),
     },
@@ -34,18 +35,19 @@ export const MobileBottomNav: React.FC = () => {
       name: 'Activity',
       path: '/activities',
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
         </svg>
       ),
-      highlight: true, // Center action button
+      highlight: true,
     },
     {
       name: 'Calendar',
       path: '/calendar',
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
+          <path d="M8 3v4M16 3v4M3.5 10h17" />
         </svg>
       ),
     },
@@ -53,35 +55,36 @@ export const MobileBottomNav: React.FC = () => {
       name: 'Children',
       path: '/children',
       icon: (
-        <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+        <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="9" cy="8" r="3.2" />
+          <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+          <circle cx="17" cy="9" r="2.5" />
+          <path d="M16 14.2c2.8.2 5 2.6 5 5.8" />
         </svg>
       ),
     },
   ];
 
   return (
-    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 shadow-lg md:hidden safe-area-bottom">
-      <div className="flex items-center justify-around h-16 px-2">
+    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-30 bg-surface border-t-2 border-line md:hidden safe-area-bottom">
+      <div className="flex items-end justify-around h-16 px-1.5 pb-1">
         {tabs.map((tab) => {
           const active = isActive(tab.path);
 
           if (tab.highlight) {
-            // Center "+" action button — elevated
             return (
               <Link
                 key={tab.path}
                 to={tab.path}
-                className="relative -mt-6"
+                aria-current={active ? 'page' : undefined}
+                className="relative -mt-6 flex flex-col items-center min-w-[56px]"
               >
-                <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all ${
-                  active
-                    ? 'bg-indigo-600 text-white scale-110'
-                    : 'bg-indigo-500 text-white hover:bg-indigo-600'
+                <div className={`w-14 h-14 rounded-full flex items-center justify-center border-4 border-white shadow-sticker transition-colors ${
+                  active ? 'bg-peach text-peach-ink' : 'bg-peach text-peach-ink hover:bg-[#f07d3d]'
                 }`}>
                   {tab.icon}
                 </div>
-                <span className="block text-[11px] text-center mt-1 text-gray-600 font-medium">{tab.name}</span>
+                <span className={`block text-[11.5px] text-center mt-1 font-semibold ${active ? 'text-peach-deep' : 'text-faint'}`}>{tab.name}</span>
               </Link>
             );
           }
@@ -91,15 +94,14 @@ export const MobileBottomNav: React.FC = () => {
               key={tab.path}
               to={tab.path}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center flex-1 h-full transition-colors ${
-                active ? 'text-indigo-600' : 'text-gray-500 hover:text-gray-600'
+              className={`relative flex flex-col items-center justify-center flex-1 min-h-[44px] h-full transition-colors ${
+                active ? 'text-peach-deep' : 'text-faint hover:text-ink'
               }`}
             >
               {tab.icon}
-              <span className={`text-[11px] mt-0.5 font-medium ${active ? 'text-indigo-600' : 'text-gray-600'}`}>
+              <span className="text-[11.5px] mt-0.5 font-semibold">
                 {tab.name}
               </span>
-              {active && <span className="absolute bottom-1 w-5 h-0.5 bg-indigo-600 rounded-full" />}
             </Link>
           );
         })}

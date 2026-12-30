@@ -42,8 +42,8 @@ export const PlanBanner: React.FC = () => {
   const warn = banner.tone === 'warning';
   return (
     <div role="status"
-      className={`mb-4 flex flex-col gap-2 rounded-lg border px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between ${
-        warn ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-blue-200 bg-blue-50 text-blue-900'}`}>
+      className={`mb-4 flex flex-col gap-2 rounded-card border-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between ${
+        warn ? 'border-warn bg-warn-wash text-warn-ink' : 'border-line bg-info-wash text-ink'}`}>
       <span>{banner.text}</span>
       {window.location.pathname !== '/settings' && (
         <Link to="/settings" className="shrink-0 font-medium underline">Go to Settings</Link>

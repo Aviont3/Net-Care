@@ -113,6 +113,10 @@ The Vite proxy is configured to forward `/api` requests to `http://localhost:800
 - **Staff**: Can manage children, attendance, and activities
 - **Admin**: Full access to all features including compliance
 
+## Design system
+
+Visual design follows [`docs/UI_GUIDE.md`](../../docs/UI_GUIDE.md). Tokens live in `tailwind.config.cjs` and `src/index.css`. The redesign rollout is in [`docs/UI_ROLLOUT.md`](../../docs/UI_ROLLOUT.md).
+
 ## Custom Utility Classes
 
 Tailwind utilities defined in index.css:
