@@ -32,7 +32,7 @@ type TabKey = typeof TABS[number]['key'];
 const STATUS_BADGE: Record<string, string> = {
   open: 'bg-amber-100 text-amber-800',
   paid: 'bg-green-100 text-green-700',
-  void: 'bg-gray-100 text-gray-500',
+  void: 'bg-canvas text-muted',
   pending: 'bg-blue-100 text-blue-700',
   succeeded: 'bg-green-100 text-green-700',
   failed: 'bg-red-100 text-red-700',
@@ -45,19 +45,19 @@ const errText = (e: any) => {
   return d ?? 'Something went wrong.';
 };
 
-const input = 'box-border w-full min-w-0 max-w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500';
+const input = 'box-border w-full min-w-0 max-w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-action';
 const btn = 'rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50';
-const primaryBtn = `${btn} bg-primary-600 text-white hover:bg-primary-700`;
-const ghostBtn = `${btn} border border-gray-300 bg-white text-gray-700 hover:bg-gray-50`;
+const primaryBtn = `${btn} bg-action text-white hover:bg-action-hover`;
+const ghostBtn = `${btn} border border-line bg-white text-ink hover:bg-canvas`;
 
 function Badge({ status }: { status: string }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STATUS_BADGE[status] ?? 'bg-gray-100 text-gray-600'}`}>{status}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STATUS_BADGE[status] ?? 'bg-canvas text-muted'}`}>{status}</span>;
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block min-w-0 text-sm">
-      <span className="mb-1 block font-medium text-gray-700">{label}</span>
+      <span className="mb-1 block font-medium text-ink">{label}</span>
       {children}
     </label>
   );
@@ -103,14 +103,14 @@ function InvoiceDetail({ invoice, onChange, onClose }: { invoice: Invoice; onCha
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-xl" onClick={e => e.stopPropagation()} role="dialog" aria-label={`Invoice ${invoice.invoice_number}`}>
+      <div className="h-full w-full max-w-xl overflow-y-auto bg-white p-6 -xl" onClick={e => e.stopPropagation()} role="dialog" aria-label={`Invoice ${invoice.invoice_number}`}>
         <div className="mb-4 flex items-start justify-between">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">{invoice.invoice_number}</h2>
-            <p className="text-sm text-gray-600">{invoice.family_name} · {fmtDate(invoice.period_start)} to {fmtDate(invoice.period_end)}</p>
-            <p className="text-sm text-gray-600">Due {fmtDate(invoice.due_date)} · {invoice.sent_at ? 'Emailed' : 'Not emailed yet'}</p>
+            <h2 className="text-xl font-bold text-ink">{invoice.invoice_number}</h2>
+            <p className="text-sm text-muted">{invoice.family_name} · {fmtDate(invoice.period_start)} to {fmtDate(invoice.period_end)}</p>
+            <p className="text-sm text-muted">Due {fmtDate(invoice.due_date)} · {invoice.sent_at ? 'Emailed' : 'Not emailed yet'}</p>
           </div>
-          <div className="flex items-center gap-2"><Badge status={invoice.status} /><button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close">✕</button></div>
+          <div className="flex items-center gap-2"><Badge status={invoice.status} /><button onClick={onClose} className="text-faint hover:text-muted" aria-label="Close">✕</button></div>
         </div>
 
         {err && <div className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</div>}
@@ -119,9 +119,9 @@ function InvoiceDetail({ invoice, onChange, onClose }: { invoice: Invoice; onCha
         <table className="mb-4 w-full text-sm">
           <tbody>
             {invoice.line_items.map(li => (
-              <tr key={li.id} className="border-b border-gray-100">
-                <td className="py-2 pr-2 text-gray-700">{li.description}</td>
-                <td className={`py-2 text-right tabular-nums ${Number(li.amount) < 0 ? 'text-green-700' : 'text-gray-900'}`}>{money(li.amount)}</td>
+              <tr key={li.id} className="border-b border-line">
+                <td className="py-2 pr-2 text-ink">{li.description}</td>
+                <td className={`py-2 text-right tabular-nums ${Number(li.amount) < 0 ? 'text-green-700' : 'text-ink'}`}>{money(li.amount)}</td>
               </tr>
             ))}
           </tbody>
@@ -134,7 +134,7 @@ function InvoiceDetail({ invoice, onChange, onClose }: { invoice: Invoice; onCha
 
         {invoice.payments.length > 0 && (
           <div className="mb-4">
-            <h3 className="mb-2 text-sm font-semibold text-gray-700">Payments</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Payments</h3>
             <ul className="space-y-1 text-sm">
               {invoice.payments.map(p => (
                 <li key={p.id} className="flex items-center justify-between gap-2">
@@ -154,8 +154,8 @@ function InvoiceDetail({ invoice, onChange, onClose }: { invoice: Invoice; onCha
         )}
 
         {open && (
-          <form className="mb-4 rounded-xl border border-gray-200 p-4" onSubmit={e => { e.preventDefault(); run(() => billingService.recordPayment(invoice.id, { ...pay, reference: pay.reference || undefined }), 'Payment recorded and receipt emailed.'); }}>
-            <h3 className="mb-3 text-sm font-semibold text-gray-700">Record a payment</h3>
+          <form className="mb-4 rounded-xl border border-line p-4" onSubmit={e => { e.preventDefault(); run(() => billingService.recordPayment(invoice.id, { ...pay, reference: pay.reference || undefined }), 'Payment recorded and receipt emailed.'); }}>
+            <h3 className="mb-3 text-sm font-semibold text-ink">Record a payment</h3>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Amount"><input className={input} inputMode="decimal" value={pay.amount} onChange={e => setPay({ ...pay, amount: e.target.value })} /></Field>
               <Field label="Method">
@@ -171,8 +171,8 @@ function InvoiceDetail({ invoice, onChange, onClose }: { invoice: Invoice; onCha
         )}
 
         {invoice.status !== 'void' && (
-          <form className="mb-4 rounded-xl border border-gray-200 p-4" onSubmit={e => { e.preventDefault(); run(() => billingService.addLineItem(invoice.id, charge), 'Line added.').then(() => setCharge({ ...charge, description: '', amount: '' })); }}>
-            <h3 className="mb-3 text-sm font-semibold text-gray-700">Add a fee or credit</h3>
+          <form className="mb-4 rounded-xl border border-line p-4" onSubmit={e => { e.preventDefault(); run(() => billingService.addLineItem(invoice.id, charge), 'Line added.').then(() => setCharge({ ...charge, description: '', amount: '' })); }}>
+            <h3 className="mb-3 text-sm font-semibold text-ink">Add a fee or credit</h3>
             <div className="grid grid-cols-3 gap-3">
               <Field label="Type">
                 <select className={input} value={charge.item_type} onChange={e => setCharge({ ...charge, item_type: e.target.value as 'fee' | 'discount' | 'credit' })}>
@@ -246,17 +246,17 @@ function InvoicesTab() {
             { label: 'Collected this month', value: money(summary.collected_this_month), sub: 'Succeeded payments' },
             { label: 'Bank payments clearing', value: money(summary.pending_amount), sub: summary.online_payments_configured ? 'ACH takes a few days' : 'Online payments off' },
           ].map(c => (
-            <div key={c.label} className="rounded-xl border border-gray-200 bg-white p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{c.label}</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{c.value}</p>
-              <p className="text-xs text-gray-500">{c.sub}</p>
+            <div key={c.label} className="rounded-xl border border-line bg-white p-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">{c.label}</p>
+              <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{c.value}</p>
+              <p className="text-xs text-muted">{c.sub}</p>
             </div>
           ))}
         </div>
       )}
 
-      <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="mb-3 font-semibold text-gray-900">Bill a month</h2>
+      <div className="mb-6 rounded-xl border border-line bg-white p-4">
+        <h2 className="mb-3 font-semibold text-ink">Bill a month</h2>
         <div className="flex flex-wrap items-end gap-3">
           <Field label="Month">
             <select aria-label="Billing month" className={input} value={period.month} onChange={e => { setPeriod({ ...period, month: Number(e.target.value) }); setPreview(null); }}>
@@ -281,12 +281,12 @@ function InvoicesTab() {
           })}>Apply late fees now</button>
         </div>
         {preview && (
-          <div className="mt-4 rounded-lg bg-gray-50 p-3 text-sm">
+          <div className="mt-4 rounded-lg bg-canvas p-3 text-sm">
             <p className="font-medium">Preview: {preview.created.length} families, {money(preview.total_billed)} total</p>
             <ul className="mt-2 space-y-0.5">
               {preview.created.map(c => <li key={c.parent_id} className="flex justify-between"><span>{c.family}</span><span className="tabular-nums">{money(c.total)}</span></li>)}
             </ul>
-            {preview.skipped_existing.length > 0 && <p className="mt-2 text-gray-600">Already billed: {preview.skipped_existing.map(s => s.family).join(', ')}</p>}
+            {preview.skipped_existing.length > 0 && <p className="mt-2 text-muted">Already billed: {preview.skipped_existing.map(s => s.family).join(', ')}</p>}
             {preview.children_without_parent.length > 0 && <p className="mt-2 text-amber-700">No parent linked, so not billed: {preview.children_without_parent.join(', ')}</p>}
           </div>
         )}
@@ -297,22 +297,22 @@ function InvoicesTab() {
       <div className="mb-3 flex items-center justify-between">
         <div className="flex gap-1" role="group" aria-label="Filter invoices">
           {[['open', 'Open'], ['paid', 'Paid'], ['void', 'Void'], ['', 'All']].map(([v, l]) => (
-            <button key={l} onClick={() => setFilter(v)} className={`rounded-full px-3 py-1 text-sm ${filter === v ? 'bg-primary-600 text-white' : 'bg-white text-gray-700 border border-gray-300'}`}>{l}</button>
+            <button key={l} onClick={() => setFilter(v)} className={`rounded-full px-3 py-1 text-sm ${filter === v ? 'bg-action text-white' : 'bg-white text-ink border border-line'}`}>{l}</button>
           ))}
         </div>
         <button disabled={busy} className={ghostBtn} onClick={() => act(async () => { const r = await billingService.sendUnsent(); return `Emailed ${r.sent} invoice${r.sent === 1 ? '' : 's'}.` + (r.skipped ? ` ${r.skipped} family has no email.` : ''); })}>Email unsent invoices</button>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-line bg-white">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+          <thead className="bg-canvas text-left text-xs uppercase text-muted">
             <tr><th className="px-4 py-2">Invoice</th><th className="px-4 py-2">Family</th><th className="px-4 py-2">Period</th><th className="px-4 py-2">Due</th><th className="px-4 py-2 text-right">Total</th><th className="px-4 py-2 text-right">Balance</th><th className="px-4 py-2">Status</th></tr>
           </thead>
           <tbody>
-            {invoices.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No invoices here yet.</td></tr>}
+            {invoices.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-muted">No invoices here yet.</td></tr>}
             {invoices.map(i => (
-              <tr key={i.id} className="cursor-pointer border-t border-gray-100 hover:bg-gray-50" onClick={() => setSelected(i)}>
-                <td className="px-4 py-2 font-medium text-primary-700">{i.invoice_number}</td>
+              <tr key={i.id} className="cursor-pointer border-t border-line hover:bg-canvas" onClick={() => setSelected(i)}>
+                <td className="px-4 py-2 font-medium text-action">{i.invoice_number}</td>
                 <td className="px-4 py-2">{i.family_name}</td>
                 <td className="px-4 py-2">{fmtDate(i.period_start)}</td>
                 <td className="px-4 py-2">{fmtDate(i.due_date)}</td>
@@ -352,8 +352,8 @@ function PlansTab() {
 
   return (
     <div className="grid min-w-0 gap-6 lg:grid-cols-3">
-      <form onSubmit={submit} className="min-w-0 space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="font-semibold text-gray-900">Add a tuition plan</h2>
+      <form onSubmit={submit} className="min-w-0 space-y-3 rounded-xl border border-line bg-white p-4">
+        <h2 className="font-semibold text-ink">Add a tuition plan</h2>
         <Field label="Child">
           <select required className={input} value={form.child_id} onChange={e => setForm({ ...form, child_id: e.target.value })}>
             <option value="">Choose a child</option>
@@ -381,13 +381,13 @@ function PlansTab() {
           </p>
         ) : null;
       })()}
-      <div className="min-w-0 overflow-x-auto rounded-xl border border-gray-200 bg-white">
+      <div className="min-w-0 overflow-x-auto rounded-xl border border-line bg-white">
         <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th className="px-4 py-2">Child</th><th className="px-4 py-2">Plan</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Since</th><th /></tr></thead>
+          <thead className="bg-canvas text-left text-xs uppercase text-muted"><tr><th className="px-4 py-2">Child</th><th className="px-4 py-2">Plan</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Since</th><th /></tr></thead>
           <tbody>
-            {plans.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No tuition plans yet. Add one to start billing.</td></tr>}
+            {plans.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-muted">No tuition plans yet. Add one to start billing.</td></tr>}
             {plans.map(p => (
-              <tr key={p.id} className="border-t border-gray-100">
+              <tr key={p.id} className="border-t border-line">
                 <td className="px-4 py-2">{p.child_name}</td>
                 <td className="px-4 py-2">{p.name} · {p.frequency === 'biweekly' ? 'every two weeks' : p.frequency}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{money(p.amount)}</td>
@@ -431,9 +431,9 @@ function SubsidiesTab() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <form onSubmit={submit} className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="font-semibold text-gray-900">Add a subsidy or voucher</h2>
-        <p className="text-xs text-gray-500">The subsidy shows as a credit on the family's invoice, so they only owe their share. The credits add up below as what to collect from each agency.</p>
+      <form onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-white p-4">
+        <h2 className="font-semibold text-ink">Add a subsidy or voucher</h2>
+        <p className="text-xs text-muted">The subsidy shows as a credit on the family's invoice, so they only owe their share. The credits add up below as what to collect from each agency.</p>
         <Field label="Child">
           <select required className={input} value={form.child_id} onChange={e => setForm({ ...form, child_id: e.target.value })}>
             <option value="">Choose a child</option>
@@ -467,13 +467,13 @@ function SubsidiesTab() {
             </p>
           ) : null;
         })()}
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-line bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th className="px-4 py-2">Child</th><th className="px-4 py-2">Agency</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Since</th><th /></tr></thead>
+            <thead className="bg-canvas text-left text-xs uppercase text-muted"><tr><th className="px-4 py-2">Child</th><th className="px-4 py-2">Agency</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Since</th><th /></tr></thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">No subsidies recorded.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-muted">No subsidies recorded.</td></tr>}
               {rows.map(s => (
-                <tr key={s.id} className="border-t border-gray-100">
+                <tr key={s.id} className="border-t border-line">
                   <td className="px-4 py-2">{s.child_name}</td>
                   <td className="px-4 py-2">{s.agency_name}{s.case_number ? ` · ${s.case_number}` : ''}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{s.amount_type === 'percent' ? `${Number(s.amount)}%` : money(s.amount)}</td>
@@ -484,9 +484,9 @@ function SubsidiesTab() {
             </tbody>
           </table>
         </div>
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <h3 className="mb-2 font-semibold text-gray-900">To collect from agencies, {MONTHS[now.getMonth()]}</h3>
-          {report.length === 0 ? <p className="text-sm text-gray-500">No subsidy credits on this month's invoices.</p> : (
+        <div className="rounded-xl border border-line bg-white p-4">
+          <h3 className="mb-2 font-semibold text-ink">To collect from agencies, {MONTHS[now.getMonth()]}</h3>
+          {report.length === 0 ? <p className="text-sm text-muted">No subsidy credits on this month's invoices.</p> : (
             <ul className="space-y-1 text-sm">
               {report.map(a => <li key={a.agency_name} className="flex justify-between"><span>{a.agency_name} ({a.lines.length} invoices)</span><span className="font-medium tabular-nums">{money(a.total)}</span></li>)}
             </ul>
@@ -505,13 +505,13 @@ function PaymentsTab() {
   const [rows, setRows] = useState<Payment[]>([]);
   useEffect(() => { billingService.listPayments().then(setRows).catch(() => setRows([])); }, []);
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-line bg-white">
       <table className="w-full text-sm">
-        <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th className="px-4 py-2">Date</th><th className="px-4 py-2">Family</th><th className="px-4 py-2">Invoice</th><th className="px-4 py-2">Method</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Status</th></tr></thead>
+        <thead className="bg-canvas text-left text-xs uppercase text-muted"><tr><th className="px-4 py-2">Date</th><th className="px-4 py-2">Family</th><th className="px-4 py-2">Invoice</th><th className="px-4 py-2">Method</th><th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Status</th></tr></thead>
         <tbody>
-          {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-500">No payments yet.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">No payments yet.</td></tr>}
           {rows.map(p => (
-            <tr key={p.id} className="border-t border-gray-100">
+            <tr key={p.id} className="border-t border-line">
               <td className="px-4 py-2">{fmtDate(p.paid_on)}</td>
               <td className="px-4 py-2">{p.family_name}</td>
               <td className="px-4 py-2">{p.invoice_number}</td>
@@ -535,7 +535,7 @@ function SettingsTab() {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
   useEffect(() => { billingService.getSettings().then(setS).catch(e => setErr(errText(e))); }, []);
-  if (!s) return <p className="text-gray-500">{err || 'Loading…'}</p>;
+  if (!s) return <p className="text-muted">{err || 'Loading…'}</p>;
 
   const set = <K extends keyof BillingSettings>(k: K, v: BillingSettings[K]) => setS({ ...s, [k]: v });
   const save = async (e: React.FormEvent) => {
@@ -547,15 +547,15 @@ function SettingsTab() {
     } catch (ex) { setErr(errText(ex)); }
   };
   const check = (k: keyof BillingSettings, label: string) => (
-    <label className="flex items-center gap-2 text-sm font-medium text-gray-800">
+    <label className="flex items-center gap-2 text-sm font-medium text-ink">
       <input type="checkbox" className="h-4 w-4" checked={Boolean(s[k])} onChange={e => set(k, e.target.checked as never)} /> {label}
     </label>
   );
 
   return (
     <form onSubmit={save} className="grid gap-6 lg:grid-cols-2">
-      <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="font-semibold text-gray-900">Invoices</h2>
+      <section className="space-y-3 rounded-xl border border-line bg-white p-4">
+        <h2 className="font-semibold text-ink">Invoices</h2>
         <Field label="Days until an invoice is due"><input type="number" min={0} max={60} className={input} value={s.invoice_due_days} onChange={e => set('invoice_due_days', Number(e.target.value))} /></Field>
         {check('auto_generate_enabled', 'Create invoices automatically each month')}
         <Field label="Billing day of the month (1 to 28)"><input type="number" min={1} max={28} className={input} value={s.auto_generate_day} onChange={e => set('auto_generate_day', Number(e.target.value))} /></Field>
@@ -564,8 +564,8 @@ function SettingsTab() {
           <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">The automatic billing job isn't running on this server yet. Until it is, use "Create and email invoices" on the Invoices tab.</p>
         )}
       </section>
-      <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="font-semibold text-gray-900">Late fees</h2>
+      <section className="space-y-3 rounded-xl border border-line bg-white p-4">
+        <h2 className="font-semibold text-ink">Late fees</h2>
         {check('late_fee_enabled', 'Add a late fee to overdue invoices')}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Type"><select className={input} value={s.late_fee_type} onChange={e => set('late_fee_type', e.target.value as 'flat' | 'percent')}><option value="flat">Flat $</option><option value="percent">% of balance</option></select></Field>
@@ -573,22 +573,22 @@ function SettingsTab() {
         </div>
         <Field label="Grace days after the due date"><input type="number" min={0} max={60} className={input} value={s.late_fee_grace_days} onChange={e => set('late_fee_grace_days', Number(e.target.value))} /></Field>
       </section>
-      <section className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
-        <h2 className="font-semibold text-gray-900">Sibling discount</h2>
+      <section className="space-y-3 rounded-xl border border-line bg-white p-4">
+        <h2 className="font-semibold text-ink">Sibling discount</h2>
         {check('sibling_discount_enabled', 'Discount tuition for each child after the first')}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Type"><select className={input} value={s.sibling_discount_type} onChange={e => set('sibling_discount_type', e.target.value as 'percent' | 'flat')}><option value="percent">% off tuition</option><option value="flat">$ off each charge</option></select></Field>
           <Field label="Amount"><input inputMode="decimal" className={input} value={String(s.sibling_discount_amount)} onChange={e => set('sibling_discount_amount', e.target.value)} /></Field>
         </div>
-        <p className="text-xs text-gray-500">The child with the highest tuition pays full price.</p>
+        <p className="text-xs text-muted">The child with the highest tuition pays full price.</p>
       </section>
-      <section className="space-y-2 rounded-xl border border-gray-200 bg-white p-4 text-sm">
-        <h2 className="font-semibold text-gray-900">Online payments and email</h2>
+      <section className="space-y-2 rounded-xl border border-line bg-white p-4 text-sm">
+        <h2 className="font-semibold text-ink">Online payments and email</h2>
         <p>Card and bank (ACH) payments: {s.online_payments_configured
           ? <span className="font-medium text-green-700">on (Stripe)</span>
           : <span className="font-medium text-amber-700">off until Stripe keys are added to the server</span>}</p>
         <p>Emails: {s.email_backend === 'sendgrid' ? <span className="font-medium text-green-700">sent through SendGrid</span> : <span className="font-medium text-amber-700">logged only, not delivered (test mode)</span>}</p>
-        <p className="text-gray-500">Cash and check payments can always be recorded on each invoice.</p>
+        <p className="text-muted">Cash and check payments can always be recorded on each invoice.</p>
       </section>
       <div className="lg:col-span-2">
         {err && <p className="mb-2 text-sm text-red-700">{err}</p>}
@@ -606,13 +606,13 @@ export const BillingPage: React.FC = () => {
   return (
     <AdminLayout>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Billing</h1>
-        <p className="mt-1 text-gray-600">Tuition, invoices and payments for your families.</p>
+        <h1 className="ui-page-title">Billing</h1>
+        <p className="mt-1 text-muted">Tuition, invoices and payments for your families.</p>
       </div>
-      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-gray-200" role="tablist">
+      <div className="mb-6 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
         {TABS.map(t => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setParams({ tab: t.key })}
-            className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}>
+            className={`whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium ${tab === t.key ? 'border-primary-600 text-action' : 'border-transparent text-muted hover:text-ink'}`}>
             {t.label}
           </button>
         ))}

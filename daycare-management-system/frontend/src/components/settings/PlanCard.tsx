@@ -106,10 +106,10 @@ export const PlanCard: React.FC = () => {
   const showOptions = !data.has_plan || changing;
 
   return (
-    <section className="max-w-4xl bg-white rounded-xl border border-gray-100 shadow-sm p-6" aria-labelledby="plan-heading">
-      <h2 id="plan-heading" className="text-lg font-semibold text-gray-900">Your Net Care plan</h2>
+    <section className="max-w-4xl bg-white rounded-xl border border-line p-6" aria-labelledby="plan-heading">
+      <h2 id="plan-heading" className="text-lg font-semibold text-ink">Your Net Care plan</h2>
 
-      <div className="mt-2 text-sm text-gray-700">
+      <div className="mt-2 text-sm text-ink">
         {data.status === 'trialing' && !data.has_plan && (
           <p>
             Free trial: <strong>{data.trial_days_left} day{data.trial_days_left === 1 ? '' : 's'} left</strong> (ends{' '}
@@ -140,18 +140,18 @@ export const PlanCard: React.FC = () => {
       {data.has_plan && (
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={openPortal} disabled={!!busy}
-            className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 disabled:opacity-50">
+            className="px-4 py-2 rounded-lg bg-action text-white text-sm font-medium hover:bg-action-hover disabled:opacity-50">
             {busy === 'portal' ? 'Opening…' : 'Manage billing (card, receipts)'}
           </button>
           {!data.cancel_at_period_end && (
             <button type="button" onClick={() => setChanging((v) => !v)} disabled={!!busy}
-              className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+              className="px-4 py-2 rounded-lg border border-line text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">
               {changing ? 'Keep current plan' : 'Change plan'}
             </button>
           )}
           {data.cancel_at_period_end ? (
             <button type="button" onClick={resume} disabled={!!busy}
-              className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+              className="px-4 py-2 rounded-lg border border-line text-sm font-medium text-ink hover:bg-canvas disabled:opacity-50">
               {busy === 'resume' ? 'Saving…' : 'Keep my plan'}
             </button>
           ) : (
@@ -165,38 +165,38 @@ export const PlanCard: React.FC = () => {
 
       {showOptions && (
         <div className="mt-5">
-          <div className="inline-flex rounded-lg border border-gray-200 p-0.5 text-sm" role="group" aria-label="Billing period">
+          <div className="inline-flex rounded-lg border border-line p-0.5 text-sm" role="group" aria-label="Billing period">
             {(['month', 'year'] as PlanInterval[]).map((i) => (
               <button key={i} type="button" onClick={() => setBillingInterval(i)} aria-pressed={interval === i}
-                className={`px-3 py-1 rounded-md ${interval === i ? 'bg-gray-900 text-white' : 'text-gray-700'}`}>
+                className={`px-3 py-1 rounded-md ${interval === i ? 'bg-gray-900 text-white' : 'text-ink'}`}>
                 {i === 'month' ? 'Monthly' : 'Yearly (2 months free)'}
               </button>
             ))}
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             {options.map((o) => (
-              <div key={`${o.plan}-${o.interval}`} className={`rounded-lg border p-4 ${o.plan === 'founding' ? 'border-primary-300 bg-primary-50' : 'border-gray-200'}`}>
-                <p className="font-semibold text-gray-900">{o.name}</p>
-                <p className="mt-1 text-2xl font-bold text-gray-900">
-                  {money(o.price)}<span className="text-sm font-normal text-gray-500">{per(o.interval)}</span>
+              <div key={`${o.plan}-${o.interval}`} className={`rounded-lg border p-4 ${o.plan === 'founding' ? 'border-primary-300 bg-primary-50' : 'border-line'}`}>
+                <p className="font-semibold text-ink">{o.name}</p>
+                <p className="mt-1 ui-page-title">
+                  {money(o.price)}<span className="text-sm font-normal text-muted">{per(o.interval)}</span>
                 </p>
-                <p className="mt-1 text-xs text-gray-600">
+                <p className="mt-1 text-xs text-muted">
                   Up to {o.included_children} children
                   {o.extra_child_price != null && `, then ${money(o.extra_child_price)} per child${per(o.interval)}`}.
                   {o.plan === 'founding' && data.founding?.spots_left != null && ` Price kept for life. ${data.founding.spots_left} of ${data.founding.spots} spots left.`}
                 </p>
                 {o.estimated_total !== o.price && (
-                  <p className="mt-1 text-xs text-gray-600">With {data.children_enrolled} children: {money(o.estimated_total)}{per(o.interval)}</p>
+                  <p className="mt-1 text-xs text-muted">With {data.children_enrolled} children: {money(o.estimated_total)}{per(o.interval)}</p>
                 )}
                 {o.warning && <p className="mt-1 text-xs text-amber-700">{o.warning}</p>}
                 <button type="button" onClick={() => choose(o)} disabled={!!busy || o.current}
-                  className="mt-3 w-full px-3 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 disabled:opacity-50">
+                  className="mt-3 w-full px-3 py-2 rounded-lg bg-action text-white text-sm font-medium hover:bg-action-hover disabled:opacity-50">
                   {o.current ? 'Current plan' : busy === `choose-${o.plan}-${o.interval}` ? 'Opening…' : data.has_plan ? 'Switch to this plan' : 'Choose'}
                 </button>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-muted">
             {data.has_plan
               ? 'Switching takes effect now; the difference is added to or taken off your next bill.'
               : `Payment is handled by Stripe. ${data.status === 'trialing' ? 'Trial days you have left carry over: nothing is charged until the trial ends. ' : ''}Month to month, cancel any time from this page.`}
@@ -206,16 +206,16 @@ export const PlanCard: React.FC = () => {
 
       {invoices.length > 0 && (
         <div className="mt-5">
-          <h3 className="text-sm font-semibold text-gray-900">Past bills</h3>
+          <h3 className="text-sm font-semibold text-ink">Past bills</h3>
           <table className="mt-2 w-full text-sm">
             <tbody>
               {invoices.map((inv) => (
-                <tr key={inv.id} className="border-t border-gray-100">
-                  <td className="py-2 text-gray-700">{day(inv.date)}</td>
-                  <td className="py-2 text-gray-700">{money(inv.amount)}</td>
-                  <td className="py-2 capitalize text-gray-600">{inv.status}</td>
+                <tr key={inv.id} className="border-t border-line">
+                  <td className="py-2 text-ink">{day(inv.date)}</td>
+                  <td className="py-2 text-ink">{money(inv.amount)}</td>
+                  <td className="py-2 capitalize text-muted">{inv.status}</td>
                   <td className="py-2 text-right">
-                    {inv.url && <a href={inv.url} target="_blank" rel="noreferrer" className="text-primary-700 hover:underline">View</a>}
+                    {inv.url && <a href={inv.url} target="_blank" rel="noreferrer" className="text-action hover:underline">View</a>}
                   </td>
                 </tr>
               ))}

@@ -138,6 +138,8 @@ Unused leftovers (`DashboardPage`, `DashboardLayout`, `PlaceholderPage`) are not
 
 ## Phase 6 — Admin and finance
 
+**Status:** delivered in the phase 6 PR.
+
 **Scope:** `/cacfp`, `/billing`, `/reports`, `/settings`. Plan banner and settings cards.
 
 **Acceptance**
