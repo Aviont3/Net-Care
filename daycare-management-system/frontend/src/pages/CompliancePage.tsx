@@ -144,17 +144,17 @@ export const CompliancePage: React.FC = () => {
   return (
     <AdminLayout>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">DCFS Compliance</h1>
-        <p className="mt-1 text-gray-600">Immunizations, staff credentials, enrollment forms, and compliance alerts.</p>
+        <h1 className="ui-page-title">DCFS Compliance</h1>
+        <p className="mt-1 text-muted">Immunizations, staff credentials, enrollment forms, and compliance alerts.</p>
       </div>
 
       {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 mb-6 gap-1 overflow-x-auto">
+      <div className="flex border-b border-line mb-6 gap-1 overflow-x-auto">
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${tab === t.id ? 'bg-white border border-b-white border-gray-200 text-primary-600 -mb-px' : 'text-gray-500 hover:text-gray-700'}`}>
+            className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${tab === t.id ? 'bg-white border border-b-white border-line text-action -mb-px' : 'text-muted hover:text-ink'}`}>
             {t.label}
             {t.id === 'alerts' && activeAlerts > 0 && (
               <span className="ml-1.5 px-1.5 py-0.5 bg-red-500 text-white text-xs rounded-full">{activeAlerts}</span>
@@ -164,7 +164,7 @@ export const CompliancePage: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="p-12 text-center text-gray-500">Loading compliance data…</div>
+        <div className="p-12 text-center text-muted">Loading compliance data…</div>
       ) : (
         <>
           {/* ── OVERVIEW ── */}
@@ -204,12 +204,12 @@ export const CompliancePage: React.FC = () => {
                   textColor: activeAlerts > 0 ? 'text-red-700' : 'text-green-700',
                 },
               ].map(card => (card.empty
-                ? { ...card, value: 'None yet', sub: 'Nothing recorded', color: 'border-gray-200 bg-white', textColor: 'text-gray-600' }
+                ? { ...card, value: 'None yet', sub: 'Nothing recorded', color: 'border-line bg-white', textColor: 'text-muted' }
                 : card)).map(card => (
                 <div key={card.label} className={`rounded-xl border p-5 ${card.color}`}>
-                  <p className="text-sm font-medium text-gray-600">{card.label}</p>
+                  <p className="text-sm font-medium text-muted">{card.label}</p>
                   <p className={`text-3xl font-bold mt-1 ${card.textColor}`}>{card.value}</p>
-                  <p className="text-xs text-gray-500 mt-1">{card.sub}</p>
+                  <p className="text-xs text-muted mt-1">{card.sub}</p>
                 </div>
               ))}
             </div>
@@ -217,17 +217,17 @@ export const CompliancePage: React.FC = () => {
 
           {/* ── IMMUNIZATIONS ── */}
           {tab === 'immunizations' && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-                <h2 className="font-semibold text-gray-900">Immunization Records ({filteredImmun.length})</h2>
+            <div className="ui-card">
+              <div className="px-6 py-4 border-b border-line flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                <h2 className="font-semibold text-ink">Immunization Records ({filteredImmun.length})</h2>
                 <div className="flex gap-2 flex-wrap">
                   <select value={filterImmunChild} onChange={e => setFilterImmunChild(e.target.value)}
-                    className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    className="border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                     <option value="">All children</option>
                     {children.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
                   </select>
                   <select value={filterImmunStatus} onChange={e => setFilterImmunStatus(e.target.value)}
-                    className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    className="border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                     <option value="">All statuses</option>
                     <option value="current">Current</option>
                     <option value="expiring">Expiring</option>
@@ -236,36 +236,36 @@ export const CompliancePage: React.FC = () => {
                 </div>
               </div>
               {filteredImmun.length === 0 ? (
-                <div className="p-12 text-center text-gray-500">No records found.</div>
+                <div className="p-12 text-center text-muted">No records found.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b border-gray-100">
+                    <thead className="bg-canvas border-b border-line">
                       <tr>{['Child', 'Vaccine', 'Administered', 'Expires', 'Status', 'Verified', ''].map(h => (
-                        <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{h}</th>
+                        <th key={h} className="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{h}</th>
                       ))}</tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {filteredImmun.map(r => {
                         const st = immunizationStatus(r);
                         return (
-                          <tr key={r.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 font-medium text-gray-900">{childName(r.child_id)}</td>
-                            <td className="px-4 py-3 text-gray-700">{r.vaccine_name}</td>
-                            <td className="px-4 py-3 text-gray-600">{r.administration_date}</td>
-                            <td className="px-4 py-3 text-gray-600">{r.expiration_date ?? '—'}</td>
+                          <tr key={r.id} className="hover:bg-canvas">
+                            <td className="px-4 py-3 font-medium text-ink">{childName(r.child_id)}</td>
+                            <td className="px-4 py-3 text-ink">{r.vaccine_name}</td>
+                            <td className="px-4 py-3 text-muted">{r.administration_date}</td>
+                            <td className="px-4 py-3 text-muted">{r.expiration_date ?? '—'}</td>
                             <td className="px-4 py-3">
                               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_BADGE[st]}`}>{st}</span>
                             </td>
                             <td className="px-4 py-3">
                               {r.is_verified
                                 ? <span className="text-green-600 text-xs font-medium">✓ Verified</span>
-                                : <span className="text-gray-400 text-xs">Unverified</span>}
+                                : <span className="text-faint text-xs">Unverified</span>}
                             </td>
                             <td className="px-4 py-3">
                               {!r.is_verified && (
                                 <button onClick={() => handleVerifyImmun(r.id)}
-                                  className="text-xs text-primary-600 hover:underline font-medium">Mark Verified</button>
+                                  className="text-xs text-action hover:underline font-medium">Mark Verified</button>
                               )}
                             </td>
                           </tr>
@@ -280,11 +280,11 @@ export const CompliancePage: React.FC = () => {
 
           {/* ── STAFF CREDENTIALS ── */}
           {tab === 'credentials' && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-                <h2 className="font-semibold text-gray-900">Staff Credentials ({filteredCreds.length})</h2>
+            <div className="ui-card">
+              <div className="px-6 py-4 border-b border-line flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                <h2 className="font-semibold text-ink">Staff Credentials ({filteredCreds.length})</h2>
                 <select value={filterCredStatus} onChange={e => setFilterCredStatus(e.target.value)}
-                  className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                  className="border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                   <option value="">All statuses</option>
                   <option value="current">Current</option>
                   <option value="expiring">Expiring (30 days)</option>
@@ -292,36 +292,36 @@ export const CompliancePage: React.FC = () => {
                 </select>
               </div>
               {filteredCreds.length === 0 ? (
-                <div className="p-12 text-center text-gray-500">No credentials found.</div>
+                <div className="p-12 text-center text-muted">No credentials found.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b border-gray-100">
+                    <thead className="bg-canvas border-b border-line">
                       <tr>{['Staff', 'Credential', 'Issued', 'Expires', 'Status', 'Verified', ''].map(h => (
-                        <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{h}</th>
+                        <th key={h} className="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{h}</th>
                       ))}</tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {filteredCreds.map(c => {
                         const st = credentialStatus(c);
                         return (
-                          <tr key={c.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 font-medium text-gray-900 text-xs text-gray-500">{c.user_id.slice(0, 8)}…</td>
-                            <td className="px-4 py-3 text-gray-700">{c.credential_type}</td>
-                            <td className="px-4 py-3 text-gray-600">{c.issue_date}</td>
-                            <td className="px-4 py-3 text-gray-600">{c.expiration_date ?? '—'}</td>
+                          <tr key={c.id} className="hover:bg-canvas">
+                            <td className="px-4 py-3 font-medium text-ink text-xs text-muted">{c.user_id.slice(0, 8)}…</td>
+                            <td className="px-4 py-3 text-ink">{c.credential_type}</td>
+                            <td className="px-4 py-3 text-muted">{c.issue_date}</td>
+                            <td className="px-4 py-3 text-muted">{c.expiration_date ?? '—'}</td>
                             <td className="px-4 py-3">
                               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_BADGE[st]}`}>{st}</span>
                             </td>
                             <td className="px-4 py-3">
                               {c.is_verified
                                 ? <span className="text-green-600 text-xs font-medium">✓ Verified</span>
-                                : <span className="text-gray-400 text-xs">Unverified</span>}
+                                : <span className="text-faint text-xs">Unverified</span>}
                             </td>
                             <td className="px-4 py-3">
                               {!c.is_verified && (
                                 <button onClick={() => handleVerifyCred(c.id)}
-                                  className="text-xs text-primary-600 hover:underline font-medium">Mark Verified</button>
+                                  className="text-xs text-action hover:underline font-medium">Mark Verified</button>
                               )}
                             </td>
                           </tr>
@@ -336,25 +336,25 @@ export const CompliancePage: React.FC = () => {
 
           {/* ── ENROLLMENT FORMS ── */}
           {tab === 'enrollment' && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="px-6 py-4 border-b border-gray-100">
-                <h2 className="font-semibold text-gray-900">Enrollment Forms ({forms.length})</h2>
+            <div className="ui-card">
+              <div className="px-6 py-4 border-b border-line">
+                <h2 className="font-semibold text-ink">Enrollment Forms ({forms.length})</h2>
               </div>
               {forms.length === 0 ? (
-                <div className="p-12 text-center text-gray-500">No enrollment forms on record.</div>
+                <div className="p-12 text-center text-muted">No enrollment forms on record.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b border-gray-100">
+                    <thead className="bg-canvas border-b border-line">
                       <tr>{['Child', 'Enrolled', 'Complete', 'Parent Signed', 'Staff Signed'].map(h => (
-                        <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{h}</th>
+                        <th key={h} className="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{h}</th>
                       ))}</tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {forms.map(f => (
-                        <tr key={f.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 font-medium text-gray-900">{childName(f.child_id)}</td>
-                          <td className="px-4 py-3 text-gray-600">{f.enrollment_date}</td>
+                        <tr key={f.id} className="hover:bg-canvas">
+                          <td className="px-4 py-3 font-medium text-ink">{childName(f.child_id)}</td>
+                          <td className="px-4 py-3 text-muted">{f.enrollment_date}</td>
                           <td className="px-4 py-3">
                             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${f.is_complete ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                               {f.is_complete ? 'Complete' : 'Incomplete'}
@@ -381,34 +381,34 @@ export const CompliancePage: React.FC = () => {
 
           {/* ── ALERTS ── */}
           {tab === 'alerts' && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-                <h2 className="font-semibold text-gray-900">Compliance Alerts ({filteredAlerts.length})</h2>
+            <div className="ui-card">
+              <div className="px-6 py-4 border-b border-line flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                <h2 className="font-semibold text-ink">Compliance Alerts ({filteredAlerts.length})</h2>
                 <select value={filterAlertResolved} onChange={e => setFilterAlertResolved(e.target.value)}
-                  className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                  className="border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                   <option value="unresolved">Unresolved</option>
                   <option value="resolved">Resolved</option>
                   <option value="all">All</option>
                 </select>
               </div>
               {filteredAlerts.length === 0 ? (
-                <div className="p-12 text-center text-gray-500">
+                <div className="p-12 text-center text-muted">
                   {filterAlertResolved === 'unresolved' ? '✓ No active compliance alerts.' : 'No alerts found.'}
                 </div>
               ) : (
                 <ul className="divide-y divide-gray-100">
                   {filteredAlerts.map(a => (
                     <li key={a.id} className="px-6 py-4 flex items-start gap-3">
-                      <span className={`shrink-0 self-start px-2.5 py-1 rounded-full text-xs font-medium border ${SEVERITY_STYLE[a.severity] ?? 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                      <span className={`shrink-0 self-start px-2.5 py-1 rounded-full text-xs font-medium border ${SEVERITY_STYLE[a.severity] ?? 'bg-canvas text-ink border-line'}`}>
                         {a.severity}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900">{a.description}</p>
-                        <p className="text-xs text-gray-500 mt-0.5 capitalize">{a.entity_type} · {a.alert_type.replace(/_/g, ' ')}{a.due_date ? ` · Due ${a.due_date}` : ''}</p>
+                        <p className="text-sm font-medium text-ink">{a.description}</p>
+                        <p className="text-xs text-muted mt-0.5 capitalize">{a.entity_type} · {a.alert_type.replace(/_/g, ' ')}{a.due_date ? ` · Due ${a.due_date}` : ''}</p>
                       </div>
                       {!a.is_resolved && (
                         <button onClick={() => handleResolveAlert(a.id)}
-                          className="shrink-0 text-xs text-primary-600 hover:underline font-medium">Resolve</button>
+                          className="shrink-0 text-xs text-action hover:underline font-medium">Resolve</button>
                       )}
                       {a.is_resolved && <span className="shrink-0 text-xs text-green-600 font-medium">✓ Resolved</span>}
                     </li>

@@ -36,19 +36,19 @@ export const LicensingReportPage: React.FC = () => {
     <AdminLayout>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Licensing visit report</h1>
-          <p className="mt-1 text-gray-600">
+          <h1 className="ui-page-title">Licensing visit report</h1>
+          <p className="mt-1 text-muted">
             Children, staff, sign-in, incident and medication records a DCFS visit commonly reviews, checked against what is in Net Care.
           </p>
         </div>
         <button type="button" onClick={() => window.print()}
-          className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 print:hidden">
+          className="px-4 py-2 rounded-lg border border-line text-ink text-sm font-medium hover:bg-canvas print:hidden">
           Print / save PDF
         </button>
       </div>
 
       {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
-      {!report && !error && <div className="p-12 text-center text-gray-500">Checking records…</div>}
+      {!report && !error && <div className="p-12 text-center text-muted">Checking records…</div>}
 
       {report && (
         <>
@@ -56,7 +56,7 @@ export const LicensingReportPage: React.FC = () => {
             <p className={`text-lg font-semibold ${report.ready ? 'text-green-800' : 'text-red-800'}`}>
               {report.ready ? 'Ready for your licensing visit' : `${report.failing} item${report.failing === 1 ? '' : 's'} to fix before your visit`}
             </p>
-            <p className="mt-1 text-sm text-gray-700">
+            <p className="mt-1 text-sm text-ink">
               As of {fmtDate(report.generated_on)}
               {report.warnings > 0 && ` · ${report.warnings} item${report.warnings === 1 ? '' : 's'} worth checking`}.
               This report reflects what is recorded in Net Care. It is not a legal determination of compliance.
@@ -65,11 +65,11 @@ export const LicensingReportPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {report.sections.map(section => (
-              <section key={section.key} className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 break-inside-avoid">
+              <section key={section.key} className="bg-white rounded-xl border border-line p-6 break-inside-avoid">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-gray-900">{section.title}</h2>
-                    <p className="text-sm text-gray-500">{section.summary}</p>
+                    <h2 className="text-lg font-semibold text-ink">{section.title}</h2>
+                    <p className="text-sm text-muted">{section.summary}</p>
                   </div>
                   <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${BADGE[section.status].cls}`}>
                     {BADGE[section.status].word}
@@ -84,12 +84,12 @@ export const LicensingReportPage: React.FC = () => {
                           {BADGE[c.status].mark}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-gray-900">{c.label}</p>
-                          <p className="text-sm text-gray-600">{c.detail}</p>
+                          <p className="text-sm font-medium text-ink">{c.label}</p>
+                          <p className="text-sm text-muted">{c.detail}</p>
                           {c.items.length > 0 && (
-                            <ul className="mt-2 space-y-1 text-xs text-gray-700">
+                            <ul className="mt-2 space-y-1 text-xs text-ink">
                               {c.items.map((item, i) => <li key={i}>{describe(item)}</li>)}
-                              {c.count > c.items.length && <li className="text-gray-500">…and {c.count - c.items.length} more</li>}
+                              {c.count > c.items.length && <li className="text-muted">…and {c.count - c.items.length} more</li>}
                             </ul>
                           )}
                         </div>

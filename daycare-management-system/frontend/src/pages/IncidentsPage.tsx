@@ -16,7 +16,7 @@ const SEVERITY_COLORS: Record<string, string> = {
   illness: 'bg-orange-100 text-orange-700 border-orange-200',
   behavioral: 'bg-yellow-100 text-yellow-700 border-yellow-200',
   accident: 'bg-red-100 text-red-700 border-red-200',
-  other: 'bg-gray-100 text-gray-700 border-gray-200',
+  other: 'bg-canvas text-ink border-line',
 };
 
 // A function, so a page left open overnight does not keep yesterday's date.
@@ -120,8 +120,8 @@ export const IncidentsPage: React.FC = () => {
   return (
     <AdminLayout>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Incident Reports</h1>
-        <p className="mt-1 text-gray-600">DCFS Form 337 — document all incidents requiring parent or state notification.</p>
+        <h1 className="ui-page-title">Incident Reports</h1>
+        <p className="mt-1 text-muted">DCFS Form 337 — document all incidents requiring parent or state notification.</p>
       </div>
 
       {/* Alert banner for unnotified parents */}
@@ -138,8 +138,8 @@ export const IncidentsPage: React.FC = () => {
       )}
 
       {/* File Report Form */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">File Incident Report</h2>
+      <div className="ui-card p-6 mb-8">
+        <h2 className="text-lg font-semibold text-ink mb-4">File Incident Report</h2>
 
         {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
         {success && <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">{success}</div>}
@@ -147,91 +147,91 @@ export const IncidentsPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label htmlFor="f-child-id" className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
+              <label htmlFor="f-child-id" className="block text-sm font-medium text-ink mb-1">Child *</label>
               <select id="f-child-id" name="child_id" value={form.child_id} onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                 <option value="">Select child...</option>
                 {children.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="f-incident-type" className="block text-sm font-medium text-gray-700 mb-1">Incident Type *</label>
+              <label htmlFor="f-incident-type" className="block text-sm font-medium text-ink mb-1">Incident Type *</label>
               <select id="f-incident-type" name="incident_type" value={form.incident_type} onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                 {INCIDENT_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="f-incident-date" className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+              <label htmlFor="f-incident-date" className="block text-sm font-medium text-ink mb-1">Date *</label>
               <input id="f-incident-date" type="date" name="incident_date" value={form.incident_date} onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
             </div>
             <div>
-              <label htmlFor="f-incident-time" className="block text-sm font-medium text-gray-700 mb-1">Time *</label>
+              <label htmlFor="f-incident-time" className="block text-sm font-medium text-ink mb-1">Time *</label>
               <input id="f-incident-time" type="time" name="incident_time" value={form.incident_time} onChange={handleChange}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="f-description" className="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+              <label htmlFor="f-description" className="block text-sm font-medium text-ink mb-1">Description *</label>
               <textarea id="f-description" name="description" value={form.description} onChange={handleChange} rows={3}
                 placeholder="What happened? Be specific..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action resize-none" />
             </div>
             <div>
-              <label htmlFor="f-circumstances" className="block text-sm font-medium text-gray-700 mb-1">Circumstances *</label>
+              <label htmlFor="f-circumstances" className="block text-sm font-medium text-ink mb-1">Circumstances *</label>
               <textarea id="f-circumstances" name="circumstances" value={form.circumstances} onChange={handleChange} rows={3}
                 placeholder="What was happening before the incident?"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action resize-none" />
             </div>
           </div>
 
           <div>
-            <label htmlFor="f-action-taken" className="block text-sm font-medium text-gray-700 mb-1">Actions Taken *</label>
+            <label htmlFor="f-action-taken" className="block text-sm font-medium text-ink mb-1">Actions Taken *</label>
             <textarea id="f-action-taken" name="action_taken" value={form.action_taken} onChange={handleChange} rows={2}
               placeholder="First aid given, parent called, ice pack applied..."
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action resize-none" />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label htmlFor="f-injury-description" className="block text-sm font-medium text-gray-700 mb-1">Injury Description</label>
+              <label htmlFor="f-injury-description" className="block text-sm font-medium text-ink mb-1">Injury Description</label>
               <input id="f-injury-description" type="text" name="injury_description" value={form.injury_description} onChange={handleChange}
                 placeholder="e.g. Scraped knee, bump on head..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
             </div>
             <div>
-              <label htmlFor="f-body-part-affected" className="block text-sm font-medium text-gray-700 mb-1">Body Part Affected</label>
+              <label htmlFor="f-body-part-affected" className="block text-sm font-medium text-ink mb-1">Body Part Affected</label>
               <input id="f-body-part-affected" type="text" name="body_part_affected" value={form.body_part_affected} onChange={handleChange}
                 placeholder="e.g. Left knee, forehead..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
             </div>
             <div>
-              <label htmlFor="f-witnesses" className="block text-sm font-medium text-gray-700 mb-1">Witnesses</label>
+              <label htmlFor="f-witnesses" className="block text-sm font-medium text-ink mb-1">Witnesses</label>
               <input id="f-witnesses" type="text" name="witnesses" value={form.witnesses} onChange={handleChange}
                 placeholder="Staff or children who witnessed..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
             </div>
           </div>
 
           <div className="flex flex-wrap gap-6">
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
               <input type="checkbox" name="parent_notified" checked={form.parent_notified} onChange={handleChange}
-                className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+                className="w-4 h-4 rounded border-line text-action focus:ring-action" />
               Parent notified at time of filing
             </label>
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
               <input type="checkbox" name="dcfs_notification_required" checked={form.dcfs_notification_required} onChange={handleChange}
-                className="w-4 h-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+                className="w-4 h-4 rounded border-line text-action focus:ring-action" />
               DCFS notification required
             </label>
           </div>
 
           <div className="flex justify-end pt-2">
             <button type="submit" disabled={submitting}
-              className="px-6 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
+              className="px-6 py-2 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 transition-colors">
               {submitting ? 'Filing...' : 'File Incident Report'}
             </button>
           </div>
@@ -239,38 +239,38 @@ export const IncidentsPage: React.FC = () => {
       </div>
 
       {/* Incident Log */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-        <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 className="text-lg font-semibold text-gray-900">
+      <div className="ui-card">
+        <div className="px-6 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="text-lg font-semibold text-ink">
             Incident Log
-            <span className="ml-2 text-sm font-normal text-gray-500">({visible.length})</span>
+            <span className="ml-2 text-sm font-normal text-muted">({visible.length})</span>
           </h2>
           <select aria-label="Show type" value={filterType} onChange={e => setFilterType(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+            className="border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action">
             <option value="">All types</option>
             {INCIDENT_TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
           </select>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-gray-500">Loading...</div>
+          <div className="p-12 text-center text-muted">Loading...</div>
         ) : visible.length === 0 ? (
-          <div className="p-12 text-center text-gray-500">No incidents on record.</div>
+          <div className="p-12 text-center text-muted">No incidents on record.</div>
         ) : (
           <ul className="divide-y divide-gray-100">
             {visible.map(inc => (
               <li key={inc.id} className="px-6 py-4">
                 <div className="flex flex-col sm:flex-row sm:items-start gap-3">
-                  <span className={`shrink-0 self-start px-2.5 py-1 rounded-full text-xs font-medium border ${SEVERITY_COLORS[inc.incident_type] ?? 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                  <span className={`shrink-0 self-start px-2.5 py-1 rounded-full text-xs font-medium border ${SEVERITY_COLORS[inc.incident_type] ?? 'bg-canvas text-ink border-line'}`}>
                     {TYPE_LABELS[inc.incident_type] ?? inc.incident_type}
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-medium text-gray-900 text-sm">{childName(inc.child_id)}</span>
-                      <span className="text-xs text-gray-500">{formatDateTime(inc.incident_date, inc.incident_time)}</span>
+                      <span className="font-medium text-ink text-sm">{childName(inc.child_id)}</span>
+                      <span className="text-xs text-muted">{formatDateTime(inc.incident_date, inc.incident_time)}</span>
                     </div>
-                    <p className="text-sm text-gray-700 mt-1">{inc.description}</p>
-                    <p className="text-xs text-gray-500 mt-0.5"><span className="font-medium">Action:</span> {inc.action_taken}</p>
+                    <p className="text-sm text-ink mt-1">{inc.description}</p>
+                    <p className="text-xs text-muted mt-0.5"><span className="font-medium">Action:</span> {inc.action_taken}</p>
                     <div className="flex flex-wrap gap-x-4 mt-2">
                       {inc.parent_notified ? (
                         <span className="text-xs text-green-600 font-medium flex items-center gap-1">
