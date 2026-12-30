@@ -63,7 +63,7 @@ const AddFamilyModal: React.FC<{ onClose: () => void; onSaved: (l: LeadDetail) =
   const [source, setSource] = useState<StaffLeadInput['source']>('phone');
   const [sendEmail, setSendEmail] = useState(true);
   const [error, setError] = useState('');
-  const field = 'w-full border border-gray-300 rounded-lg px-3 py-2';
+  const field = 'w-full border border-line rounded-lg px-3 py-2';
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -96,8 +96,8 @@ const AddFamilyModal: React.FC<{ onClose: () => void; onSaved: (l: LeadDetail) =
           <label className="col-span-2 flex items-center gap-2"><input type="checkbox" checked={sendEmail} onChange={e => setSendEmail(e.target.checked)} /> Send the welcome-inquiry email</label>
         </div>
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-gray-300">Cancel</button>
-          <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium">Add family</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-line">Cancel</button>
+          <button type="submit" className="px-4 py-2 rounded-lg bg-action text-white font-medium">Add family</button>
         </div>
       </form>
     </div>
@@ -130,26 +130,26 @@ const LeadDrawer: React.FC<{ id: string; onClose: () => void; onChanged: (l: Lea
       <aside className="w-full max-w-md h-full bg-white overflow-y-auto p-5 space-y-5" onClick={e => e.stopPropagation()} aria-label="Family details">
         <div className="flex justify-between items-start">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">{lead ? `${lead.parent_first_name} ${lead.parent_last_name}` : 'Loading…'}</h2>
-            {lead && <p className="text-sm text-gray-500">{LABEL[lead.stage]} for {lead.days_in_stage} day{lead.days_in_stage === 1 ? '' : 's'} · {TIER_LABEL[lead.priority_tier]}</p>}
+            <h2 className="text-lg font-semibold text-ink">{lead ? `${lead.parent_first_name} ${lead.parent_last_name}` : 'Loading…'}</h2>
+            {lead && <p className="text-sm text-muted">{LABEL[lead.stage]} for {lead.days_in_stage} day{lead.days_in_stage === 1 ? '' : 's'} · {TIER_LABEL[lead.priority_tier]}</p>}
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none" aria-label="Close">×</button>
+          <button onClick={onClose} className="text-faint hover:text-muted text-xl leading-none" aria-label="Close">×</button>
         </div>
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
         {lead && (
           <>
             <section className="text-sm space-y-1">
-              {lead.email && <p><a className="text-blue-600" href={`mailto:${lead.email}`}>{lead.email}</a></p>}
-              {lead.phone && <p><a className="text-blue-600" href={`tel:${lead.phone}`}>{lead.phone}</a>{lead.preferred_contact && <span className="text-gray-500"> · prefers {lead.preferred_contact}</span>}</p>}
-              {lead.heard_about && <p className="text-gray-600">Heard about us: {lead.heard_about}</p>}
-              {lead.message && <p className="text-gray-700 bg-gray-50 rounded p-2">“{lead.message}”</p>}
-              <button type="button" onClick={() => navigator.clipboard?.writeText(lead.status_link)} className="text-blue-600 hover:underline"
+              {lead.email && <p><a className="text-action" href={`mailto:${lead.email}`}>{lead.email}</a></p>}
+              {lead.phone && <p><a className="text-action" href={`tel:${lead.phone}`}>{lead.phone}</a>{lead.preferred_contact && <span className="text-muted"> · prefers {lead.preferred_contact}</span>}</p>}
+              {lead.heard_about && <p className="text-muted">Heard about us: {lead.heard_about}</p>}
+              {lead.message && <p className="text-ink bg-canvas rounded p-2">“{lead.message}”</p>}
+              <button type="button" onClick={() => navigator.clipboard?.writeText(lead.status_link)} className="text-action hover:underline"
                       title="The private page where the family sees their place in line and answers offers">
                 Copy parent status link
               </button>
             </section>
             <section className="text-sm">
-              <h3 className="font-medium text-gray-900 mb-1">Children</h3>
+              <h3 className="font-medium text-ink mb-1">Children</h3>
               <ul className="space-y-1">
                 {lead.children.map(c => (
                   <li key={c.id}>
@@ -162,56 +162,56 @@ const LeadDrawer: React.FC<{ id: string; onClose: () => void; onChanged: (l: Lea
               </ul>
             </section>
             <section className="text-sm">
-              <h3 className="font-medium text-gray-900 mb-2">Stage</h3>
+              <h3 className="font-medium text-ink mb-2">Stage</h3>
               {MANUAL.has(lead.stage) ? (
                 <div className="flex flex-wrap gap-2">
                   {STAGES.filter(s => s.manual && s.id !== lead.stage).map(s => (
-                    <button key={s.id} onClick={() => move(s.id as ManualStage)} className="px-3 py-1 rounded-full border border-gray-300 hover:bg-gray-50">Move to {s.label}</button>
+                    <button key={s.id} onClick={() => move(s.id as ManualStage)} className="px-3 py-1 rounded-full border border-line hover:bg-canvas">Move to {s.label}</button>
                   ))}
                 </div>
-              ) : <p className="text-gray-500">This family is {LABEL[lead.stage].toLowerCase()}; it moves through its offer on the Waitlist page.</p>}
-              {lead.lost_reason && <p className="text-gray-600 mt-2">Lost: {lead.lost_reason}</p>}
+              ) : <p className="text-muted">This family is {LABEL[lead.stage].toLowerCase()}; it moves through its offer on the Waitlist page.</p>}
+              {lead.lost_reason && <p className="text-muted mt-2">Lost: {lead.lost_reason}</p>}
             </section>
             {lead.offers.length > 0 && (
               <section className="text-sm space-y-1">
-                <h3 className="font-medium text-gray-900">Offers</h3>
+                <h3 className="font-medium text-ink">Offers</h3>
                 {lead.offers.map(o => (
                   <p key={o.id}>
                     {o.child_first_name} · {o.age_group_name} · starts {new Date(o.start_date + 'T00:00').toLocaleDateString()} ·{' '}
                     <span className="font-medium">{o.status === 'open' ? `waiting until ${utc(o.expires_at)!.toLocaleString()}` : o.status}</span>
                   </p>
                 ))}
-                <a href="/waitlist" className="text-blue-600">Manage on the Waitlist page</a>
+                <a href="/waitlist" className="text-action">Manage on the Waitlist page</a>
               </section>
             )}
             <section className="text-sm space-y-2">
-              <h3 className="font-medium text-gray-900">Tour</h3>
+              <h3 className="font-medium text-ink">Tour</h3>
               {lead.tour_at && (
                 <p>{utc(lead.tour_at)!.toLocaleString()}{lead.tour_outcome ? ` · ${lead.tour_outcome.replace('_', ' ')}` : ''}</p>
               )}
               {lead.tour_at && !lead.tour_outcome && (
                 <div className="flex gap-2">
                   {(['attended', 'no_show', 'cancelled'] as const).map(o => (
-                    <button key={o} onClick={() => apply(() => leadService.tourOutcome(id, o))} className="px-3 py-1 rounded-full border border-gray-300 hover:bg-gray-50">{o === 'no_show' ? 'No-show' : o[0].toUpperCase() + o.slice(1)}</button>
+                    <button key={o} onClick={() => apply(() => leadService.tourOutcome(id, o))} className="px-3 py-1 rounded-full border border-line hover:bg-canvas">{o === 'no_show' ? 'No-show' : o[0].toUpperCase() + o.slice(1)}</button>
                   ))}
                 </div>
               )}
               <div className="flex gap-2">
-                <input type="datetime-local" value={tourAt} onChange={e => setTourAt(e.target.value)} className="border border-gray-300 rounded-lg px-2 py-1 flex-1" aria-label="Tour date and time" />
-                <button disabled={!tourAt} onClick={() => apply(() => leadService.scheduleTour(id, new Date(tourAt).toISOString()))} className="px-3 py-1 rounded-lg bg-blue-600 text-white disabled:opacity-50">{lead.tour_at ? 'Rebook' : 'Book tour'}</button>
+                <input type="datetime-local" value={tourAt} onChange={e => setTourAt(e.target.value)} className="border border-line rounded-lg px-2 py-1 flex-1" aria-label="Tour date and time" />
+                <button disabled={!tourAt} onClick={() => apply(() => leadService.scheduleTour(id, new Date(tourAt).toISOString()))} className="px-3 py-1 rounded-lg bg-action text-white disabled:opacity-50">{lead.tour_at ? 'Rebook' : 'Book tour'}</button>
               </div>
             </section>
             <section className="text-sm space-y-2">
-              <h3 className="font-medium text-gray-900">Timeline</h3>
+              <h3 className="font-medium text-ink">Timeline</h3>
               <form onSubmit={e => { e.preventDefault(); if (note.trim()) apply(() => leadService.addNote(id, note)).then(() => setNote('')); }} className="flex gap-2">
-                <input value={note} onChange={e => setNote(e.target.value)} placeholder="Add a note" className="border border-gray-300 rounded-lg px-2 py-1 flex-1" />
-                <button className="px-3 py-1 rounded-lg border border-gray-300">Add</button>
+                <input value={note} onChange={e => setNote(e.target.value)} placeholder="Add a note" className="border border-line rounded-lg px-2 py-1 flex-1" />
+                <button className="px-3 py-1 rounded-lg border border-line">Add</button>
               </form>
               <ol className="space-y-2">
                 {lead.events.map(ev => (
-                  <li key={ev.id} className="border-l-2 border-gray-200 pl-3">
-                    <p className="text-gray-800">{eventText(ev.type, ev.detail)}</p>
-                    <p className="text-xs text-gray-500">{utc(ev.created_at)!.toLocaleString()}{ev.actor_name ? ` · ${ev.actor_name}` : ''}</p>
+                  <li key={ev.id} className="border-l-2 border-line pl-3">
+                    <p className="text-ink">{eventText(ev.type, ev.detail)}</p>
+                    <p className="text-xs text-muted">{utc(ev.created_at)!.toLocaleString()}{ev.actor_name ? ` · ${ev.actor_name}` : ''}</p>
                   </li>
                 ))}
               </ol>
@@ -268,14 +268,14 @@ export const EnrollmentPipelinePage: React.FC = () => {
       <div className="space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Enrollment</h1>
-            <p className="text-sm text-gray-600">Every family from first inquiry to enrolled. Drag a card to move it.</p>
+            <h1 className="ui-page-title">Enrollment</h1>
+            <p className="text-sm text-muted">Every family from first inquiry to enrolled. Drag a card to move it.</p>
           </div>
-          <button onClick={() => setAdding(true)} className="bg-blue-600 text-white rounded-lg px-4 py-2 font-medium hover:bg-blue-700">+ Add family</button>
+          <button onClick={() => setAdding(true)} className="bg-action text-white rounded-lg px-4 py-2 font-medium hover:bg-action-hover">+ Add family</button>
         </div>
         <div className="flex flex-wrap gap-3 items-center text-sm">
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search parent, child, email or phone" className="border border-gray-300 rounded-lg px-3 py-2 w-64" />
-          <select value={groupId} onChange={e => setGroupId(e.target.value)} className="border border-gray-300 rounded-lg px-3 py-2" aria-label="Age group">
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search parent, child, email or phone" className="border border-line rounded-lg px-3 py-2 w-64" />
+          <select value={groupId} onChange={e => setGroupId(e.target.value)} className="border border-line rounded-lg px-3 py-2" aria-label="Age group">
             <option value="">All age groups</option>
             {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
@@ -287,18 +287,18 @@ export const EnrollmentPipelinePage: React.FC = () => {
           {columns.map(stage => (
             <section key={stage} aria-label={LABEL[stage]}
                      onDragOver={e => { if (dragId) e.preventDefault(); }} onDrop={() => drop(stage)}
-                     className="bg-gray-100 rounded-xl p-2 w-64 flex-shrink-0 min-h-[300px]">
-              <h2 className="text-sm font-semibold text-gray-700 px-2 py-1 flex justify-between">
-                <span>{LABEL[stage]}</span><span className="text-gray-500">{byStage.get(stage)?.length ?? 0}</span>
+                     className="bg-surface border-2 border-line rounded-card p-2 w-64 flex-shrink-0 min-h-[300px]">
+              <h2 className="text-sm font-semibold text-ink px-2 py-1 flex justify-between">
+                <span>{LABEL[stage]}</span><span className="text-muted">{byStage.get(stage)?.length ?? 0}</span>
               </h2>
               <ul className="space-y-2 mt-1">
                 {byStage.get(stage)?.map(l => (
                   <li key={l.id} draggable={MANUAL.has(l.stage)} onDragStart={() => setDragId(l.id)}
-                      className="bg-white rounded-lg border border-gray-200 p-3 text-sm cursor-pointer hover:border-blue-300"
+                      className="bg-white rounded-lg border border-line p-3 text-sm cursor-pointer hover:border-peach"
                       onClick={() => setOpenId(l.id)}>
-                    <p className="font-medium text-gray-900">{l.parent_first_name} {l.parent_last_name}</p>
-                    <p className="text-gray-600">{l.children.map(c => `${c.first_name} (${ageText(c.birth_date, c.due_date)})`).join(', ')}</p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="font-medium text-ink">{l.parent_first_name} {l.parent_last_name}</p>
+                    <p className="text-muted">{l.children.map(c => `${c.first_name} (${ageText(c.birth_date, c.due_date)})`).join(', ')}</p>
+                    <p className="text-xs text-muted mt-1">
                       {l.children[0]?.age_group_name ?? 'No age group'} · {l.days_in_stage}d in stage
                       {l.priority_tier !== 'standard' && <span className="ml-1 text-amber-700">· {TIER_LABEL[l.priority_tier]}</span>}
                     </p>

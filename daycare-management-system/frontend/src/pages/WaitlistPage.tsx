@@ -51,7 +51,7 @@ const OfferModal: React.FC<{
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const outOfOrder = entry.position > 1;
-  const field = 'w-full border border-gray-300 rounded-lg px-3 py-2';
+  const field = 'w-full border border-line rounded-lg px-3 py-2';
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,33 +71,33 @@ const OfferModal: React.FC<{
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Offer a spot">
       <form onSubmit={save} className="modal-panel max-w-md p-6 space-y-4">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Offer a {group.age_group_name} spot to {entry.child_first_name}</h2>
-          <p className="text-sm text-gray-600">{entry.parent_name} gets an email with a link to accept or decline.</p>
+          <h2 className="text-lg font-semibold text-ink">Offer a {group.age_group_name} spot to {entry.child_first_name}</h2>
+          <p className="text-sm text-muted">{entry.parent_name} gets an email with a link to accept or decline.</p>
         </div>
         {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
         <label className="block text-sm">
-          <span className="font-medium text-gray-700">Start date</span>
+          <span className="font-medium text-ink">Start date</span>
           <input type="date" required min={isoDay(new Date())} value={startDate} onChange={e => setStartDate(e.target.value)} className={field} />
         </label>
         <label className="block text-sm">
-          <span className="font-medium text-gray-700">Days to answer</span>
+          <span className="font-medium text-ink">Days to answer</span>
           <input type="number" min={1} max={14} required value={days} onChange={e => setDays(Number(e.target.value))} className={field} />
-          <span className="text-xs text-gray-500">The offer closes at 11:59 PM on the last day. Unanswered offers go back to the waitlist.</span>
+          <span className="text-xs text-muted">The offer closes at 11:59 PM on the last day. Unanswered offers go back to the waitlist.</span>
         </label>
         {outOfOrder && (
           <label className="block text-sm">
             <span className="font-medium text-amber-800">{entry.position - 1} {entry.position === 2 ? 'family is' : 'families are'} ahead in line. Why offer to this family first?</span>
             <input required value={skipReason} onChange={e => setSkipReason(e.target.value)} maxLength={255} className={field} placeholder="e.g. Needs part-time, only full-time is open" />
-            <span className="text-xs text-gray-500">Saved on the family's timeline.</span>
+            <span className="text-xs text-muted">Saved on the family's timeline.</span>
           </label>
         )}
         <label className="block text-sm">
-          <span className="font-medium text-gray-700">Note for staff (optional)</span>
+          <span className="font-medium text-ink">Note for staff (optional)</span>
           <textarea value={note} onChange={e => setNote(e.target.value)} rows={2} className={field} />
         </label>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-gray-300">Cancel</button>
-          <button disabled={saving} className="px-4 py-2 rounded-lg bg-blue-600 text-white font-medium disabled:opacity-50">{saving ? 'Sending…' : 'Send offer'}</button>
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-line">Cancel</button>
+          <button disabled={saving} className="px-4 py-2 rounded-lg bg-action text-white font-medium disabled:opacity-50">{saving ? 'Sending…' : 'Send offer'}</button>
         </div>
       </form>
     </div>
@@ -150,11 +150,11 @@ export const WaitlistPage: React.FC = () => {
       <div className="space-y-6">
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Waitlist</h1>
-            <p className="text-sm text-gray-600">Families in line for each age group, ranked by priority, then by the date they joined.</p>
+            <h1 className="ui-page-title">Waitlist</h1>
+            <p className="text-sm text-muted">Families in line for each age group, ranked by priority, then by the date they joined.</p>
           </div>
           {isAdmin && (
-            <button onClick={runDaily} className="px-4 py-2 rounded-lg border border-gray-300 text-sm hover:bg-gray-50"
+            <button onClick={runDaily} className="px-4 py-2 rounded-lg border border-line text-sm hover:bg-canvas"
                     title="Expires old offers and sends reminders and monthly check-ins. It also runs on its own each day once turned on.">
               Run daily job now
             </button>
@@ -164,23 +164,23 @@ export const WaitlistPage: React.FC = () => {
         {notice && <div className="rounded-lg bg-green-50 border border-green-200 text-green-800 px-4 py-2 text-sm" role="status">{notice}</div>}
 
         <section aria-label="Offers">
-          <h2 className="text-lg font-semibold text-gray-900 mb-2">Offers waiting on families</h2>
+          <h2 className="text-lg font-semibold text-ink mb-2">Offers waiting on families</h2>
           {offers.length === 0 ? (
-            <p className="text-sm text-gray-500">No open or accepted offers.</p>
+            <p className="text-sm text-muted">No open or accepted offers.</p>
           ) : (
-            <div className="overflow-x-auto bg-white rounded-xl border border-gray-200">
+            <div className="overflow-x-auto bg-white rounded-xl border border-line">
               <table className="min-w-full text-sm">
-                <thead className="bg-gray-50 text-left text-gray-600">
+                <thead className="bg-canvas text-left text-muted">
                   <tr><th className="px-3 py-2">Child</th><th className="px-3 py-2">Group</th><th className="px-3 py-2">Start</th><th className="px-3 py-2">Status</th><th className="px-3 py-2" /></tr>
                 </thead>
                 <tbody>
                   {offers.map(o => (
-                    <tr key={o.id} className="border-t border-gray-100">
-                      <td className="px-3 py-2"><span className="font-medium">{o.child_first_name}</span><span className="text-gray-500"> · {o.parent_name}</span></td>
+                    <tr key={o.id} className="border-t border-line">
+                      <td className="px-3 py-2"><span className="font-medium">{o.child_first_name}</span><span className="text-muted"> · {o.parent_name}</span></td>
                       <td className="px-3 py-2">{o.age_group_name}</td>
                       <td className="px-3 py-2">{day(o.start_date)}</td>
                       <td className="px-3 py-2">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[o.status] ?? 'bg-gray-100 text-gray-700'}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[o.status] ?? 'bg-canvas text-ink'}`}>
                           {o.status === 'open' ? `Waiting · ${timeLeft(o.expires_at)}` : 'Accepted · ready to enroll'}
                         </span>
                       </td>
@@ -188,7 +188,7 @@ export const WaitlistPage: React.FC = () => {
                         {o.status === 'open' && (
                           <>
                             <button onClick={() => act(() => waitlistService.respond(o.id, 'accept'), `${o.child_first_name}'s family accepted.`)} className="text-green-700 hover:underline">Accepted</button>
-                            <button onClick={() => setDeclining(o)} className="text-gray-700 hover:underline">Declined</button>
+                            <button onClick={() => setDeclining(o)} className="text-ink hover:underline">Declined</button>
                           </>
                         )}
                         {o.status === 'accepted' && (
@@ -204,36 +204,36 @@ export const WaitlistPage: React.FC = () => {
           )}
         </section>
 
-        {groups.length === 0 && <p className="text-sm text-gray-500">Add age groups in Enrollment Settings to start a waitlist.</p>}
+        {groups.length === 0 && <p className="text-sm text-muted">Add age groups in Enrollment Settings to start a waitlist.</p>}
         {groups.map(g => (
-          <section key={g.age_group_id ?? 'none'} aria-label={g.age_group_name} className="bg-white rounded-xl border border-gray-200">
-            <header className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b border-gray-100">
-              <h2 className="font-semibold text-gray-900">{g.age_group_name} <span className="text-gray-500 font-normal">· {g.entries.length} waiting</span></h2>
+          <section key={g.age_group_id ?? 'none'} aria-label={g.age_group_name} className="bg-white rounded-xl border border-line">
+            <header className="flex flex-wrap justify-between items-center gap-2 px-4 py-3 border-b border-line">
+              <h2 className="font-semibold text-ink">{g.age_group_name} <span className="text-muted font-normal">· {g.entries.length} waiting</span></h2>
               {g.licensed_capacity != null && (
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted">
                   {g.enrolled_count} enrolled · {g.held_spots} held by offers ·{' '}
                   <span className={g.open_spots ? 'text-green-700 font-medium' : ''}>{g.open_spots} open</span> of {g.licensed_capacity}
                 </p>
               )}
             </header>
             {g.entries.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-gray-500">Nobody waiting.</p>
+              <p className="px-4 py-3 text-sm text-muted">Nobody waiting.</p>
             ) : (
               <ol className="divide-y divide-gray-100">
                 {g.entries.map(e => (
                   <li key={e.lead_child_id} className="px-4 py-3 flex flex-wrap items-center gap-3 text-sm">
-                    <span className="w-8 text-center font-semibold text-gray-500">#{e.position}</span>
+                    <span className="w-8 text-center font-semibold text-muted">#{e.position}</span>
                     <div className="flex-1 min-w-[200px]">
-                      <p className="font-medium text-gray-900">
-                        {e.child_first_name} {e.child_last_name ?? ''} <span className="text-gray-500 font-normal">({ageText(e.birth_date, e.due_date)})</span>
+                      <p className="font-medium text-ink">
+                        {e.child_first_name} {e.child_last_name ?? ''} <span className="text-muted font-normal">({ageText(e.birth_date, e.due_date)})</span>
                         {e.priority_tier !== 'standard' && <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">{TIER_LABEL[e.priority_tier]}</span>}
                       </p>
-                      <p className="text-gray-600">
+                      <p className="text-muted">
                         {e.parent_name}
                         {e.desired_start_date && ` · wants ${day(e.desired_start_date)}`}
                         {e.days_needed.length > 0 && ` · ${e.days_needed.join(', ')}`}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted">
                         Joined {utc(e.waitlist_added_at)?.toLocaleDateString() ?? '?'}
                         {e.interest_confirmed_at && ` · confirmed interest ${utc(e.interest_confirmed_at)!.toLocaleDateString()}`}
                         {!e.interest_confirmed_at && e.last_checkin_sent_at && ` · check-in sent ${utc(e.last_checkin_sent_at)!.toLocaleDateString()}, no answer`}
@@ -241,7 +241,7 @@ export const WaitlistPage: React.FC = () => {
                     </div>
                     {isAdmin && g.age_group_id && (
                       <button onClick={() => setOffering({ group: g, entry: e })}
-                              className={`px-3 py-1.5 rounded-lg font-medium ${g.open_spots ? 'bg-blue-600 text-white' : 'border border-gray-300 text-gray-700'}`}>
+                              className={`px-3 py-1.5 rounded-lg font-medium ${g.open_spots ? 'bg-action text-white' : 'border border-line text-ink'}`}>
                         Offer spot
                       </button>
                     )}
@@ -259,12 +259,12 @@ export const WaitlistPage: React.FC = () => {
       {declining && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Offer declined">
           <div className="modal-panel max-w-md p-6">
-            <h2 className="text-lg font-semibold text-gray-900">{declining.child_first_name}'s family declined</h2>
-            <p className="mt-2 text-sm text-gray-600">Should they stay on the waitlist? They would go to the back of the line.</p>
+            <h2 className="text-lg font-semibold text-ink">{declining.child_first_name}'s family declined</h2>
+            <p className="mt-2 text-sm text-muted">Should they stay on the waitlist? They would go to the back of the line.</p>
             <div className="mt-6 flex flex-col gap-2">
-              <button type="button" onClick={() => decline(declining, true)} className="rounded-lg bg-primary-600 px-4 py-2.5 font-medium text-white hover:bg-primary-700">Keep on the waitlist</button>
+              <button type="button" onClick={() => decline(declining, true)} className="rounded-lg bg-action px-4 py-2.5 font-medium text-white hover:bg-action-hover">Keep on the waitlist</button>
               <button type="button" onClick={() => decline(declining, false)} className="rounded-lg border border-red-300 px-4 py-2.5 font-medium text-red-700 hover:bg-red-50">Remove from the waitlist</button>
-              <button type="button" onClick={() => setDeclining(null)} className="rounded-lg px-4 py-2.5 font-medium text-gray-700 hover:bg-gray-50">Go back</button>
+              <button type="button" onClick={() => setDeclining(null)} className="rounded-lg px-4 py-2.5 font-medium text-ink hover:bg-canvas">Go back</button>
             </div>
           </div>
         </div>

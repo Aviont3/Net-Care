@@ -123,6 +123,8 @@ Unused leftovers (`DashboardPage`, `DashboardLayout`, `PlaceholderPage`) are not
 
 ## Phase 5 — Enrollment
 
+**Status:** delivered in the phase 5 PR.
+
 **Scope:** `/enrollment`, `/waitlist`, `/enroll`, `/enrollment-settings`, `/inquire`, `/waitlist/status/:token`.
 
 **Acceptance**

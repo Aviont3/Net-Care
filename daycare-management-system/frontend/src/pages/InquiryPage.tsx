@@ -20,7 +20,7 @@ const emptyChild = (): LeadChildInput & { unborn: boolean } => ({
 
 type ChildForm = ReturnType<typeof emptyChild>;
 
-const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500';
+const input = 'w-full border border-line rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500';
 
 export const InquiryPage: React.FC = () => {
   const embedded = new URLSearchParams(window.location.search).get('embed') === '1';
@@ -72,15 +72,15 @@ export const InquiryPage: React.FC = () => {
     }
   };
 
-  const shell = embedded ? 'p-4' : 'min-h-screen bg-gray-50 py-10 px-4';
+  const shell = embedded ? 'p-4' : 'min-h-screen bg-canvas py-10 px-4';
 
   if (done) {
     return (
       <div className={shell}>
-        <div className="max-w-xl mx-auto bg-white rounded-2xl border border-gray-200 p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Thank you!</h1>
-          <p className="text-gray-700">{done}</p>
-          {center?.center_phone && <p className="text-gray-500 mt-4 text-sm">Questions? Call {center.center_phone}.</p>}
+        <div className="max-w-xl mx-auto bg-white rounded-2xl border border-line p-8 text-center">
+          <h1 className="ui-page-title mb-2">Thank you!</h1>
+          <p className="text-ink">{done}</p>
+          {center?.center_phone && <p className="text-muted mt-4 text-sm">Questions? Call {center.center_phone}.</p>}
         </div>
       </div>
     );
@@ -88,19 +88,19 @@ export const InquiryPage: React.FC = () => {
 
   return (
     <div className={shell}>
-      <form onSubmit={submit} className="max-w-2xl mx-auto bg-white rounded-2xl border border-gray-200 p-6 md:p-8 space-y-6">
+      <form onSubmit={submit} className="max-w-2xl mx-auto bg-white rounded-2xl border border-line p-6 md:p-8 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{center ? `Enroll at ${center.center_name}` : 'Enrollment inquiry'}</h1>
-          <p className="text-gray-600 mt-1 text-sm">Tell us about your family and we will reach out within two business days.</p>
+          <h1 className="ui-page-title">{center ? `Enroll at ${center.center_name}` : 'Enrollment inquiry'}</h1>
+          <p className="text-muted mt-1 text-sm">Tell us about your family and we will reach out within two business days.</p>
           {center && center.age_groups.length > 0 && (
-            <p className="text-gray-500 mt-2 text-sm">We care for: {center.age_groups.join(', ')}.</p>
+            <p className="text-muted mt-2 text-sm">We care for: {center.age_groups.join(', ')}.</p>
           )}
         </div>
 
         {error && <div role="alert" className="rounded-lg bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">{error}</div>}
 
         <fieldset className="space-y-3">
-          <legend className="font-semibold text-gray-900 mb-1">Parent or guardian</legend>
+          <legend className="font-semibold text-ink mb-1">Parent or guardian</legend>
           <div className="grid md:grid-cols-2 gap-3">
             <label className="text-sm">First name<input required maxLength={100} className={input} value={parent.parent_first_name} onChange={e => setParent({ ...parent, parent_first_name: e.target.value })} /></label>
             <label className="text-sm">Last name<input required maxLength={100} className={input} value={parent.parent_last_name} onChange={e => setParent({ ...parent, parent_last_name: e.target.value })} /></label>
@@ -115,11 +115,11 @@ export const InquiryPage: React.FC = () => {
         </fieldset>
 
         {children.map((c, i) => (
-          <fieldset key={i} className="space-y-3 border-t border-gray-100 pt-4">
+          <fieldset key={i} className="space-y-3 border-t border-line pt-4">
             <div className="flex justify-between items-center">
-              <legend className="font-semibold text-gray-900">{children.length > 1 ? `Child ${i + 1}` : 'Your child'}</legend>
+              <legend className="font-semibold text-ink">{children.length > 1 ? `Child ${i + 1}` : 'Your child'}</legend>
               {children.length > 1 && (
-                <button type="button" className="text-sm text-gray-500 hover:underline" onClick={() => setChildren(children.filter((_, j) => j !== i))}>Remove</button>
+                <button type="button" className="text-sm text-muted hover:underline" onClick={() => setChildren(children.filter((_, j) => j !== i))}>Remove</button>
               )}
             </div>
             <div className="grid md:grid-cols-2 gap-3">
@@ -142,7 +142,7 @@ export const InquiryPage: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {DAYS.map(d => (
                   <button key={d.id} type="button" aria-pressed={c.days_needed.includes(d.id)} onClick={() => toggleDay(i, d.id)}
-                          className={`px-3 py-1 rounded-full border text-sm ${c.days_needed.includes(d.id) ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 text-gray-700'}`}>
+                          className={`px-3 py-1 rounded-full border text-sm ${c.days_needed.includes(d.id) ? 'bg-action text-white border-blue-600' : 'border-line text-ink'}`}>
                     {d.label}
                   </button>
                 ))}
@@ -151,10 +151,10 @@ export const InquiryPage: React.FC = () => {
           </fieldset>
         ))}
         {children.length < 5 && (
-          <button type="button" className="text-sm text-blue-600 hover:underline" onClick={() => setChildren([...children, emptyChild()])}>+ Add another child</button>
+          <button type="button" className="text-sm text-action hover:underline" onClick={() => setChildren([...children, emptyChild()])}>+ Add another child</button>
         )}
 
-        <fieldset className="space-y-3 border-t border-gray-100 pt-4">
+        <fieldset className="space-y-3 border-t border-line pt-4">
           <label className="text-sm flex items-center gap-2">
             <input type="checkbox" checked={sibling} onChange={e => setSibling(e.target.checked)} /> A brother or sister is already enrolled here
           </label>
@@ -167,10 +167,10 @@ export const InquiryPage: React.FC = () => {
           <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} name="website" /></label>
         </div>
 
-        <button type="submit" disabled={submitting} className="w-full bg-blue-600 text-white rounded-lg px-4 py-3 font-semibold hover:bg-blue-700 disabled:opacity-60">
+        <button type="submit" disabled={submitting} className="w-full bg-action text-white rounded-lg px-4 py-3 font-semibold hover:bg-action-hover disabled:opacity-60">
           {submitting ? 'Sending…' : 'Send inquiry'}
         </button>
-        <p className="text-xs text-gray-500">We only use your details to contact you about care. We never share them.</p>
+        <p className="text-xs text-muted">We only use your details to contact you about care. We never share them.</p>
       </form>
     </div>
   );

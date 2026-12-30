@@ -43,19 +43,19 @@ export const WaitlistStatusPage: React.FC = () => {
 
   if (!status) {
     return (
-      <main className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-        <p className={error ? 'text-red-700' : 'text-gray-600'} role={error ? 'alert' : undefined}>{error || 'Loading…'}</p>
+      <main className="min-h-screen bg-canvas flex items-center justify-center p-6">
+        <p className={error ? 'text-red-700' : 'text-muted'} role={error ? 'alert' : undefined}>{error || 'Loading…'}</p>
       </main>
     );
   }
 
   const offer = status.offer;
   return (
-    <main className="min-h-screen bg-gray-50 py-10 px-4">
+    <main className="min-h-screen bg-canvas py-10 px-4">
       <div className="max-w-lg mx-auto space-y-5">
         <header className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900">{status.center_name}</h1>
-          <p className="text-gray-600">Hi {status.parent_first_name}, here is where things stand.</p>
+          <h1 className="ui-page-title">{status.center_name}</h1>
+          <p className="text-muted">Hi {status.parent_first_name}, here is where things stand.</p>
         </header>
 
         {notice && <div className="rounded-lg bg-green-50 border border-green-200 text-green-800 px-4 py-3 text-sm" role="status">{notice}</div>}
@@ -63,23 +63,23 @@ export const WaitlistStatusPage: React.FC = () => {
 
         {offer?.status === 'open' && (
           <section className="bg-white rounded-xl border-2 border-blue-500 p-5 space-y-3" aria-label="Spot offered">
-            <h2 className="text-lg font-semibold text-gray-900">A spot is open for {offer.child_first_name}!</h2>
-            <p className="text-gray-700">
+            <h2 className="text-lg font-semibold text-ink">A spot is open for {offer.child_first_name}!</h2>
+            <p className="text-ink">
               We can offer {offer.child_first_name} a place in our {offer.age_group_name} group starting {day(offer.start_date)}.
               Please answer by <strong>{offer.expires_label}</strong>.
             </p>
             {!declining ? (
               <div className="flex flex-wrap gap-2">
-                <button disabled={busy} onClick={() => run(() => waitlistStatusService.answer(token, 'accept'), "Wonderful! We'll be in touch soon to finish enrollment.")} className={`${btn} bg-blue-600 text-white`}>Accept the spot</button>
-                <button disabled={busy} onClick={() => setDeclining(true)} className={`${btn} border border-gray-300 text-gray-700`}>Decline</button>
+                <button disabled={busy} onClick={() => run(() => waitlistStatusService.answer(token, 'accept'), "Wonderful! We'll be in touch soon to finish enrollment.")} className={`${btn} bg-action text-white`}>Accept the spot</button>
+                <button disabled={busy} onClick={() => setDeclining(true)} className={`${btn} border border-line text-ink`}>Decline</button>
               </div>
             ) : (
               <div className="space-y-2">
-                <p className="text-sm text-gray-700">Would you like to stay on the waitlist? If you stay, you'll move to the back of the line.</p>
+                <p className="text-sm text-ink">Would you like to stay on the waitlist? If you stay, you'll move to the back of the line.</p>
                 <div className="flex flex-wrap gap-2">
-                  <button disabled={busy} onClick={() => run(() => waitlistStatusService.answer(token, 'decline', true), "Got it. You're still on the waitlist.")} className={`${btn} border border-gray-300`}>Decline, keep me on the waitlist</button>
+                  <button disabled={busy} onClick={() => run(() => waitlistStatusService.answer(token, 'decline', true), "Got it. You're still on the waitlist.")} className={`${btn} border border-line`}>Decline, keep me on the waitlist</button>
                   <button disabled={busy} onClick={() => run(() => waitlistStatusService.answer(token, 'decline', false), 'Thanks for letting us know. We wish you the best.')} className={`${btn} border border-red-300 text-red-700`}>Decline and leave the waitlist</button>
-                  <button onClick={() => setDeclining(false)} className="text-sm text-gray-500 underline">Back</button>
+                  <button onClick={() => setDeclining(false)} className="text-sm text-muted underline">Back</button>
                 </div>
               </div>
             )}
@@ -89,14 +89,14 @@ export const WaitlistStatusPage: React.FC = () => {
         {offer?.status === 'accepted' && (
           <section className="bg-white rounded-xl border border-green-300 p-5" aria-label="Spot accepted">
             <h2 className="text-lg font-semibold text-green-800">You accepted a spot for {offer.child_first_name}</h2>
-            <p className="text-gray-700">Starting {day(offer.start_date)} in our {offer.age_group_name} group. We'll contact you to finish enrollment.</p>
+            <p className="text-ink">Starting {day(offer.start_date)} in our {offer.age_group_name} group. We'll contact you to finish enrollment.</p>
           </section>
         )}
 
-        <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-3" aria-label="Status">
-          <p className="text-sm text-gray-500">Status</p>
-          <p className="text-xl font-semibold text-gray-900">{status.stage_label}</p>
-          <ul className="space-y-1 text-gray-700">
+        <section className="bg-white rounded-xl border border-line p-5 space-y-3" aria-label="Status">
+          <p className="text-sm text-muted">Status</p>
+          <p className="text-xl font-semibold text-ink">{status.stage_label}</p>
+          <ul className="space-y-1 text-ink">
             {status.children.map(c => (
               <li key={c.first_name}>
                 <span className="font-medium">{c.first_name}</span>
@@ -106,14 +106,14 @@ export const WaitlistStatusPage: React.FC = () => {
             ))}
           </ul>
           {status.stage === 'waitlisted' && (
-            <p className="text-xs text-gray-500">Families with a sibling already enrolled are offered spots first. Your place can change as families join or leave.</p>
+            <p className="text-xs text-muted">Families with a sibling already enrolled are offered spots first. Your place can change as families join or leave.</p>
           )}
           {status.can_confirm && (
-            <div className="pt-2 border-t border-gray-100">
+            <div className="pt-2 border-t border-line">
               {status.interest_confirmed_at ? (
                 <p className="text-sm text-green-700">Thanks, you told us you're still interested.</p>
               ) : (
-                <button disabled={busy} onClick={() => run(() => waitlistStatusService.confirm(token), "Thanks! We've noted that you're still interested.")} className={`${btn} border border-gray-300 text-sm`}>I'm still interested</button>
+                <button disabled={busy} onClick={() => run(() => waitlistStatusService.confirm(token), "Thanks! We've noted that you're still interested.")} className={`${btn} border border-line text-sm`}>I'm still interested</button>
               )}
             </div>
           )}
@@ -122,23 +122,23 @@ export const WaitlistStatusPage: React.FC = () => {
         {status.can_withdraw && (
           <section className="text-center text-sm">
             {!leaving ? (
-              <button onClick={() => setLeaving(true)} className="text-gray-500 underline">Leave the waitlist</button>
+              <button onClick={() => setLeaving(true)} className="text-muted underline">Leave the waitlist</button>
             ) : (
-              <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2 text-left">
+              <div className="bg-white rounded-xl border border-line p-4 space-y-2 text-left">
                 <label className="block">
-                  <span className="text-gray-700">Mind telling us why? (optional)</span>
-                  <input value={reason} onChange={e => setReason(e.target.value)} maxLength={200} className="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1" />
+                  <span className="text-ink">Mind telling us why? (optional)</span>
+                  <input value={reason} onChange={e => setReason(e.target.value)} maxLength={200} className="w-full border border-line rounded-lg px-3 py-2 mt-1" />
                 </label>
                 <div className="flex gap-2">
                   <button disabled={busy} onClick={() => run(() => waitlistStatusService.withdraw(token, reason || undefined), "You've been removed from our list. Thank you for considering us.")} className={`${btn} border border-red-300 text-red-700`}>Remove us from the list</button>
-                  <button onClick={() => setLeaving(false)} className="text-gray-500 underline">Cancel</button>
+                  <button onClick={() => setLeaving(false)} className="text-muted underline">Cancel</button>
                 </div>
               </div>
             )}
           </section>
         )}
 
-        {status.center_phone && <p className="text-center text-sm text-gray-500">Questions? Call us at <a className="text-blue-600" href={`tel:${status.center_phone}`}>{status.center_phone}</a>.</p>}
+        {status.center_phone && <p className="text-center text-sm text-muted">Questions? Call us at <a className="text-action" href={`tel:${status.center_phone}`}>{status.center_phone}</a>.</p>}
       </div>
     </main>
   );
