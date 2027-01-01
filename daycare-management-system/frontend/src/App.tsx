@@ -8,6 +8,7 @@ import { AdminDashboard } from '@/pages/AdminDashboard';
 import { CheckInKiosk } from '@/pages/CheckInKiosk';
 import { ChildrenPage } from '@/pages/ChildrenPage';
 import { AttendanceCalendar } from '@/pages/AttendanceCalendar';
+import { DailySheetPage } from '@/pages/DailySheetPage';
 import { ParentsPage } from '@/pages/ParentsPage';
 import { ActivitiesPage } from '@/pages/ActivitiesPage';
 import { IncidentsPage } from '@/pages/IncidentsPage';
@@ -71,6 +72,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <ChildrenPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/attendance/sheet"
+            element={
+              <ProtectedRoute>
+                <DailySheetPage />
               </ProtectedRoute>
             }
           />

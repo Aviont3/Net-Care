@@ -440,6 +440,78 @@ async def get_pickup_acknowledgment(
     }
 
 
+@router.get("/daily-sheet")
+async def daily_sheet(
+    day: date = Query(default_factory=date.today),
+    end: Optional[date] = Query(None),
+    child_id: Optional[UUID] = Query(None),
+    export: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Daily sign-in/sign-out sheet for a licensing visit. Drawings stay off the CSV."""
+    if export == "csv" and current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Only the director can export the daily sheet.")
+    last = end or day
+    query = db.query(Attendance).filter(Attendance.attendance_date >= day, Attendance.attendance_date <= last)
+    if child_id:
+        query = query.filter(Attendance.child_id == child_id)
+    rows = query.order_by(Attendance.attendance_date, Attendance.check_in_time).all()
+    acks = {
+        a.attendance_id: a
+        for a in db.query(AttendanceAcknowledgment).filter(
+            AttendanceAcknowledgment.attendance_id.in_([r.id for r in rows] or [UUID(int=0)]),
+            AttendanceAcknowledgment.event == "check_out",
+        )
+    }
+    children = {c.id: c for c in db.query(Child).filter(Child.id.in_([r.child_id for r in rows] or [UUID(int=0)]))}
+    present = sum(1 for r in rows if r.attendance_date == date.today() and r.check_out_time is None)
+    sheet = []
+    for r in rows:
+        child = children.get(r.child_id)
+        ack = acks.get(r.id)
+        if ack is None:
+            initials = "Not collected" if r.check_out_time else ""
+        elif ack.method == "typed":
+            initials = ack.typed_initials
+        elif ack.method == "drawn":
+            initials = "drawn"
+        else:
+            initials = "Staff recorded — pickup person did not initial"
+        sheet.append({
+            "record_id": str(r.id),
+            "date": r.attendance_date.isoformat(),
+            "child": f"{child.first_name} {child.last_name}" if child else "",
+            "arrived": r.check_in_time.strftime("%H:%M"),
+            "dropped_off_by": r.check_in_by_name,
+            "departed": r.check_out_time.strftime("%H:%M") if r.check_out_time else "Still here",
+            "picked_up_by": r.check_out_by_name or "",
+            "relationship": ack.person_relationship if ack else "",
+            "initials": initials,
+            "staff": ack.staff_name if ack else "",
+            "id_check": r.pickup_id_check or "",
+            "left_by": r.pickup_left_by or "",
+            "notes": "override" if ack and ack.method == "override" else "",
+        })
+    if export == "csv":
+        import csv
+        import io
+        from fastapi.responses import StreamingResponse
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=list(sheet[0].keys()) if sheet else ["record_id"])
+        writer.writeheader()
+        writer.writerows(sheet)
+        buf.seek(0)
+        return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv")
+    return {
+        "center": "Netta's Bounce Around Daycare",
+        "confidential": True,
+        "present": present,
+        "printed_at": datetime.utcnow().isoformat() + "Z",
+        "rows": sheet,
+    }
+
+
 @router.get("/{attendance_id}", response_model=AttendanceResponse)
 async def get_attendance_record(
     attendance_id: UUID,
