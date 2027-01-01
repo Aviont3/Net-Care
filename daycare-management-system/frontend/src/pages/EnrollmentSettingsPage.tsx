@@ -83,9 +83,9 @@ const AgeGroupsTab: React.FC = () => {
     <div className="space-y-6">
       {error && <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">{error}</div>}
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+      <div className="bg-white rounded-xl border border-line overflow-x-auto">
         <table className="min-w-full text-sm">
-          <thead className="bg-gray-50 text-gray-600">
+          <thead className="bg-canvas text-muted">
             <tr>
               <th className="text-left px-4 py-3 font-medium">Age group</th>
               <th className="text-left px-4 py-3 font-medium">Ages</th>
@@ -97,31 +97,31 @@ const AgeGroupsTab: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {loading && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-500">Loading…</td></tr>}
+            {loading && <tr><td colSpan={7} className="px-4 py-6 text-center text-muted">Loading…</td></tr>}
             {!loading && groups.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-500">No age groups yet. Add your licensed groups below.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-muted">No age groups yet. Add your licensed groups below.</td></tr>
             )}
             {groups.map(g => (
               <tr key={g.id}>
-                <td className="px-4 py-3 font-medium text-gray-900">{g.name}</td>
-                <td className="px-4 py-3 text-gray-600">{ageLabel(g.min_age_months)} to {ageLabel(g.max_age_months)}</td>
+                <td className="px-4 py-3 font-medium text-ink">{g.name}</td>
+                <td className="px-4 py-3 text-muted">{ageLabel(g.min_age_months)} to {ageLabel(g.max_age_months)}</td>
                 <td className="px-4 py-3 text-right">{g.licensed_capacity}</td>
                 <td className="px-4 py-3 text-right">{g.enrolled_count}</td>
                 <td className="px-4 py-3 text-right">{g.held_spots}</td>
                 <td className="px-4 py-3 text-right">
-                  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${g.open_spots > 0 ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                  <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${g.open_spots > 0 ? 'bg-green-100 text-green-700' : 'bg-canvas text-muted'}`}>
                     {g.open_spots}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
-                  <button onClick={() => edit(g)} className="text-blue-600 hover:underline mr-3">Edit</button>
-                  <button onClick={() => remove(g)} className="text-gray-500 hover:underline">Hide</button>
+                  <button onClick={() => edit(g)} className="text-action hover:underline mr-3">Edit</button>
+                  <button onClick={() => remove(g)} className="text-muted hover:underline">Hide</button>
                 </td>
               </tr>
             ))}
           </tbody>
           {groups.length > 0 && (
-            <tfoot className="bg-gray-50 font-medium">
+            <tfoot className="bg-canvas font-medium">
               <tr>
                 <td className="px-4 py-3" colSpan={2}>Total</td>
                 <td className="px-4 py-3 text-right">{totalCap}</td>
@@ -134,32 +134,32 @@ const AgeGroupsTab: React.FC = () => {
           )}
         </table>
       </div>
-      <p className="text-xs text-gray-500">Enrolled counts active children by their age today. Held spots are open or accepted waitlist offers. Open spots = capacity − enrolled − held. A child counts in a group from its starting age up to, but not including, its ending age.</p>
+      <p className="text-xs text-muted">Enrolled counts active children by their age today. Held spots are open or accepted waitlist offers. Open spots = capacity − enrolled − held. A child counts in a group from its starting age up to, but not including, its ending age.</p>
 
-      <form onSubmit={save} className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+      <form onSubmit={save} className="bg-white rounded-xl border border-line p-4 grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
         <label className="col-span-2 md:col-span-1 text-sm">
-          <span className="block text-gray-600 mb-1">Name</span>
+          <span className="block text-muted mb-1">Name</span>
           <input required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                 className="w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="Toddler" />
+                 className="w-full border border-line rounded-lg px-3 py-2" placeholder="Toddler" />
         </label>
         <label className="text-sm">
-          <span className="block text-gray-600 mb-1">From (months)</span>
-          <input type="number" min={0} required value={form.min_age_months} onChange={num('min_age_months')} className="w-full border border-gray-300 rounded-lg px-3 py-2" />
+          <span className="block text-muted mb-1">From (months)</span>
+          <input type="number" min={0} required value={form.min_age_months} onChange={num('min_age_months')} className="w-full border border-line rounded-lg px-3 py-2" />
         </label>
         <label className="text-sm">
-          <span className="block text-gray-600 mb-1">Up to (months)</span>
-          <input type="number" min={1} required value={form.max_age_months} onChange={num('max_age_months')} className="w-full border border-gray-300 rounded-lg px-3 py-2" />
+          <span className="block text-muted mb-1">Up to (months)</span>
+          <input type="number" min={1} required value={form.max_age_months} onChange={num('max_age_months')} className="w-full border border-line rounded-lg px-3 py-2" />
         </label>
         <label className="text-sm">
-          <span className="block text-gray-600 mb-1">Licensed capacity</span>
-          <input type="number" min={0} required value={form.licensed_capacity} onChange={num('licensed_capacity')} className="w-full border border-gray-300 rounded-lg px-3 py-2" />
+          <span className="block text-muted mb-1">Licensed capacity</span>
+          <input type="number" min={0} required value={form.licensed_capacity} onChange={num('licensed_capacity')} className="w-full border border-line rounded-lg px-3 py-2" />
         </label>
         <div className="flex gap-2">
-          <button type="submit" className="flex-1 bg-blue-600 text-white rounded-lg px-4 py-2 font-medium hover:bg-blue-700">
+          <button type="submit" className="flex-1 bg-action text-white rounded-lg px-4 py-2 font-medium hover:bg-action-hover">
             {editingId ? 'Save' : 'Add group'}
           </button>
           {editingId && (
-            <button type="button" onClick={() => { setEditingId(null); setForm(EMPTY_GROUP); }} className="px-3 py-2 rounded-lg border border-gray-300">Cancel</button>
+            <button type="button" onClick={() => { setEditingId(null); setForm(EMPTY_GROUP); }} className="px-3 py-2 rounded-lg border border-line">Cancel</button>
           )}
         </div>
       </form>
@@ -226,13 +226,13 @@ const EmailsTab: React.FC = () => {
 
   return (
     <div className="grid md:grid-cols-3 gap-6">
-      <ul className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100 h-fit">
+      <ul className="bg-white rounded-xl border border-line divide-y divide-gray-100 h-fit">
         {templates.map(t => (
           <li key={t.key}>
             <button onClick={() => setSelectedKey(t.key)}
-                    className={`w-full text-left px-4 py-3 text-sm flex justify-between items-center ${t.key === selectedKey ? 'bg-blue-50 text-blue-700 font-medium' : 'hover:bg-gray-50'}`}>
+                    className={`w-full text-left px-4 py-3 text-sm flex justify-between items-center ${t.key === selectedKey ? 'bg-blue-50 text-blue-700 font-medium' : 'hover:bg-canvas'}`}>
               <span>{t.name}</span>
-              {!t.is_active && <span className="text-xs text-gray-500">Off</span>}
+              {!t.is_active && <span className="text-xs text-muted">Off</span>}
             </button>
           </li>
         ))}
@@ -242,37 +242,37 @@ const EmailsTab: React.FC = () => {
         <div className="md:col-span-2 space-y-4">
           {error && <div className="rounded-lg bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm">{error}</div>}
           {message && <div className="rounded-lg bg-green-50 border border-green-200 text-green-700 px-4 py-3 text-sm">{message}</div>}
-          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-line p-4 space-y-3">
             <div className="flex justify-between items-center">
-              <h3 className="font-semibold text-gray-900">{selected.name}</h3>
+              <h3 className="font-semibold text-ink">{selected.name}</h3>
               <label className="text-sm flex items-center gap-2">
                 <input type="checkbox" checked={selected.is_active} onChange={toggle} />
                 Send this email
               </label>
             </div>
             <label className="block text-sm">
-              <span className="block text-gray-600 mb-1">Subject</span>
-              <input value={subject} onChange={e => setSubject(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2" />
+              <span className="block text-muted mb-1">Subject</span>
+              <input value={subject} onChange={e => setSubject(e.target.value)} className="w-full border border-line rounded-lg px-3 py-2" />
             </label>
             <label className="block text-sm">
-              <span className="block text-gray-600 mb-1">Message</span>
-              <textarea value={body} onChange={e => setBody(e.target.value)} rows={10} className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-sm" />
+              <span className="block text-muted mb-1">Message</span>
+              <textarea value={body} onChange={e => setBody(e.target.value)} rows={10} className="w-full border border-line rounded-lg px-3 py-2 font-mono text-sm" />
             </label>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-muted">
               You can use: {selected.placeholders.map(p => `{{${p}}}`).join(', ')}
             </p>
             <div className="flex flex-wrap gap-2">
-              <button onClick={save} className="bg-blue-600 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-blue-700">Save</button>
-              <button onClick={showPreview} className="border border-gray-300 rounded-lg px-4 py-2 text-sm">Save and preview</button>
-              <button onClick={sendTest} className="border border-gray-300 rounded-lg px-4 py-2 text-sm">Send me a test</button>
-              <button onClick={reset} className="text-gray-500 text-sm px-2 hover:underline">Restore default</button>
+              <button onClick={save} className="bg-action text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-action-hover">Save</button>
+              <button onClick={showPreview} className="border border-line rounded-lg px-4 py-2 text-sm">Save and preview</button>
+              <button onClick={sendTest} className="border border-line rounded-lg px-4 py-2 text-sm">Send me a test</button>
+              <button onClick={reset} className="text-muted text-sm px-2 hover:underline">Restore default</button>
             </div>
           </div>
           {preview && (
-            <div className="bg-gray-50 rounded-xl border border-gray-200 p-4 text-sm">
-              <p className="text-gray-500 mb-1">Preview with sample family</p>
+            <div className="bg-canvas rounded-xl border border-line p-4 text-sm">
+              <p className="text-muted mb-1">Preview with sample family</p>
               <p className="font-semibold mb-3">{preview.subject}</p>
-              <pre className="whitespace-pre-wrap font-sans text-gray-800">{preview.body}</pre>
+              <pre className="whitespace-pre-wrap font-sans text-ink">{preview.body}</pre>
             </div>
           )}
         </div>
@@ -290,22 +290,22 @@ const InquiryFormTab: React.FC = () => {
   };
   return (
     <div className="space-y-4 max-w-3xl">
-      <p className="text-sm text-gray-600">Families fill in this form to join your pipeline. Each inquiry lands in the Inquiry column on the Enrollment page and gets the "Inquiry received" email.</p>
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
-        <h3 className="font-semibold text-gray-900">Share a link</h3>
+      <p className="text-sm text-muted">Families fill in this form to join your pipeline. Each inquiry lands in the Inquiry column on the Enrollment page and gets the "Inquiry received" email.</p>
+      <div className="bg-white rounded-xl border border-line p-4 space-y-2">
+        <h3 className="font-semibold text-ink">Share a link</h3>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <input readOnly value={link} className="min-w-0 w-full flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm bg-gray-50" aria-label="Inquiry form link" />
+          <input readOnly value={link} className="min-w-0 w-full flex-1 border border-line rounded-lg px-3 py-2 text-sm bg-canvas" aria-label="Inquiry form link" />
           <div className="flex shrink-0 gap-2">
-            <button onClick={() => copy(link, 'link')} className="border border-gray-300 rounded-lg px-3 py-2 text-sm">{copied === 'link' ? 'Copied' : 'Copy'}</button>
-            <a href={link} target="_blank" rel="noreferrer" className="border border-gray-300 rounded-lg px-3 py-2 text-sm">Open</a>
+            <button onClick={() => copy(link, 'link')} className="border border-line rounded-lg px-3 py-2 text-sm">{copied === 'link' ? 'Copied' : 'Copy'}</button>
+            <a href={link} target="_blank" rel="noreferrer" className="border border-line rounded-lg px-3 py-2 text-sm">Open</a>
           </div>
         </div>
       </div>
-      <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
-        <h3 className="font-semibold text-gray-900">Put it on your website</h3>
-        <p className="text-sm text-gray-600">Paste this code where you want the form to appear.</p>
-        <textarea readOnly rows={3} value={embed} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono bg-gray-50" aria-label="Embed code" />
-        <button onClick={() => copy(embed, 'embed')} className="border border-gray-300 rounded-lg px-3 py-2 text-sm">{copied === 'embed' ? 'Copied' : 'Copy code'}</button>
+      <div className="bg-white rounded-xl border border-line p-4 space-y-2">
+        <h3 className="font-semibold text-ink">Put it on your website</h3>
+        <p className="text-sm text-muted">Paste this code where you want the form to appear.</p>
+        <textarea readOnly rows={3} value={embed} className="w-full border border-line rounded-lg px-3 py-2 text-xs font-mono bg-canvas" aria-label="Embed code" />
+        <button onClick={() => copy(embed, 'embed')} className="border border-line rounded-lg px-3 py-2 text-sm">{copied === 'embed' ? 'Copied' : 'Copy code'}</button>
       </div>
     </div>
   );
@@ -317,13 +317,13 @@ export const EnrollmentSettingsPage: React.FC = () => {
     <AdminLayout>
       <div className="max-w-6xl mx-auto space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Enrollment settings</h1>
-          <p className="text-gray-600 text-sm mt-1">Set your licensed age groups and the emails families get as they move through the waitlist.</p>
+          <h1 className="ui-page-title">Enrollment settings</h1>
+          <p className="text-muted text-sm mt-1">Set your licensed age groups and the emails families get as they move through the waitlist.</p>
         </div>
-        <div className="flex flex-wrap gap-2 border-b border-gray-200">
+        <div className="flex flex-wrap gap-2 border-b border-line">
           {([['groups', 'Age groups and capacity'], ['emails', 'Waitlist emails'], ['form', 'Inquiry form']] as [Tab, string][]).map(([id, label]) => (
             <button key={id} onClick={() => setTab(id)}
-                    className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+                    className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${tab === id ? 'border-blue-600 text-blue-700' : 'border-transparent text-muted hover:text-ink'}`}>
               {label}
             </button>
           ))}

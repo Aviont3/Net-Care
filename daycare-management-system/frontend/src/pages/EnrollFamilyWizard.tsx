@@ -51,17 +51,17 @@ const MIN_EMERGENCY_CONTACTS = 2;
 
 function field(label: string, el: React.ReactNode, required = false) {
   return (
-    <label className="block text-sm font-medium text-gray-700">
+    <label className="block text-sm font-medium text-ink">
       <span className="mb-1 block">{label}{required && ' *'}</span>
       {el}
     </label>
   );
 }
 const inp = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
-  <input {...props} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+  <input {...props} className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
 );
 const sel = (props: React.SelectHTMLAttributes<HTMLSelectElement>, children: React.ReactNode) => (
-  <select {...props} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">{children}</select>
+  <select {...props} className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action">{children}</select>
 );
 
 // ── Main Wizard ────────────────────────────────────────────────
@@ -183,8 +183,8 @@ export const EnrollFamilyWizard: React.FC = () => {
     <AdminLayout>
       <div className="mx-auto min-w-0 max-w-2xl">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">Enroll a Family</h1>
-          <p className="mt-1 text-gray-600">Add guardians, children, and emergency contacts in one step.</p>
+          <h1 className="ui-page-title">Enroll a Family</h1>
+          <p className="mt-1 text-muted">Add guardians, children, and emergency contacts in one step.</p>
           {offer && (
             <p className="mt-3 rounded-lg bg-green-50 border border-green-200 text-green-800 px-4 py-2 text-sm" role="status">
               Enrolling {offer.child_first_name} from the waitlist ({offer.age_group_name}, starting {new Date(offer.start_date + 'T00:00').toLocaleDateString()}).
@@ -198,29 +198,29 @@ export const EnrollFamilyWizard: React.FC = () => {
           {STEPS.map((label, i) => (
             <React.Fragment key={label}>
               <div className="flex min-w-0 flex-1 flex-col items-center px-0.5">
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${i < step ? 'bg-primary-600 text-white' : i === step ? 'bg-primary-600 text-white ring-4 ring-primary-100' : 'bg-gray-200 text-gray-500'}`}>
+                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors ${i < step ? 'bg-action text-white' : i === step ? 'bg-action text-white ring-4 ring-primary-100' : 'bg-gray-200 text-muted'}`}>
                   {i < step ? '✓' : i + 1}
                 </div>
-                <span className={`mt-1 w-full text-center text-[11px] leading-tight sm:text-xs ${i === step ? 'font-medium text-primary-600' : 'text-gray-400'}`}>{label}</span>
+                <span className={`mt-1 w-full text-center text-[11px] leading-tight sm:text-xs ${i === step ? 'font-medium text-action' : 'text-faint'}`}>{label}</span>
               </div>
-              {i < STEPS.length - 1 && <div className={`mt-4 h-0.5 w-2 shrink-0 sm:w-4 ${i < step ? 'bg-primary-600' : 'bg-gray-200'}`} />}
+              {i < STEPS.length - 1 && <div className={`mt-4 h-0.5 w-2 shrink-0 sm:w-4 ${i < step ? 'bg-action' : 'bg-gray-200'}`} />}
             </React.Fragment>
           ))}
         </div>
 
         {error && <div role="alert" className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
 
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+        <div className="ui-card p-6">
 
           {/* ── STEP 0: Guardians ── */}
           {step === 0 && (
             <div className="space-y-6">
               {guardians.map((g, i) => (
-                <div key={i} className="p-4 border border-gray-200 rounded-xl">
+                <div key={i} className="p-4 border border-line rounded-xl">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-800">Guardian {i + 1}</h3>
+                    <h3 className="font-semibold text-ink">Guardian {i + 1}</h3>
                     <div className="flex items-center gap-3">
-                      <label className="flex items-center gap-1.5 text-sm text-gray-600 cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-sm text-muted cursor-pointer">
                         <input type="checkbox" checked={g.is_primary_contact} onChange={e => setGuardian(i, { is_primary_contact: e.target.checked })} className="rounded" />
                         Primary contact
                       </label>
@@ -243,7 +243,7 @@ export const EnrollFamilyWizard: React.FC = () => {
                   </div>
                 </div>
               ))}
-              <button onClick={addGuardian} className="text-sm text-primary-600 hover:underline font-medium">+ Add another guardian</button>
+              <button onClick={addGuardian} className="text-sm text-action hover:underline font-medium">+ Add another guardian</button>
             </div>
           )}
 
@@ -251,9 +251,9 @@ export const EnrollFamilyWizard: React.FC = () => {
           {step === 1 && (
             <div className="space-y-6">
               {children.map((c, ci) => (
-                <div key={ci} className="p-4 border border-gray-200 rounded-xl">
+                <div key={ci} className="p-4 border border-line rounded-xl">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-800">Child {ci + 1}</h3>
+                    <h3 className="font-semibold text-ink">Child {ci + 1}</h3>
                     {children.length > 1 && (
                       <button onClick={() => removeChild(ci)} className="text-red-500 text-xs hover:underline">Remove</button>
                     )}
@@ -272,41 +272,41 @@ export const EnrollFamilyWizard: React.FC = () => {
 
                   {/* Guardian relationships */}
                   <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-2">Guardian Relationships</p>
+                    <p className="text-sm font-medium text-ink mb-2">Guardian Relationships</p>
                     {c.guardian_relationships.map((rel, ri) => (
-                      <div key={ri} className="flex flex-wrap gap-2 items-center mb-2 p-2 bg-gray-50 rounded-lg">
+                      <div key={ri} className="flex flex-wrap gap-2 items-center mb-2 p-2 bg-canvas rounded-lg">
                         {sel({ value: rel.guardian_index, onChange: e => setRelationship(ci, ri, { guardian_index: Number(e.target.value) }) },
                           guardians.map((g, gi) => <option key={gi} value={gi}>{g.first_name || `Guardian ${gi + 1}`}</option>))}
                         {sel({ value: rel.relationship_type, onChange: e => setRelationship(ci, ri, { relationship_type: e.target.value }) },
                           ['mother','father','guardian','grandparent','stepmother','stepfather','aunt','uncle','other'].map(r => <option key={r} value={r}>{r}</option>))}
-                        <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
+                        <label className="flex items-center gap-1 text-xs text-muted cursor-pointer">
                           <input type="checkbox" checked={rel.is_primary} onChange={e => setRelationship(ci, ri, { is_primary: e.target.checked })} className="rounded" />
                           Primary
                         </label>
-                        <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
+                        <label className="flex items-center gap-1 text-xs text-muted cursor-pointer">
                           <input type="checkbox" checked={rel.can_pickup} onChange={e => setRelationship(ci, ri, { can_pickup: e.target.checked })} className="rounded" />
                           Can pickup
                         </label>
                       </div>
                     ))}
                     {guardians.length > c.guardian_relationships.length && (
-                      <button onClick={() => addRelationship(ci)} className="text-xs text-primary-600 hover:underline">+ Add guardian link</button>
+                      <button onClick={() => addRelationship(ci)} className="text-xs text-action hover:underline">+ Add guardian link</button>
                     )}
                   </div>
                 </div>
               ))}
-              <button onClick={addChild} className="text-sm text-primary-600 hover:underline font-medium">+ Add another child</button>
+              <button onClick={addChild} className="text-sm text-action hover:underline font-medium">+ Add another child</button>
             </div>
           )}
 
           {/* ── STEP 2: Emergency Contacts ── */}
           {step === 2 && (
             <div className="space-y-4">
-              <p className="text-sm text-gray-500">DCFS requires at least 2 emergency contacts. These will be linked to all enrolled children.</p>
+              <p className="text-sm text-muted">DCFS requires at least 2 emergency contacts. These will be linked to all enrolled children.</p>
               {emergencyContacts.map((ec, i) => (
-                <div key={i} className="p-4 border border-gray-200 rounded-xl">
+                <div key={i} className="p-4 border border-line rounded-xl">
                   <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-800">Contact #{ec.priority_order}</h3>
+                    <h3 className="font-semibold text-ink">Contact #{ec.priority_order}</h3>
                     {emergencyContacts.length > MIN_EMERGENCY_CONTACTS && (
                       <button onClick={() => removeEC(i)} className="text-red-500 text-xs hover:underline">Remove</button>
                     )}
@@ -320,7 +320,7 @@ export const EnrollFamilyWizard: React.FC = () => {
                   </div>
                 </div>
               ))}
-              <button onClick={addEC} className="text-sm text-primary-600 hover:underline font-medium">+ Add emergency contact</button>
+              <button onClick={addEC} className="text-sm text-action hover:underline font-medium">+ Add emergency contact</button>
             </div>
           )}
 
@@ -328,34 +328,34 @@ export const EnrollFamilyWizard: React.FC = () => {
           {step === 3 && (
             <div className="space-y-5 text-sm">
               <div>
-                <h3 className="font-semibold text-gray-800 mb-2">Guardians ({guardians.length})</h3>
+                <h3 className="font-semibold text-ink mb-2">Guardians ({guardians.length})</h3>
                 {guardians.map((g, i) => (
-                  <div key={i} className="px-3 py-2 bg-gray-50 rounded-lg mb-1.5">
+                  <div key={i} className="px-3 py-2 bg-canvas rounded-lg mb-1.5">
                     <span className="font-medium">{g.first_name} {g.last_name}</span>
-                    {g.email && <span className="text-gray-500 ml-2">{g.email}</span>}
-                    <span className="text-gray-500 ml-2">{g.phone_primary}</span>
+                    {g.email && <span className="text-muted ml-2">{g.email}</span>}
+                    <span className="text-muted ml-2">{g.phone_primary}</span>
                     {g.is_primary_contact && <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">Primary</span>}
                   </div>
                 ))}
               </div>
               <div>
-                <h3 className="font-semibold text-gray-800 mb-2">Children ({children.length})</h3>
+                <h3 className="font-semibold text-ink mb-2">Children ({children.length})</h3>
                 {children.map((c, i) => (
-                  <div key={i} className="px-3 py-2 bg-gray-50 rounded-lg mb-1.5">
+                  <div key={i} className="px-3 py-2 bg-canvas rounded-lg mb-1.5">
                     <span className="font-medium">{c.first_name} {c.last_name}</span>
-                    <span className="text-gray-500 ml-2">DOB: {c.date_of_birth}</span>
-                    <span className="text-gray-500 ml-2">Enrolls: {c.enrollment_date}</span>
+                    <span className="text-muted ml-2">DOB: {c.date_of_birth}</span>
+                    <span className="text-muted ml-2">Enrolls: {c.enrollment_date}</span>
                     {c.allergies && <span className="ml-2 text-xs bg-red-100 text-red-700 px-1.5 py-0.5 rounded">⚠ {c.allergies}</span>}
                   </div>
                 ))}
               </div>
               <div>
-                <h3 className="font-semibold text-gray-800 mb-2">Emergency Contacts ({emergencyContacts.length})</h3>
+                <h3 className="font-semibold text-ink mb-2">Emergency Contacts ({emergencyContacts.length})</h3>
                 {emergencyContacts.map((ec, i) => (
-                  <div key={i} className="px-3 py-2 bg-gray-50 rounded-lg mb-1.5">
+                  <div key={i} className="px-3 py-2 bg-canvas rounded-lg mb-1.5">
                     <span className="font-medium">{ec.name}</span>
-                    <span className="text-gray-500 ml-2">({ec.relationship_type})</span>
-                    <span className="text-gray-500 ml-2">{ec.phone_primary}</span>
+                    <span className="text-muted ml-2">({ec.relationship_type})</span>
+                    <span className="text-muted ml-2">{ec.phone_primary}</span>
                   </div>
                 ))}
               </div>
@@ -366,12 +366,12 @@ export const EnrollFamilyWizard: React.FC = () => {
         {/* Navigation */}
         <div className="flex justify-between mt-6">
           <button onClick={back} disabled={step === 0}
-            className="px-5 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-40 transition-colors">
+            className="px-5 py-2 border border-line text-sm font-medium rounded-lg text-ink hover:bg-canvas disabled:opacity-40 transition-colors">
             ← Back
           </button>
           {step < 3 ? (
             <button onClick={next}
-              className="px-6 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors">
+              className="px-6 py-2 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-colors">
               Next →
             </button>
           ) : (
