@@ -17,7 +17,11 @@ export const ParentAlerts: React.FC<{ onChange?: () => void }> = ({ onChange }) 
   const [showRead, setShowRead] = useState(false);
 
   useEffect(() => {
-    parentCommsService.alerts().then(setAlerts).catch(() => setAlerts([]));
+    let current = true; // Strict Mode remounts; ignore the first request if it finishes late
+    parentCommsService.alerts()
+      .then(list => { if (current) setAlerts(list); })
+      .catch(() => { if (current) setAlerts([]); });
+    return () => { current = false; };
   }, []);
 
   const dismiss = async (a: ParentAlert) => {
