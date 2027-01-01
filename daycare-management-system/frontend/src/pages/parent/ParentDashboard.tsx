@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import api from '@/services/api';
 import {
   parentService,
   type ParentChild,
@@ -102,6 +103,7 @@ function ChildDetail({ child }: { child: ParentChild }) {
                   <th className="px-3 py-2 text-left text-xs font-medium text-muted">Date</th>
                   <th className="px-3 py-2 text-left text-xs font-medium text-muted">Arrived</th>
                   <th className="px-3 py-2 text-left text-xs font-medium text-muted">Departed</th>
+                  <th className="px-3 py-2 text-left text-xs font-medium text-muted">Picked up by</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -110,6 +112,15 @@ function ChildDetail({ child }: { child: ParentChild }) {
                     <td className="px-3 py-2 text-ink">{fmtDate(a.attendance_date)}</td>
                     <td className="px-3 py-2 text-ink">{fmtTime(a.check_in_time)}</td>
                     <td className="px-3 py-2 text-muted">{fmtTime(a.check_out_time)}</td>
+                    <td className="px-3 py-2 text-ink">
+                      {a.picked_up_by || '—'}
+                      {a.check_out_time && (
+                        <button type="button" className="ml-2 text-sm font-bold text-action underline"
+                          onClick={() => api.post(`/api/v1/parent/children/${child.id}/attendance/${a.id}/dispute`).then(() => alert('Call the daycare immediately.'))}>
+                          I don't recognize this pickup
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

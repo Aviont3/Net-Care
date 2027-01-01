@@ -179,9 +179,31 @@ async def get_child_attendance(
             "attendance_date": a.attendance_date.isoformat(),
             "check_in_time": a.check_in_time.strftime("%H:%M") if a.check_in_time else None,
             "check_out_time": a.check_out_time.strftime("%H:%M") if a.check_out_time else None,
+            "picked_up_by": a.check_out_by_name,
         }
         for a in records
     ]
+
+
+@router.post("/children/{child_id}/attendance/{attendance_id}/dispute")
+async def dispute_pickup(
+    child_id: UUID,
+    attendance_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """A parent does not recognize a pickup. The child stays recorded as checked out; the director is alerted."""
+    _verify_child_access(db, current_user, child_id)
+    attendance = db.query(Attendance).filter(Attendance.id == attendance_id, Attendance.child_id == child_id).first()
+    if attendance is None or not attendance.check_out_time:
+        raise HTTPException(status_code=404, detail="That pickup was not found.")
+    from app.models.audit import AuditLog
+    db.add(AuditLog(
+        actor_id=current_user.id, action="pickup_disputed", entity_type="attendance", entity_id=attendance.id,
+        child_id=child_id, reason="Parent does not recognize this pickup",
+    ))
+    db.commit()
+    return {"detail": "Call the daycare immediately."}
 
 
 @router.get("/children/{child_id}/activities")

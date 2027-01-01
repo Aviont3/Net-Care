@@ -278,8 +278,10 @@ def child_checked_in(db: Session, child: Child, at) -> int:
 
 def child_checked_out(db: Session, child: Child, at, by: Optional[str] = None) -> int:
     """`by` is set when someone other than a guardian took the child, so parents learn who."""
+    title = f"{child.first_name} was checked out"
+    body = "Open the app to see pickup details." if by else f"Picked up at {_fmt_time(at)}."
     return queue(db, guardian_user_ids(db, child.id), "checkin",
-                 f"{child.first_name} was checked out", f"Picked up{f' by {by}' if by else ''} at {_fmt_time(at)}.", "/parent",
+                 title, body, "/parent",
                  tag=f"attendance-{child.id}", child_id=child.id)
 
 

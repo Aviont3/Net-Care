@@ -49,6 +49,7 @@ class PassCreate(BaseModel):
     person_relationship: Optional[str] = Field(None, max_length=100)
     person_phone: Optional[str] = Field(None, max_length=20)
     note: Optional[str] = Field(None, max_length=500)
+    pickup_frequency: str = Field("occasional", pattern="^(regular|occasional)$")
     start_date: date
     end_date: date
     signature: Signature
@@ -64,6 +65,7 @@ class PickupRequest(BaseModel):
     """The front desk asks this child's parents to sign for the person who is here."""
     child_id: UUID
     person_name: str = Field(..., max_length=255)
+    person_relationship: Optional[str] = Field(None, max_length=100)
 
     _name = field_validator("person_name")(_full_name)
 

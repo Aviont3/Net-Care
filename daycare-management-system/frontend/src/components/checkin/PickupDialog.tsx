@@ -30,6 +30,7 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
   const [guardians, setGuardians] = useState<{ id: string; name: string }[] | null>(null);
   const [code, setCode] = useState('');
   const [person, setPerson] = useState('');
+  const [relationship, setRelationship] = useState('');
   const [asked, setAsked] = useState<(DeskPass & { parents_asked: string[] }) | null>(null);
   const [passes, setPasses] = useState<DeskPass[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -90,7 +91,7 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
   const ask = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const r = await pickupService.request(child!.id, person);
+      const r = await pickupService.request(child!.id, person, relationship);
       setAsked(r);
       if (r.status === 'approved') showRelease([r]);
       else go('waiting');
@@ -174,6 +175,9 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
           <form onSubmit={ask} className="space-y-4">
             <label className="block font-medium text-ink">Full name of the person picking up, from their photo ID
               <input required autoFocus autoComplete="off" value={person} onChange={e => setPerson(e.target.value)} className={field} />
+            </label>
+            <label className="block font-medium text-ink">Relationship to the child
+              <input value={relationship} onChange={e => setRelationship(e.target.value)} maxLength={100} className={field} />
             </label>
             <button type="submit" disabled={busy || !person.trim()} className={primary}>Ask the parent to sign</button>
           </form>

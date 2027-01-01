@@ -32,6 +32,8 @@ class PickupPass(BaseModel):
     person_name = Column(String(255), nullable=False)
     person_relationship = Column(String(100))
     person_phone = Column(String(20))
+    # regular: at least once a week. occasional: contingency list. Existing rows stay occasional.
+    pickup_frequency = Column(String(20), nullable=False, default="occasional", server_default="occasional")
     note = Column(Text)
     start_date = Column(Date, nullable=False)
     end_date = Column(Date, nullable=False, index=True)
