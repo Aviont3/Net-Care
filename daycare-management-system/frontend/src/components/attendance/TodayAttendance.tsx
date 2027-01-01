@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PickupDialog } from '@/components/checkin/PickupDialog';
+import { CheckInInitials, initialsPayload, useCheckinInitialsRequired } from '@/components/checkin/CheckInInitials';
+import type { InitialsValue } from '@/components/pickup/InitialsPad';
 import { useAuth } from '@/context/AuthContext';
 import { useEscape } from '@/hooks/useEscape';
 import { attendanceService } from '@/services/attendanceService';
@@ -32,6 +34,8 @@ const FILTERS: { key: Filter; label: string }[] = [
 /** Today's roster: one tap checks a child in; leaving asks who is picking up. */
 export const TodayAttendance: React.FC = () => {
   const { user } = useAuth();
+  const needInitials = useCheckinInitialsRequired();
+  const [arriving, setArriving] = useState<Row | null>(null);
   const [children, setChildren] = useState<Child[]>([]);
   const [records, setRecords] = useState<Attendance[]>([]);
   const [absences, setAbsences] = useState<Record<string, string>>({});
@@ -88,7 +92,8 @@ export const TodayAttendance: React.FC = () => {
     (filter === 'all' || r.status === filter) &&
     `${r.child.first_name} ${r.child.last_name}`.toLowerCase().includes(q));
 
-  const checkIn = async ({ child }: Row) => {
+  const checkIn = async ({ child }: Row, initials?: InitialsValue) => {
+    if (needInitials && !initials) { setArriving({ child, status: 'expected' }); return; }
     setBusyId(child.id);
     setError('');
     try {
@@ -96,7 +101,9 @@ export const TodayAttendance: React.FC = () => {
         child_id: child.id,
         check_in_time: localTime(),
         check_in_by_name: `${user?.first_name} ${user?.last_name} (staff)`,
+        ...(initials ? initialsPayload(initials) : {}),
       });
+      setArriving(null);
       setRecords(rs => [...rs, record]);
       setNotice(`${child.first_name} checked in at ${fmtTime(record.check_in_time)}.`);
     } catch (err) {
@@ -177,6 +184,10 @@ export const TodayAttendance: React.FC = () => {
       )}
 
       {leaving && <PickupDialog child={leaving} onClose={closeCheckout} onChanged={load} />}
+      {arriving && (
+        <CheckInInitials childName={arriving.child.first_name} onCancel={() => setArriving(null)}
+          onConfirm={initials => checkIn(arriving, initials)} />
+      )}
     </div>
   );
 };

@@ -8,6 +8,7 @@ import { kioskLock } from '@/services/kioskLock';
 import { useAuth } from '@/context/AuthContext';
 import { PickupDialog } from '@/components/checkin/PickupDialog';
 import { QRCheckIn } from '@/components/checkin/QRCheckIn';
+import { CheckInInitials, initialsPayload, useCheckinInitialsRequired } from '@/components/checkin/CheckInInitials';
 
 interface Child {
   id: string;
@@ -38,6 +39,8 @@ export const CheckInKiosk: React.FC = () => {
   const [saving, setSaving] = useState(false);
   // Open while someone is picking up; without a child, they start from their pickup code.
   const [pickup, setPickup] = useState<{ child?: Child } | null>(null);
+  const needCheckinInitials = useCheckinInitialsRequired();
+  const [askCheckinInitials, setAskCheckinInitials] = useState(false);
 
   // Fetch children and today's attendance
   const fetchData = async () => {
@@ -101,8 +104,9 @@ export const CheckInKiosk: React.FC = () => {
     setShowConfirmModal(true);
   };
 
-  const handleCheckIn = async () => {
+  const handleCheckIn = async (initials?: import('@/components/pickup/InitialsPad').InitialsValue) => {
     if (!selectedChild || saving) return;
+    if (needCheckinInitials && !initials) { setAskCheckinInitials(true); return; }
 
     setSaving(true);
     setSaveError('');
@@ -114,7 +118,9 @@ export const CheckInKiosk: React.FC = () => {
         child_id: selectedChild.id,
         check_in_time: currentTime,
         check_in_by_name: 'Kiosk User', // In production, get actual name
+        ...(initials ? initialsPayload(initials) : {}),
       });
+      setAskCheckinInitials(false);
 
       // Update local state with new attendance ID
       setChildren(prev =>
@@ -323,7 +329,7 @@ export const CheckInKiosk: React.FC = () => {
                   Cancel
                 </button>
                 <button
-                  onClick={handleCheckIn}
+                  onClick={() => handleCheckIn()}
                   disabled={saving}
                   className="disabled:opacity-50 flex-1 px-4 py-2 rounded-md text-sm font-medium text-white bg-green-600 hover:bg-green-700"
                 >
@@ -401,6 +407,10 @@ export const CheckInKiosk: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+      {askCheckinInitials && selectedChild && (
+        <CheckInInitials childName={selectedChild.first_name} onCancel={() => setAskCheckinInitials(false)}
+          onConfirm={initials => handleCheckIn(initials)} />
       )}
       {pickup && <PickupDialog child={pickup.child} onClose={() => setPickup(null)} onChanged={fetchData} />}
       {showScanner && <QRCheckIn onClose={() => setShowScanner(false)} onChanged={fetchData} />}

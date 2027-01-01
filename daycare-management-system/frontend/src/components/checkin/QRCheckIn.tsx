@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { errorText } from '@/utils/errors';
 import jsQR from 'jsqr';
 import { attendanceService } from '@/services/attendanceService';
+import { InitialsPad, type InitialsValue } from '@/components/pickup/InitialsPad';
+import { CheckInInitials, initialsPayload, useCheckinInitialsRequired } from '@/components/checkin/CheckInInitials';
 import { checkinCodeService, type FamilyChild, type ScannedFamily } from '@/services/checkinCodeService';
 
 interface Props {
@@ -24,6 +26,10 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [leaving, setLeaving] = useState<FamilyChild | null>(null);
+  const [initials, setInitials] = useState<InitialsValue | null>(null);
+  const needCheckinInitials = useCheckinInitialsRequired();
+  const [arriving, setArriving] = useState<FamilyChild | null>(null);
   const scannedCode = useRef<string>(''); // kept to refresh the family after each action
 
   // Camera + decode loop, only while no family is shown.
@@ -86,8 +92,11 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
     setError('');
     try {
       if (child.status === 'checked_in' && child.attendance_id) {
-        await attendanceService.checkOut(child.attendance_id, { check_out_time: nowTime(), check_out_by_name: family.parent_name });
+        setLeaving(child);
+        setInitials(null);
+        return;
       } else if (child.status === 'not_checked_in') {
+        if (needCheckinInitials) { setArriving(child); return; }
         await attendanceService.checkIn({ child_id: child.id, check_in_time: nowTime(), check_in_by_name: family.parent_name });
       }
       // Re-read the family so statuses and attendance ids are current.
@@ -159,6 +168,47 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
               </li>
             ))}
           </ul>
+        )}
+
+        {arriving && family && (
+          <CheckInInitials childName={arriving.first_name} onCancel={() => setArriving(null)} onConfirm={async initials => {
+            await attendanceService.checkIn({
+              child_id: arriving.id, check_in_time: nowTime(), check_in_by_name: family.parent_name, ...initialsPayload(initials),
+            });
+            setArriving(null);
+            setFamily(await checkinCodeService.scan(scannedCode.current));
+            onChanged();
+          }} />
+        )}
+
+        {leaving && family && (
+          <div className="mt-4 space-y-3 rounded-xl border-2 border-line p-4">
+            <p className="text-ink">{family.parent_name}, are you picking up {leaving.first_name}?</p>
+            <p className="text-ink">Write your initials to confirm you're taking {leaving.first_name} home.</p>
+            <InitialsPad onChange={setInitials} />
+            <button type="button" disabled={!initials || busy !== null} className="w-full rounded-control bg-action px-4 py-3 font-bold text-white"
+              onClick={async () => {
+                if (!leaving.attendance_id || !initials) return;
+                setBusy(leaving.id);
+                try {
+                  await attendanceService.checkOut(leaving.attendance_id, {
+                    check_out_time: nowTime(), check_out_by_name: family.parent_name, source: 'kiosk_qr',
+                    ...(initials.method === 'typed'
+                      ? { initials_method: 'typed' as const, initials_text: initials.text }
+                      : { initials_method: 'drawn' as const, initials_strokes: initials.strokes }),
+                  });
+                  setLeaving(null);
+                  setFamily(await checkinCodeService.scan(scannedCode.current));
+                  onChanged();
+                } catch (e: unknown) {
+                  setError(errorText(e, `Could not check out ${leaving.first_name}. Please try again.`));
+                } finally {
+                  setBusy(null);
+                }
+              }}>
+              Check out {leaving.first_name}
+            </button>
+          </div>
         )}
 
         {error && <p className="mt-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</p>}

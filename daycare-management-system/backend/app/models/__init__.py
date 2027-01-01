@@ -6,6 +6,7 @@ from app.models.user import User
 from app.models.user_session import UserSession
 from app.models.audit import AuditLog, AccessLog
 from app.models.pickup import PickupPass
+from app.models.pickup_record import AttendanceAcknowledgment, PickupSettings
 
 # Children & Family Models
 from app.models.child import (
@@ -68,6 +69,7 @@ __all__ = [
     "UserSession",
     "AuditLog",
     "PickupPass",
+    "AttendanceAcknowledgment",
     "AccessLog",
     # Children & Family
     "Child",

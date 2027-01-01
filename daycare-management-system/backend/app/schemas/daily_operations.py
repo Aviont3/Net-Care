@@ -28,6 +28,7 @@ class AttendanceBase(BaseModel):
     pickup_id_check: Optional[str] = None
     pickup_left_by: Optional[str] = None
     pickup_override_reason: Optional[str] = None
+    has_pickup_initials: bool = False
 
 
 class AttendanceCreate(BaseModel):
@@ -37,6 +38,9 @@ class AttendanceCreate(BaseModel):
     check_in_by_name: str
     check_in_signature_url: Optional[str] = None
     notes: Optional[str] = None
+    initials_method: Optional[str] = None
+    initials_strokes: Optional[list] = None
+    initials_text: Optional[str] = Field(None, max_length=12)
 
 
 class AttendanceCheckOut(BaseModel):
@@ -51,6 +55,17 @@ class AttendanceCheckOut(BaseModel):
     pickup_left_by: Optional[str] = None
     override_reason: Optional[str] = Field(None, max_length=500)
     override_password: Optional[str] = Field(None, max_length=255)
+    # Pickup initials. Optional while REQUIRE_PICKUP_INITIALS is off.
+    guardian_id: Optional[UUID] = None
+    initials_method: Optional[str] = None  # drawn or typed
+    initials_strokes: Optional[list] = None
+    initials_text: Optional[str] = Field(None, max_length=12)
+    initials_override_reason: Optional[str] = Field(None, max_length=40)
+    initials_override_note: Optional[str] = Field(None, max_length=500)
+    initials_override_password: Optional[str] = Field(None, max_length=255)
+    source: Optional[str] = Field(None, max_length=30)
+    device_id: Optional[str] = Field(None, max_length=64)
+    device_label: Optional[str] = Field(None, max_length=80)
 
 
 class AttendanceResponse(AttendanceBase):

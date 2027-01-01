@@ -131,18 +131,25 @@ def sign(db: Session, p: PickupPass, user: User, parent_id: UUID, name: str, str
 def authorize_release(
     db: Session, attendance: Attendance, *, name: str, pass_id: Optional[UUID], id_check: Optional[str],
     left_by: Optional[str], override_reason: Optional[str], override_password: Optional[str],
-    user: User, ip: str,
+    user: User, ip: str, guardian_id: Optional[UUID] = None,
 ) -> str:
     """
     Decide whether the child may leave with this person and note the grounds on
     the attendance row. Returns the name to record; raises when they may not.
     """
     child_id = attendance.child_id
+    if guardian_id is not None and pass_id is None:
+        guardian = next((g for g in pickup_guardians(db, child_id) if g.id == guardian_id), None)
+        if guardian is None:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=NEEDS_SIGNATURE)
+        name = f"{guardian.first_name} {guardian.last_name}"
     alert = blocked_guardian_alert(db, child_id, name)
     if alert:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=alert)
 
     if pass_id is None:
+        if guardian_id is not None:
+            return name
         if not settings.REQUIRE_PICKUP_SIGNATURE:
             return name
         if any(same_name(f"{g.first_name} {g.last_name}", name) for g in pickup_guardians(db, child_id)):

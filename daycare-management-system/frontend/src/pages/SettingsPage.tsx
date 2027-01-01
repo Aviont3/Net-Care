@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { dataExportService } from '@/services/dataExportService';
 import { FamilyImportCard } from '@/components/settings/FamilyImportCard';
 import { AccessLogCard } from '@/components/settings/AccessLogCard';
 import { StaffAccountsCard } from '@/components/settings/StaffAccountsCard';
 import { PlanCard } from '@/components/settings/PlanCard';
+import api from '@/services/api';
 
 export const SettingsPage: React.FC = () => {
+  const [checkinInitials, setCheckinInitials] = useState(false);
+  useEffect(() => {
+    api.get('/api/v1/attendance/initials-settings').then(r => setCheckinInitials(Boolean(r.data.require_checkin_initials))).catch(() => undefined);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -31,6 +36,19 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       <PlanCard />
+
+      <section className="ui-card mt-6 max-w-2xl p-6">
+        <h2 className="ui-section-title">Check-in initials</h2>
+        <p className="mt-1 text-sm text-muted">Off by default. Turn this on if families should initial when they drop a child off.</p>
+        <label className="mt-3 flex items-center gap-2 text-ink">
+          <input type="checkbox" checked={checkinInitials} onChange={e => {
+            const next = e.target.checked;
+            setCheckinInitials(next);
+            api.patch('/api/v1/attendance/initials-settings', { require_checkin_initials: next }).catch(() => setCheckinInitials(!next));
+          }} />
+          Ask for initials at check-in
+        </label>
+      </section>
 
       <div className="mt-6">
         <StaffAccountsCard />

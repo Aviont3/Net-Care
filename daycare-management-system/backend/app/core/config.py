@@ -145,6 +145,8 @@ class Settings(BaseSettings):
     # Compliance
     # Someone who isn't a guardian needs a parent's signature to take a child.
     REQUIRE_PICKUP_SIGNATURE: bool = True
+    # Off until the tablets have the initials screen. Old clients can still check out.
+    REQUIRE_PICKUP_INITIALS: bool = False
     LATE_PICKUP_GRACE_MINUTES: int = 15  # Grace period before late fee
     LATE_PICKUP_FEE_PER_MINUTE: float = 1.00  # $1 per minute after grace
     VACCINE_GRACE_PERIOD_DAYS: int = 30  # New enrollment grace period

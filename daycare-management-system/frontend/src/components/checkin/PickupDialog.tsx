@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { SignatureView } from '@/components/pickup/Signature';
+import { InitialsPad, type InitialsValue } from '@/components/pickup/InitialsPad';
 import { attendanceService } from '@/services/attendanceService';
+import { useAuth } from '@/context/AuthContext';
 import { apiMessage, ID_CHECKS, LEFT_BY, pickupService, type DeskPass, type IdCheck, type LeftBy } from '@/services/pickupService';
 
 interface Props {
@@ -11,7 +13,7 @@ interface Props {
   onChanged: () => void;
 }
 
-type Step = 'who' | 'code' | 'ask' | 'waiting' | 'release' | 'paper';
+type Step = 'who' | 'code' | 'ask' | 'waiting' | 'release' | 'paper' | 'initials' | 'override';
 
 const nowTime = () => new Date().toTimeString().split(' ')[0];
 const POLL_MS = 3000;
@@ -27,7 +29,15 @@ const field = 'mt-1 w-full rounded-lg border border-line px-3 py-3 text-lg font-
  */
 export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => {
   const [step, setStep] = useState<Step>(child ? 'who' : 'code');
-  const [guardians, setGuardians] = useState<{ id: string; name: string }[] | null>(null);
+  const { user } = useAuth();
+  const [guardians, setGuardians] = useState<{ id: string; name: string; relationship?: string | null }[] | null>(null);
+  const [initials, setInitials] = useState<InitialsValue | null>(null);
+  const [pending, setPending] = useState<{ name: string; guardianId?: string; passes?: DeskPass[]; paper?: boolean } | null>(null);
+  const [doneText, setDoneText] = useState('');
+  const [overrideReason, setOverrideReason] = useState('unable');
+  const [overrideNote, setOverrideNote] = useState('');
+  const [overridePassword, setOverridePassword] = useState('');
+  const [paperPhoto, setPaperPhoto] = useState<File | null>(null);
   const [code, setCode] = useState('');
   const [person, setPerson] = useState('');
   const [asked, setAsked] = useState<(DeskPass & { parents_asked: string[] }) | null>(null);
@@ -77,10 +87,11 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
 
   const done = () => { onChanged(); onClose(); };
 
-  const releaseTo = (name: string) => run(async () => {
-    await attendanceService.checkOut(child!.attendance_id!, { check_out_time: nowTime(), check_out_by_name: name });
-    done();
-  }, 'Could not check out. Try again.');
+  const releaseTo = (guardian: { id: string; name: string }) => {
+    setInitials(null);
+    setPending({ name: guardian.name, guardianId: guardian.id });
+    go('initials');
+  };
 
   const lookup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,28 +108,55 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
     }, 'Could not ask the parent. Try again.');
   };
 
-  const release = () => run(async () => {
-    for (const p of passes.filter(x => chosen.includes(x.id))) {
-      await attendanceService.checkOut(p.attendance_id!, {
-        check_out_time: nowTime(), check_out_by_name: p.person_name, pickup_pass_id: p.id,
-        pickup_id_check: idCheck || undefined, pickup_left_by: leftBy || undefined,
-      });
-      setChosen(ids => ids.filter(id => id !== p.id));
-      onChanged();
-    }
-    onClose();
-  }, 'Could not check out. Try again.');
+  const release = () => {
+    setInitials(null);
+    setPending({ name: signed!.person_name, passes: passes.filter(x => chosen.includes(x.id)) });
+    go('initials');
+  };
 
   const releaseOnPaper = (e: React.FormEvent) => {
     e.preventDefault();
-    run(async () => {
-      await attendanceService.checkOut(child!.attendance_id!, {
-        check_out_time: nowTime(), check_out_by_name: person, override_reason: reason, override_password: password,
-        pickup_id_check: idCheck || undefined, pickup_left_by: leftBy || undefined,
-      });
-      done();
-    }, 'Could not check out. Try again.');
+    if (!paperPhoto) { setError('Upload a photo of the signed paper note.'); return; }
+    setInitials(null);
+    setPending({ name: person, paper: true });
+    go('initials');
   };
+
+  const initialsPayload = () => initials?.method === 'typed'
+    ? { initials_method: 'typed' as const, initials_text: initials.text }
+    : initials?.method === 'drawn'
+      ? { initials_method: 'drawn' as const, initials_strokes: initials.strokes }
+      : {};
+
+  const finish = (override?: boolean) => run(async () => {
+    if (!pending) return;
+    const extra = override ? {
+      initials_override_reason: overrideReason,
+      initials_override_note: overrideNote || undefined,
+      initials_override_password: overridePassword,
+    } : initialsPayload();
+    const source = 'kiosk' as const;
+    if (pending.passes) {
+      for (const p of pending.passes) {
+        await attendanceService.checkOut(p.attendance_id!, {
+          check_out_time: nowTime(), check_out_by_name: p.person_name, pickup_pass_id: p.id,
+          pickup_id_check: idCheck || undefined, pickup_left_by: leftBy || undefined, source, ...extra,
+        });
+      }
+    } else {
+      await attendanceService.checkOut(child!.attendance_id!, {
+        check_out_time: nowTime(), check_out_by_name: pending.name, guardian_id: pending.guardianId,
+        override_reason: pending.paper ? `${reason}${paperPhoto ? ` Photo of signed note: ${paperPhoto.name}` : ''}` : undefined,
+        override_password: pending.paper ? password : undefined,
+        pickup_id_check: pending.paper ? idCheck || undefined : undefined,
+        pickup_left_by: pending.paper ? leftBy || undefined : undefined,
+        source, ...extra,
+      });
+    }
+    const first = child?.first_name ?? pending.passes?.[0]?.child_name.split(' ')[0] ?? 'The child';
+    setDoneText(`${first} was checked out.`);
+    onChanged();
+  }, `Could not check out ${child?.first_name ?? 'the child'}. Please try again.`);
 
   const staffChecks = (
     <div className="space-y-4 rounded-xl bg-canvas p-4">
@@ -136,6 +174,8 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
     waiting: 'Waiting for the parent',
     release: `Pickup by ${signed?.person_name}`,
     paper: 'Written permission on paper',
+    initials: 'Pickup initials',
+    override: 'No initials',
   }[step];
 
   return (
@@ -151,7 +191,9 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
           <>
             {!guardians && <p className="text-muted">Loading…</p>}
             {guardians?.map(g => (
-              <button key={g.id} type="button" disabled={busy} onClick={() => releaseTo(g.name)} className={primary}>{g.name}</button>
+              <button key={g.id} type="button" aria-label={g.name} disabled={busy} onClick={() => releaseTo(g)} className={primary}>
+                {g.name}{g.relationship ? ` — ${g.relationship}` : ''}
+              </button>
             ))}
             {guardians && <button type="button" onClick={() => go('code')} className={secondary}>Someone else</button>}
           </>
@@ -230,8 +272,58 @@ export const PickupDialog: React.FC<Props> = ({ child, onClose, onChanged }) => 
             <label className="block font-medium text-ink">Password of the staff member signed in here
               <input required type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)} className={field} />
             </label>
-            <button type="submit" disabled={busy || !idCheck || !leftBy || !password || reason.trim().length < 5} className={primary}>Release to {person}</button>
+            <label className="block font-medium text-ink">Photo of the signed paper note
+              <input type="file" accept="image/*" onChange={e => setPaperPhoto(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
+              {paperPhoto && <span className="mt-1 block text-sm text-muted">Selected: {paperPhoto.name}</span>}
+            </label>
+            <button type="submit" disabled={busy || !idCheck || !leftBy || !password || reason.trim().length < 5 || !paperPhoto} className={primary}>Continue to initials</button>
           </form>
+        )}
+
+        {step === 'initials' && pending && !doneText && (
+          <div className="space-y-4">
+            <p className="text-lg text-ink">{pending.name}, are you picking up {child?.first_name ?? pending.passes?.map(p => p.child_name).join(' and ')}?</p>
+            <p className="text-ink">Write your initials to confirm you're taking {child?.first_name ?? 'them'} home.</p>
+            <InitialsPad onChange={setInitials} />
+            <button type="button" disabled={busy || !initials} onClick={() => finish()} className={primary}>
+              Check out {child?.first_name ?? 'children'}
+            </button>
+            {pending.paper && <button type="button" onClick={() => go('paper')} className={secondary}>Back to paper permission</button>}
+            {user?.role === 'admin' && (
+              <button type="button" onClick={() => go('override')} className={secondary}>Can't add initials</button>
+            )}
+          </div>
+        )}
+
+        {step === 'override' && (
+          <form className="space-y-4" onSubmit={e => { e.preventDefault(); finish(true); }}>
+            <p className="text-ink">Only the director can record a pickup without the pickup person's initials. This does not allow an unauthorized person to take the child.</p>
+            <label className="block font-medium text-ink">Why are there no initials?
+              <select value={overrideReason} onChange={e => setOverrideReason(e.target.value)} className={field}>
+                <option value="paper">Signed on paper</option>
+                <option value="unable">Unable to write or use the screen</option>
+                <option value="school">Going to school or authorized transport</option>
+                <option value="emergency">Emergency</option>
+                <option value="refused">Refused</option>
+                <option value="forgot">Forgot to record</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label className="block font-medium text-ink">Note
+              <input value={overrideNote} onChange={e => setOverrideNote(e.target.value)} className={field} />
+            </label>
+            <label className="block font-medium text-ink">Director password
+              <input required type="password" autoComplete="off" value={overridePassword} onChange={e => setOverridePassword(e.target.value)} className={field} />
+            </label>
+            <button type="submit" disabled={busy || !overridePassword} className={primary}>Record without initials</button>
+          </form>
+        )}
+
+        {doneText && (
+          <div className="space-y-4">
+            <p role="status" className="text-lg text-ink">{doneText}</p>
+            <button type="button" onClick={done} className={primary}>Done</button>
+          </div>
         )}
       </div>
     </div>
