@@ -55,40 +55,40 @@ const Editor: React.FC<{ g: GuardianAccess; onSaved: () => void }> = ({ g, onSav
   };
 
   return (
-    <div className="mt-3 space-y-3 border-t border-gray-100 pt-3 text-sm">
+    <div className="mt-3 space-y-3 border-t border-line pt-3 text-sm">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-gray-600">Access level</span>
-          <select value={level} onChange={e => setLevel(e.target.value as AccessLevel)} className="mt-1 w-full rounded-lg border-gray-300 text-sm">
+          <span className="text-muted">Access level</span>
+          <select value={level} onChange={e => setLevel(e.target.value as AccessLevel)} className="mt-1 w-full rounded-lg border-line text-sm">
             {LEVELS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
-          <span className="mt-1 block text-xs text-gray-500">{LEVELS.find(l => l.value === level)?.help}</span>
+          <span className="mt-1 block text-xs text-muted">{LEVELS.find(l => l.value === level)?.help}</span>
         </label>
         <div className="space-y-2 pt-6">
           <label className="flex items-center gap-2"><input type="checkbox" checked={canPickup} onChange={e => setCanPickup(e.target.checked)} /> May pick up</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={hasCustody} onChange={e => setHasCustody(e.target.checked)} /> Has legal custody</label>
         </div>
         <label className="block">
-          <span className="text-gray-600">Court order reference</span>
+          <span className="text-muted">Court order reference</span>
           <input value={order} onChange={e => setOrder(e.target.value)} maxLength={255} placeholder="Case number, where the order is filed"
-            className="mt-1 w-full rounded-lg border-gray-300 text-sm" />
+            className="mt-1 w-full rounded-lg border-line text-sm" />
         </label>
         <label className="block">
-          <span className="text-gray-600">Director notes</span>
-          <input value={notes} onChange={e => setNotes(e.target.value)} className="mt-1 w-full rounded-lg border-gray-300 text-sm" />
+          <span className="text-muted">Director notes</span>
+          <input value={notes} onChange={e => setNotes(e.target.value)} className="mt-1 w-full rounded-lg border-line text-sm" />
         </label>
       </div>
       <label className="block">
-        <span className="text-gray-600">Reason for change (required)</span>
+        <span className="text-muted">Reason for change (required)</span>
         <input value={reason} onChange={e => setReason(e.target.value)} placeholder="e.g. Court order received 12/15"
-          className="mt-1 w-full rounded-lg border-gray-300 text-sm" />
+          className="mt-1 w-full rounded-lg border-line text-sm" />
       </label>
       {error && <p className="text-red-700">{error}</p>}
       <button type="button" onClick={save} disabled={busy}
-        className="px-4 py-2 rounded-lg bg-primary-600 text-white font-medium hover:bg-primary-700 disabled:opacity-50">
+        className="px-4 py-2 rounded-lg bg-action text-white font-medium hover:bg-action-hover disabled:opacity-50">
         {busy ? 'Saving…' : 'Save change'}
       </button>
-      <p className="text-xs text-gray-500">Changing access or pickup signs this guardian out of the parent app everywhere.</p>
+      <p className="text-xs text-muted">Changing access or pickup signs this guardian out of the parent app everywhere.</p>
     </div>
   );
 };
@@ -115,15 +115,15 @@ export const CustodyPanel: React.FC<{ childId: string }> = ({ childId }) => {
   const names = Object.fromEntries(guardians.map(g => [g.child_parent_id, g.guardian_name]));
 
   return (
-    <div className="rounded-lg border border-gray-200 p-4">
-      <h5 className="font-medium text-gray-900">Custody and access</h5>
-      <ul className="mt-2 divide-y divide-gray-100">
+    <div className="rounded-lg border border-line p-4">
+      <h5 className="font-medium text-ink">Custody and access</h5>
+      <ul className="mt-2 divide-y divide-line-soft">
         {guardians.map(g => (
           <li key={g.child_parent_id} className="py-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-sm">
-                <span className="font-medium text-gray-900">{g.guardian_name}</span>
-                <span className="text-gray-500"> · {g.relationship_type}</span>
+                <span className="font-medium text-ink">{g.guardian_name}</span>
+                <span className="text-muted"> · {g.relationship_type}</span>
                 <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[g.access_level]}`}>
                   {LEVELS.find(l => l.value === g.access_level)?.label}
                 </span>
@@ -131,13 +131,13 @@ export const CustodyPanel: React.FC<{ childId: string }> = ({ childId }) => {
               </div>
               {isDirector && (
                 <button type="button" onClick={() => setEditing(editing === g.child_parent_id ? null : g.child_parent_id)}
-                  className="text-sm font-medium text-primary-600 hover:underline">
+                  className="text-sm font-medium text-action hover:underline">
                   {editing === g.child_parent_id ? 'Close' : 'Change'}
                 </button>
               )}
             </div>
             {isDirector && (g.court_order_reference || g.custody_notes) && (
-              <p className="mt-1 text-xs text-gray-600">
+              <p className="mt-1 text-xs text-muted">
                 {g.court_order_reference && <>Court order: {g.court_order_reference}. </>}
                 {g.custody_notes}
               </p>
@@ -151,20 +151,20 @@ export const CustodyPanel: React.FC<{ childId: string }> = ({ childId }) => {
 
       {isDirector && history.length > 0 && (
         <div className="mt-3">
-          <button type="button" onClick={() => setShowHistory(s => !s)} className="text-sm font-medium text-primary-600 hover:underline">
+          <button type="button" onClick={() => setShowHistory(s => !s)} className="text-sm font-medium text-action hover:underline">
             {showHistory ? 'Hide' : 'Show'} custody history ({history.length})
           </button>
           {showHistory && (
-            <ul className="mt-2 space-y-2 text-xs text-gray-700">
+            <ul className="mt-2 space-y-2 text-xs text-ink">
               {history.map(h => (
-                <li key={h.id} className="rounded bg-gray-50 p-2">
+                <li key={h.id} className="rounded bg-canvas p-2">
                   <p className="font-medium">
                     {new Date(h.changed_at + 'Z').toLocaleString()} · {h.changed_by} · {names[h.child_parent_id] ?? 'Guardian'}
                   </p>
                   <p>
                     {Object.keys(h.after).map(k => `${fieldLabel[k] ?? k}: ${fmt(h.before[k])} → ${fmt(h.after[k])}`).join('; ')}
                   </p>
-                  <p className="text-gray-500">Reason: {h.reason}</p>
+                  <p className="text-muted">Reason: {h.reason}</p>
                 </li>
               ))}
             </ul>

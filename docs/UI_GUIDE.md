@@ -152,6 +152,8 @@ Use a 4px base. Common steps: 4, 8, 12, 16, 20, 24, 28, 36.
 
 Shared class names live in `src/index.css`. Prefer them for new forms. Migrated screens may use equivalent Tailwind token classes.
 
+Migrated helpers: `.ui-page-title`, `.ui-section-title`, `.ui-card`, `.ui-btn-primary`, `.ui-btn-ghost`, `.ui-btn-danger`, `.ui-input`, `.ui-link`.
+
 ### 3.1 Buttons
 
 | Kind | Look | Use |

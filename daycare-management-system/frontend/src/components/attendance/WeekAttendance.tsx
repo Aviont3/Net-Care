@@ -40,32 +40,32 @@ export const WeekAttendance: React.FC = () => {
   const mark = (record: Attendance | undefined, day: string) => {
     if (!record) {
       const upcoming = day >= today;
-      return <span className="text-gray-400" aria-label={upcoming ? 'Not recorded yet' : 'Did not attend'}>{upcoming ? '' : '–'}</span>;
+      return <span className="text-faint" aria-label={upcoming ? 'Not recorded yet' : 'Did not attend'}>{upcoming ? '' : '–'}</span>;
     }
     const out = record.check_out_time;
     const label = out ? `In ${fmtTime(record.check_in_time)}, out ${fmtTime(out)}` : `In ${fmtTime(record.check_in_time)}, no check-out`;
     return (
       <span title={label} aria-label={label}>
         <span aria-hidden className={`mx-auto flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${out ? 'bg-green-100 text-green-800' : 'bg-blue-600 text-white'}`}>✓</span>
-        <span aria-hidden className="mt-1 hidden whitespace-nowrap text-xs text-gray-500 md:block">
+        <span aria-hidden className="mt-1 hidden whitespace-nowrap text-xs text-muted md:block">
           {fmtTime(record.check_in_time)}{out ? ` – ${fmtTime(out)}` : ''}
         </span>
       </span>
     );
   };
 
-  const arrow = 'rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-gray-700 hover:bg-gray-50';
+  const arrow = 'rounded-lg border border-line bg-white px-4 py-2.5 text-ink hover:bg-canvas';
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between gap-2">
         <button type="button" onClick={() => setMonday(m => addDays(m, -7))} aria-label="Previous week" className={arrow}>‹</button>
         <div className="text-center">
-          <h2 className="font-semibold text-gray-900">
+          <h2 className="font-semibold text-ink">
             {fmtDay(days[0], { month: 'short', day: 'numeric' })} – {fmtDay(days[4])}
           </h2>
           {!days.includes(today) && (
-            <button type="button" onClick={() => setMonday(mondayOf(new Date()))} className="text-sm font-medium text-primary-600">Go to this week</button>
+            <button type="button" onClick={() => setMonday(mondayOf(new Date()))} className="text-sm font-medium text-action">Go to this week</button>
           )}
         </div>
         <button type="button" onClick={() => setMonday(m => addDays(m, 7))} aria-label="Next week" className={arrow}>›</button>
@@ -77,15 +77,15 @@ export const WeekAttendance: React.FC = () => {
           <button type="button" onClick={() => setAttempt(n => n + 1)} className="mt-3 rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium">Try again</button>
         </div>
       ) : loading ? (
-        <p className="py-12 text-center text-gray-500">Loading the week…</p>
+        <p className="py-12 text-center text-muted">Loading the week…</p>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+        <div className="overflow-hidden rounded-lg border border-line bg-white">
           <table className="w-full table-fixed">
-            <thead className="border-b border-gray-200 bg-gray-50 text-sm text-gray-600">
+            <thead className="border-b border-line bg-canvas text-sm text-muted">
               <tr>
                 <th scope="col" className="w-[34%] px-3 py-3 text-left font-medium">Child</th>
                 {days.map(day => (
-                  <th key={day} scope="col" className={`py-3 text-center font-medium ${day === today ? 'text-primary-600' : ''}`}>
+                  <th key={day} scope="col" className={`py-3 text-center font-medium ${day === today ? 'text-action' : ''}`}>
                     <span className="block text-xs">{fmtDay(day, { weekday: 'short' })}</span>
                     <span className="block text-base">{fmtDay(day, { day: 'numeric' })}</span>
                   </th>
@@ -93,20 +93,20 @@ export const WeekAttendance: React.FC = () => {
                 <th scope="col" className="w-12 py-3 text-center font-medium">Days</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-line-soft">
               {children.map(c => (
                 <tr key={c.id}>
-                  <th scope="row" className="break-words px-3 py-3 text-left text-sm font-medium text-gray-900">{c.first_name} {c.last_name}</th>
+                  <th scope="row" className="break-words px-3 py-3 text-left text-sm font-medium text-ink">{c.first_name} {c.last_name}</th>
                   {days.map(day => <td key={day} className="py-3 text-center">{mark(cell(c.id, day), day)}</td>)}
-                  <td className="py-3 text-center text-sm font-semibold text-gray-900">{days.filter(d => cell(c.id, d)).length}</td>
+                  <td className="py-3 text-center text-sm font-semibold text-ink">{days.filter(d => cell(c.id, d)).length}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {children.length === 0 && <p className="py-10 text-center text-gray-500">No active children yet.</p>}
+          {children.length === 0 && <p className="py-10 text-center text-muted">No active children yet.</p>}
         </div>
       )}
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600">
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
         <span><span aria-hidden className="mr-1.5 inline-block h-3 w-3 rounded-full bg-green-200" />Checked in and out</span>
         <span><span aria-hidden className="mr-1.5 inline-block h-3 w-3 rounded-full bg-blue-600" />No check-out</span>
         <span>– Did not attend</span>

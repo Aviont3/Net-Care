@@ -84,11 +84,11 @@ export const ChildrenPage: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Children</h1>
+            <h1 className="ui-page-title">Children</h1>
           </div>
           <button
             onClick={handleAddChild}
-            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+            className="inline-flex items-center px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-action hover:bg-action-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-action"
           >
             <svg className="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -98,13 +98,13 @@ export const ChildrenPage: React.FC = () => {
         </div>
 
         {/* Filters and Search */}
-        <div className="bg-white shadow rounded-lg p-4">
+        <div className="ui-card p-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Search */}
             <div className="md:col-span-2">
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="h-5 w-5 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </div>
@@ -117,7 +117,7 @@ export const ChildrenPage: React.FC = () => {
                     setSearchQuery(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                  className="block w-full pl-10 pr-3 py-2 border border-line rounded-md leading-5 bg-white placeholder:text-faint focus:outline-none focus:placeholder:text-faint focus:ring-1 focus:ring-action focus:border-action"
                 />
               </div>
             </div>
@@ -132,7 +132,7 @@ export const ChildrenPage: React.FC = () => {
                   setFilterActive(value === 'all' ? undefined : value === 'active');
                   setCurrentPage(1);
                 }}
-                className="block w-full px-3 py-2 border border-gray-300 rounded-md leading-5 bg-white focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
+                className="block w-full px-3 py-2 border border-line rounded-md leading-5 bg-white focus:outline-none focus:ring-1 focus:ring-action focus:border-action"
               >
                 <option value="all">All Children</option>
                 <option value="active">Active Only</option>
@@ -151,21 +151,21 @@ export const ChildrenPage: React.FC = () => {
               ['With allergies', counts.with_allergies],
               ['With special needs', counts.with_special_needs],
             ] as const).map(([label, value]) => (
-              <div key={label} className="flex flex-col-reverse rounded-lg bg-white p-4 shadow">
-                <dt className="text-sm text-gray-600">{label}</dt>
-                <dd className="text-2xl font-semibold text-gray-900">{value}</dd>
+              <div key={label} className="flex flex-col-reverse ui-card p-4">
+                <dt className="text-sm text-muted">{label}</dt>
+                <dd className="text-2xl font-semibold text-ink">{value}</dd>
               </div>
             ))}
           </dl>
         )}
 
         {/* Children List */}
-        <div className="bg-white shadow rounded-lg overflow-hidden">
+        <div className="ui-card overflow-hidden">
           {loading ? (
             <div className="flex items-center justify-center h-64">
               <div className="text-center">
-                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-                <p className="mt-2 text-sm text-gray-500">Loading children...</p>
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-action"></div>
+                <p className="mt-2 text-sm text-muted">Loading children...</p>
               </div>
             </div>
           ) : error ? (
@@ -174,11 +174,11 @@ export const ChildrenPage: React.FC = () => {
                 <svg className="mx-auto h-12 w-12 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
-                <h3 className="mt-2 text-sm font-medium text-gray-900">Error loading children</h3>
-                <p className="mt-1 text-sm text-gray-500">{error}</p>
+                <h3 className="mt-2 text-sm font-medium text-ink">Error loading children</h3>
+                <p className="mt-1 text-sm text-muted">{error}</p>
                 <button
                   onClick={loadChildren}
-                  className="mt-4 inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700"
+                  className="mt-4 inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-action hover:bg-action-hover"
                 >
                   Try Again
                 </button>
@@ -187,17 +187,17 @@ export const ChildrenPage: React.FC = () => {
           ) : children.length === 0 ? (
             <div className="flex items-center justify-center h-64">
               <div className="text-center">
-                <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="mx-auto h-12 w-12 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
-                <h3 className="mt-2 text-sm font-medium text-gray-900">No children found</h3>
-                <p className="mt-1 text-sm text-gray-500">
+                <h3 className="mt-2 text-sm font-medium text-ink">No children found</h3>
+                <p className="mt-1 text-sm text-muted">
                   {searchQuery ? 'Try adjusting your search terms' : 'Get started by adding a new child'}
                 </p>
                 {!searchQuery && (
                   <button
                     onClick={handleAddChild}
-                    className="mt-4 inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700"
+                    className="mt-4 inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-action hover:bg-action-hover"
                   >
                     Add Child
                   </button>
@@ -207,24 +207,24 @@ export const ChildrenPage: React.FC = () => {
           ) : (
             <>
               {/* Phones */}
-              <ul aria-label="Children" className="divide-y divide-gray-200 md:hidden">
+              <ul aria-label="Children" className="divide-y divide-line md:hidden">
                 {children.map(child => (
                   <li key={child.id}>
-                    <button type="button" onClick={() => handleChildClick(child)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-gray-50">
+                    <button type="button" onClick={() => handleChildClick(child)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-canvas">
                       {child.photo_url ? (
                         <img className="h-11 w-11 shrink-0 rounded-full object-cover" src={child.photo_url} alt="" />
                       ) : (
-                        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-500 text-sm font-semibold text-white">
+                        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky text-sm font-semibold text-white">
                           {getInitials(child.first_name, child.last_name)}
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className="block break-words font-medium text-gray-900">{child.first_name} {child.last_name}</span>
-                        <span className="block text-sm text-gray-500">{ageLabel(child.date_of_birth)}{child.is_active ? '' : ', inactive'}</span>
+                        <span className="block break-words font-medium text-ink">{child.first_name} {child.last_name}</span>
+                        <span className="block text-sm text-muted">{ageLabel(child.date_of_birth)}{child.is_active ? '' : ', inactive'}</span>
                         {child.allergies && <span className="block text-sm font-medium text-red-700">Allergies: {child.allergies}</span>}
                         {child.medical_conditions && <span className="block text-sm text-yellow-800">Medical: {child.medical_conditions}</span>}
                       </span>
-                      <span aria-hidden className="text-gray-400">›</span>
+                      <span aria-hidden className="text-faint">›</span>
                     </button>
                   </li>
                 ))}
@@ -232,22 +232,22 @@ export const ChildrenPage: React.FC = () => {
 
               {/* Wider screens */}
               <div className="hidden overflow-x-auto md:block">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50">
+                <table className="min-w-full divide-y divide-line">
+                  <thead className="bg-canvas">
                     <tr>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
                         Child
                       </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
                         Age
                       </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
                         Enrollment Date
                       </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
                         Medical Info
                       </th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">
                         Status
                       </th>
                       <th scope="col" className="relative px-6 py-3">
@@ -255,12 +255,12 @@ export const ChildrenPage: React.FC = () => {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody className="bg-white divide-y divide-line">
                     {children.map((child) => (
                       <tr
                         key={child.id}
                         onClick={() => handleChildClick(child)}
-                        className="hover:bg-gray-50 cursor-pointer transition-colors"
+                        className="hover:bg-canvas cursor-pointer transition-colors"
                       >
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
@@ -268,7 +268,7 @@ export const ChildrenPage: React.FC = () => {
                               {child.photo_url ? (
                                 <img className="h-10 w-10 rounded-full object-cover" src={child.photo_url} alt="" />
                               ) : (
-                                <div className="h-10 w-10 rounded-full bg-primary-500 flex items-center justify-center">
+                                <div className="h-10 w-10 rounded-full bg-sky flex items-center justify-center">
                                   <span className="text-white font-semibold text-sm">
                                     {getInitials(child.first_name, child.last_name)}
                                   </span>
@@ -276,20 +276,20 @@ export const ChildrenPage: React.FC = () => {
                               )}
                             </div>
                             <div className="ml-4">
-                              <button type="button" className="text-sm font-medium text-gray-900 hover:underline">
+                              <button type="button" className="text-sm font-medium text-ink hover:underline">
                                 {child.first_name} {child.last_name}
                               </button>
-                              <div className="text-sm text-gray-500">
+                              <div className="text-sm text-muted">
                                 {child.gender || 'Not specified'}
                               </div>
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{ageLabel(child.date_of_birth)}</div>
-                          <div className="text-sm text-gray-500">{fmtDay(child.date_of_birth)}</div>
+                          <div className="text-sm text-ink">{ageLabel(child.date_of_birth)}</div>
+                          <div className="text-sm text-muted">{fmtDay(child.date_of_birth)}</div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-muted">
                           {fmtDay(child.enrollment_date)}
                         </td>
                         <td className="px-6 py-4">
@@ -320,7 +320,7 @@ export const ChildrenPage: React.FC = () => {
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                             child.is_active
                               ? 'bg-green-100 text-green-800'
-                              : 'bg-gray-100 text-gray-800'
+                              : 'bg-canvas text-ink'
                           }`}>
                             {child.is_active ? 'Active' : 'Inactive'}
                           </span>
@@ -331,7 +331,7 @@ export const ChildrenPage: React.FC = () => {
                               e.stopPropagation();
                               handleEditChild(child);
                             }}
-                            className="text-primary-600 hover:text-primary-900"
+                            className="text-action hover:text-ink"
                           >
                             Edit
                           </button>
@@ -344,37 +344,37 @@ export const ChildrenPage: React.FC = () => {
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+                <div className="bg-white px-4 py-3 flex items-center justify-between border-t border-line sm:px-6">
                   <div className="flex-1 flex justify-between sm:hidden">
                     <button
                       onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                       disabled={currentPage === 1}
-                      className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+                      className="relative inline-flex items-center px-4 py-2 border border-line text-sm font-medium rounded-md text-ink bg-white hover:bg-canvas disabled:opacity-50"
                     >
                       Previous
                     </button>
                     <button
                       onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                       disabled={currentPage === totalPages}
-                      className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+                      className="ml-3 relative inline-flex items-center px-4 py-2 border border-line text-sm font-medium rounded-md text-ink bg-white hover:bg-canvas disabled:opacity-50"
                     >
                       Next
                     </button>
                   </div>
                   <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-ink">
                         Showing <span className="font-medium">{(currentPage - 1) * pageSize + 1}</span> to{' '}
                         <span className="font-medium">{Math.min(currentPage * pageSize, total)}</span> of{' '}
                         <span className="font-medium">{total}</span> results
                       </p>
                     </div>
                     <div>
-                      <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                      <nav className="relative z-0 inline-flex rounded-md -space-x-px">
                         <button
                           onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                           disabled={currentPage === 1}
-                          className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                          className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-line bg-white text-sm font-medium text-muted hover:bg-canvas disabled:opacity-50"
                         >
                           <span className="sr-only">Previous</span>
                           <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
@@ -389,8 +389,8 @@ export const ChildrenPage: React.FC = () => {
                               onClick={() => setCurrentPage(pageNum)}
                               className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
                                 currentPage === pageNum
-                                  ? 'z-10 bg-primary-50 border-primary-500 text-primary-600'
-                                  : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                                  ? 'z-10 bg-info-wash border-action text-action'
+                                  : 'bg-white border-line text-muted hover:bg-canvas'
                               }`}
                             >
                               {pageNum}
@@ -400,7 +400,7 @@ export const ChildrenPage: React.FC = () => {
                         <button
                           onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                           disabled={currentPage === totalPages}
-                          className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                          className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-line bg-white text-sm font-medium text-muted hover:bg-canvas disabled:opacity-50"
                         >
                           <span className="sr-only">Next</span>
                           <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">

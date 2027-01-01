@@ -73,7 +73,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={`${child.first_name} ${child.last_name}`}>
       <div className="modal-panel max-w-5xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-primary-600 to-primary-700">
+        <div className="px-6 py-4 border-b border-line bg-sun">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               {child.photo_url ? (
@@ -84,23 +84,23 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                 />
               ) : (
                 <div className="h-16 w-16 rounded-full bg-white flex items-center justify-center">
-                  <span className="text-primary-600 font-bold text-2xl">
+                  <span className="text-action font-bold text-2xl">
                     {getInitials(child.first_name, child.last_name)}
                   </span>
                 </div>
               )}
               <div>
-                <h3 className="text-2xl font-bold text-white">
+                <h3 className="text-2xl font-bold text-ink">
                   {child.first_name} {child.last_name}
                 </h3>
-                <p className="text-primary-100">
+                <p className="text-sun-ink">
                   {ageLabel(child.date_of_birth)} old • Born {formatDate(child.date_of_birth)}
                 </p>
               </div>
             </div>
             <button
               onClick={onClose}
-              aria-label="Close" className="p-2 text-white hover:text-gray-200"
+              aria-label="Close" className="p-2 text-ink hover:text-muted"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -110,14 +110,14 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="border-b border-gray-200">
+        <div className="border-b border-line">
           <nav className="-mb-px flex overflow-x-auto">
             <button
               onClick={() => setActiveTab('overview')}
               className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'overview'
-                  ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'border-action text-action'
+                  : 'border-transparent text-muted hover:text-ink hover:border-line'
               }`}
             >
               Overview
@@ -126,8 +126,8 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
               onClick={() => setActiveTab('parents')}
               className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'parents'
-                  ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'border-action text-action'
+                  : 'border-transparent text-muted hover:text-ink hover:border-line'
               }`}
             >
               Parents{count(parents)}
@@ -136,8 +136,8 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
               onClick={() => setActiveTab('emergency')}
               className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'emergency'
-                  ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'border-action text-action'
+                  : 'border-transparent text-muted hover:text-ink hover:border-line'
               }`}
             >
               Emergency Contacts{count(emergencyContacts)}
@@ -146,8 +146,8 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
               onClick={() => setActiveTab('authorized')}
               className={`shrink-0 whitespace-nowrap py-4 px-4 sm:px-6 text-sm font-medium border-b-2 ${
                 activeTab === 'authorized'
-                  ? 'border-primary-500 text-primary-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'border-action text-action'
+                  : 'border-transparent text-muted hover:text-ink hover:border-line'
               }`}
             >
               Authorized Pickups{count(authorizedPickups)}
@@ -161,35 +161,35 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
             <div className="space-y-6">
               {/* Basic Information */}
               <div>
-                <h4 className="text-lg font-medium text-gray-900 mb-4">Basic Information</h4>
+                <h4 className="text-lg font-medium text-ink mb-4">Basic Information</h4>
                 <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <dt className="text-sm font-medium text-gray-500">Full Name</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{child.first_name} {child.last_name}</dd>
+                    <dt className="text-sm font-medium text-muted">Full Name</dt>
+                    <dd className="mt-1 text-sm text-ink">{child.first_name} {child.last_name}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-gray-500">Gender</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{child.gender || 'Not specified'}</dd>
+                    <dt className="text-sm font-medium text-muted">Gender</dt>
+                    <dd className="mt-1 text-sm text-ink">{child.gender || 'Not specified'}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-gray-500">Date of Birth</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{formatDate(child.date_of_birth)}</dd>
+                    <dt className="text-sm font-medium text-muted">Date of Birth</dt>
+                    <dd className="mt-1 text-sm text-ink">{formatDate(child.date_of_birth)}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-gray-500">Age</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{ageLabel(child.date_of_birth)} old</dd>
+                    <dt className="text-sm font-medium text-muted">Age</dt>
+                    <dd className="mt-1 text-sm text-ink">{ageLabel(child.date_of_birth)} old</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-gray-500">Enrollment Date</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{formatDate(child.enrollment_date)}</dd>
+                    <dt className="text-sm font-medium text-muted">Enrollment Date</dt>
+                    <dd className="mt-1 text-sm text-ink">{formatDate(child.enrollment_date)}</dd>
                   </div>
                   <div>
-                    <dt className="text-sm font-medium text-gray-500">Status</dt>
+                    <dt className="text-sm font-medium text-muted">Status</dt>
                     <dd className="mt-1">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                         child.is_active
                           ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-800'
+                          : 'bg-canvas text-ink'
                       }`}>
                         {child.is_active ? 'Active' : 'Inactive'}
                       </span>
@@ -200,7 +200,7 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
 
               {/* Medical Information */}
               <div>
-                <h4 className="text-lg font-medium text-gray-900 mb-4">Medical & Dietary Information</h4>
+                <h4 className="text-lg font-medium text-ink mb-4">Medical & Dietary Information</h4>
                 <div className="space-y-4">
                   {child.allergies && (
                     <div className="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -240,14 +240,14 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                   )}
 
                   {!child.allergies && !child.dietary_restrictions && !child.medical_conditions && !child.special_needs && (
-                    <p className="text-sm text-gray-500 italic">No medical or dietary information on file</p>
+                    <p className="text-sm text-muted italic">No medical or dietary information on file</p>
                   )}
                 </div>
               </div>
 
               {/* School */}
               <div>
-                <h4 className="text-lg font-medium text-gray-900 mb-4">School</h4>
+                <h4 className="text-lg font-medium text-ink mb-4">School</h4>
                 <SchoolInfoCard school={child} emptyText="No school on file. Add it with Edit." />
               </div>
             </div>
@@ -268,15 +268,15 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
               )}
               {loading ? (
                 <div className="text-center py-8">
-                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-action"></div>
                 </div>
               ) : parents.length > 0 ? (
                 parents.map((parent) => (
-                  <div key={parent.id} className="border border-gray-200 rounded-lg p-4">
-                    <h5 className="font-medium text-gray-900 mb-2">
+                  <div key={parent.id} className="border border-line rounded-lg p-4">
+                    <h5 className="font-medium text-ink mb-2">
                       {parent.first_name} {parent.last_name}
                       {parent.is_primary_contact && (
-                        <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
+                        <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-info-wash text-action">
                           Primary Contact
                         </span>
                       )}
@@ -284,30 +284,30 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     <dl className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       {parent.email && (
                         <div>
-                          <dt className="text-gray-500">Email</dt>
-                          <dd className="text-gray-900">{parent.email}</dd>
+                          <dt className="text-muted">Email</dt>
+                          <dd className="text-ink">{parent.email}</dd>
                         </div>
                       )}
                       <div>
-                        <dt className="text-gray-500">Primary Phone</dt>
-                        <dd><a href={`tel:${parent.phone_primary}`} className="text-primary-600 hover:underline">{parent.phone_primary}</a></dd>
+                        <dt className="text-muted">Primary Phone</dt>
+                        <dd><a href={`tel:${parent.phone_primary}`} className="text-action hover:underline">{parent.phone_primary}</a></dd>
                       </div>
                       {parent.phone_secondary && (
                         <div>
-                          <dt className="text-gray-500">Secondary Phone</dt>
-                          <dd><a href={`tel:${parent.phone_secondary}`} className="text-primary-600 hover:underline">{parent.phone_secondary}</a></dd>
+                          <dt className="text-muted">Secondary Phone</dt>
+                          <dd><a href={`tel:${parent.phone_secondary}`} className="text-action hover:underline">{parent.phone_secondary}</a></dd>
                         </div>
                       )}
                       {parent.employer && (
                         <div>
-                          <dt className="text-gray-500">Employer</dt>
-                          <dd className="text-gray-900">{parent.employer}</dd>
+                          <dt className="text-muted">Employer</dt>
+                          <dd className="text-ink">{parent.employer}</dd>
                         </div>
                       )}
                       {parent.address_street && (
                         <div className="md:col-span-2">
-                          <dt className="text-gray-500">Address</dt>
-                          <dd className="text-gray-900">
+                          <dt className="text-muted">Address</dt>
+                          <dd className="text-ink">
                             {parent.address_street}
                             {parent.address_city && `, ${parent.address_city}`}
                             {parent.address_state && `, ${parent.address_state}`}
@@ -320,10 +320,10 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                 ))
               ) : !loadFailed && (
                 <div className="text-center py-8">
-                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="mx-auto h-12 w-12 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
-                  <p className="mt-2 text-sm text-gray-500">No parent information on file</p>
+                  <p className="mt-2 text-sm text-muted">No parent information on file</p>
                 </div>
               )}
             </div>
@@ -335,37 +335,37 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                 nextPriority={Math.max(0, ...emergencyContacts.map(c => c.priority_order)) + 1} />
               {loading ? (
                 <div className="text-center py-8">
-                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-action"></div>
                 </div>
               ) : emergencyContacts.length > 0 ? (
                 emergencyContacts.map((contact) => (
-                  <div key={contact.id} className="border border-gray-200 rounded-lg p-4">
+                  <div key={contact.id} className="border border-line rounded-lg p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <h5 className="font-medium text-gray-900">
+                        <h5 className="font-medium text-ink">
                           {contact.name}
-                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">
+                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-canvas text-ink">
                             Priority {contact.priority_order}
                           </span>
                         </h5>
-                        <p className="text-sm text-gray-500">{contact.relationship_type}</p>
+                        <p className="text-sm text-muted">{contact.relationship_type}</p>
                       </div>
                     </div>
                     <dl className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       <div>
-                        <dt className="text-gray-500">Primary Phone</dt>
-                        <dd><a href={`tel:${contact.phone_primary}`} className="text-primary-600 hover:underline">{contact.phone_primary}</a></dd>
+                        <dt className="text-muted">Primary Phone</dt>
+                        <dd><a href={`tel:${contact.phone_primary}`} className="text-action hover:underline">{contact.phone_primary}</a></dd>
                       </div>
                       {contact.phone_secondary && (
                         <div>
-                          <dt className="text-gray-500">Secondary Phone</dt>
-                          <dd><a href={`tel:${contact.phone_secondary}`} className="text-primary-600 hover:underline">{contact.phone_secondary}</a></dd>
+                          <dt className="text-muted">Secondary Phone</dt>
+                          <dd><a href={`tel:${contact.phone_secondary}`} className="text-action hover:underline">{contact.phone_secondary}</a></dd>
                         </div>
                       )}
                       {contact.notes && (
                         <div className="md:col-span-2">
-                          <dt className="text-gray-500">Notes</dt>
-                          <dd className="text-gray-900">{contact.notes}</dd>
+                          <dt className="text-muted">Notes</dt>
+                          <dd className="text-ink">{contact.notes}</dd>
                         </div>
                       )}
                     </dl>
@@ -373,10 +373,10 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                 ))
               ) : !loadFailed && (
                 <div className="text-center py-8">
-                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="mx-auto h-12 w-12 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
-                  <p className="mt-2 text-sm text-gray-500">No emergency contacts on file</p>
+                  <p className="mt-2 text-sm text-muted">No emergency contacts on file</p>
                 </div>
               )}
             </div>
@@ -387,15 +387,15 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
               <AddContactForm kind="pickup" childId={child.id} nextPriority={1} onAdded={loadRelatedData} />
               {loading ? (
                 <div className="text-center py-8">
-                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-action"></div>
                 </div>
               ) : authorizedPickups.length > 0 ? (
                 authorizedPickups.map((pickup) => (
-                  <div key={pickup.id} className="border border-gray-200 rounded-lg p-4">
+                  <div key={pickup.id} className="border border-line rounded-lg p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <h5 className="font-medium text-gray-900">{pickup.name}</h5>
-                        <p className="text-sm text-gray-500">{pickup.relationship_type}</p>
+                        <h5 className="font-medium text-ink">{pickup.name}</h5>
+                        <p className="text-sm text-muted">{pickup.relationship_type}</p>
                       </div>
                       {pickup.requires_password && (
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
@@ -405,19 +405,19 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                     </div>
                     <dl className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       <div>
-                        <dt className="text-gray-500">Phone</dt>
-                        <dd><a href={`tel:${pickup.phone}`} className="text-primary-600 hover:underline">{pickup.phone}</a></dd>
+                        <dt className="text-muted">Phone</dt>
+                        <dd><a href={`tel:${pickup.phone}`} className="text-action hover:underline">{pickup.phone}</a></dd>
                       </div>
                       {pickup.identification_notes && (
                         <div className="md:col-span-2">
-                          <dt className="text-gray-500">Identification Notes</dt>
-                          <dd className="text-gray-900">{pickup.identification_notes}</dd>
+                          <dt className="text-muted">Identification Notes</dt>
+                          <dd className="text-ink">{pickup.identification_notes}</dd>
                         </div>
                       )}
                       {pickup.password_hint && (
                         <div className="md:col-span-2">
-                          <dt className="text-gray-500">Password Hint</dt>
-                          <dd className="text-gray-900">{pickup.password_hint}</dd>
+                          <dt className="text-muted">Password Hint</dt>
+                          <dd className="text-ink">{pickup.password_hint}</dd>
                         </div>
                       )}
                     </dl>
@@ -425,10 +425,10 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
                 ))
               ) : !loadFailed && (
                 <div className="text-center py-8">
-                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="mx-auto h-12 w-12 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
-                  <p className="mt-2 text-sm text-gray-500">No authorized pickup persons on file</p>
+                  <p className="mt-2 text-sm text-muted">No authorized pickup persons on file</p>
                 </div>
               )}
               <PickupRecord childId={child.id} />
@@ -437,16 +437,16 @@ export const ChildDetailsModal: React.FC<ChildDetailsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center justify-end space-x-3">
+        <div className="px-6 py-4 bg-canvas border-t border-line flex items-center justify-end space-x-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+            className="px-4 py-2 border border-line rounded-md text-sm font-medium text-ink bg-white hover:bg-canvas focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-action"
           >
             Close
           </button>
           <button
             onClick={() => onEdit(child)}
-            className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+            className="px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-action hover:bg-action-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-action"
           >
             Edit Child
           </button>

@@ -93,34 +93,34 @@ export const QuickLogBar: React.FC<Props> = ({ children, selectedChildId, onSele
   };
 
   return (
-    <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6" aria-label="Quick log">
+    <section className="ui-card p-6 mb-6" aria-label="Quick log">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-semibold text-gray-900">Quick Log</h2>
+        <h2 className="text-lg font-semibold text-ink">Quick Log</h2>
         {isAdmin && (
-          <button type="button" onClick={() => setManaging(m => !m)} className="text-sm text-primary-600 hover:underline">
+          <button type="button" onClick={() => setManaging(m => !m)} className="text-sm text-action hover:underline">
             {managing ? 'Done' : 'Manage buttons'}
           </button>
         )}
       </div>
 
       {/* Step 1: child */}
-      <p className="text-xs font-medium uppercase tracking-wide text-gray-500 mb-2">1. Child</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted mb-2">1. Child</p>
       <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
         {children.map(c => (
           <button key={c.id} type="button" onClick={() => onSelectChild(c.id)} aria-pressed={c.id === selectedChildId}
             className={`shrink-0 px-4 py-2.5 rounded-full border text-sm font-medium transition-colors ${
               c.id === selectedChildId
-                ? 'bg-primary-600 border-primary-600 text-white'
-                : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                ? 'bg-action border-action text-white'
+                : 'bg-white border-line text-ink hover:bg-canvas'
             }`}>
             {c.first_name} {c.last_name.charAt(0)}.
           </button>
         ))}
-        {children.length === 0 && <span className="text-sm text-gray-500">No active children.</span>}
+        {children.length === 0 && <span className="text-sm text-muted">No active children.</span>}
       </div>
 
       {/* Step 2: preset */}
-      <p className="text-xs font-medium uppercase tracking-wide text-gray-500 mb-2">2. Tap to log</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted mb-2">2. Tap to log</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {presets.map(p => (
           <div key={p.id} className="relative">
@@ -136,7 +136,7 @@ export const QuickLogBar: React.FC<Props> = ({ children, selectedChildId, onSele
           </div>
         ))}
       </div>
-      {!child && <p className="mt-2 text-sm text-gray-500">Select a child first.</p>}
+      {!child && <p className="mt-2 text-sm text-muted">Select a child first.</p>}
 
       {toast && (
         <div role="status" className={`mt-3 p-2.5 rounded-lg text-sm ${toast.kind === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
@@ -145,28 +145,28 @@ export const QuickLogBar: React.FC<Props> = ({ children, selectedChildId, onSele
       )}
 
       {managing && (
-        <div className="mt-5 pt-5 border-t border-gray-100">
+        <div className="mt-5 pt-5 border-t border-line">
           <form onSubmit={addPreset} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
             <input aria-label="Button label" placeholder="Button label, e.g. Sunscreen" value={draft.label}
               onChange={e => setDraft(d => ({ ...d, label: e.target.value }))}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+              className="border border-line rounded-lg px-3 py-2 text-sm" />
             <select aria-label="Activity type" value={draft.activity_type}
               onChange={e => setDraft(d => ({ ...d, activity_type: e.target.value }))}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+              className="border border-line rounded-lg px-3 py-2 text-sm">
               {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
             <input aria-label="Details" placeholder="Details (optional)" value={draft.description ?? ''}
               onChange={e => setDraft(d => ({ ...d, description: e.target.value }))}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm" />
+              className="border border-line rounded-lg px-3 py-2 text-sm" />
             <button type="submit" disabled={!draft.label.trim()}
-              className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium disabled:opacity-50">Add button</button>
+              className="px-4 py-2 rounded-lg bg-action text-white text-sm font-medium disabled:opacity-50">Add button</button>
           </form>
           {hidden.length > 0 && (
-            <div className="mt-4 text-sm text-gray-600">
+            <div className="mt-4 text-sm text-muted">
               Hidden:{' '}
               {hidden.map(p => (
                 <button key={p.id} type="button" onClick={async () => { await presetService.update(p.id, { is_active: true }); load(); }}
-                  className="mr-2 underline hover:text-gray-900">{p.label} (restore)</button>
+                  className="mr-2 underline hover:text-ink">{p.label} (restore)</button>
               ))}
             </div>
           )}

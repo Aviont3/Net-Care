@@ -20,14 +20,14 @@ export const PickupRecord: React.FC<{ childId: string }> = ({ childId }) => {
   if (!record || (record.passes.length === 0 && record.releases.length === 0)) return null;
 
   return (
-    <section aria-label="Signed pickups" className="border-t border-gray-200 pt-4">
-      <h3 className="font-semibold text-gray-900">Signed pickups</h3>
-      <ul className="divide-y divide-gray-100">
+    <section aria-label="Signed pickups" className="border-t border-line pt-4">
+      <h3 className="font-semibold text-ink">Signed pickups</h3>
+      <ul className="divide-y divide-line-soft">
         {record.passes.map(p => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
             <div>
-              <p className="font-medium text-gray-900">{p.person_name}{p.person_relationship && ` (${p.person_relationship})`}</p>
-              <p className="text-gray-600">{fmtDateRange(p.start_date, p.end_date)}. {STATUS[p.status]}{p.signed_by && ` by ${p.signed_by}`}</p>
+              <p className="font-medium text-ink">{p.person_name}{p.person_relationship && ` (${p.person_relationship})`}</p>
+              <p className="text-muted">{fmtDateRange(p.start_date, p.end_date)}. {STATUS[p.status]}{p.signed_by && ` by ${p.signed_by}`}</p>
               {record.releases.filter(r => r.pass_id === p.id).map(r => <Release key={r.date} r={r} />)}
             </div>
             {p.signed_by && <SignatureView strokes={p.signature_strokes} name={p.signed_by} />}
@@ -35,8 +35,8 @@ export const PickupRecord: React.FC<{ childId: string }> = ({ childId }) => {
         ))}
         {record.releases.filter(r => !r.pass_id).map(r => (
           <li key={r.date} className="py-3 text-sm">
-            <p className="font-medium text-gray-900">{r.person_name}</p>
-            <p className="text-gray-600">Written permission on paper: {r.paper_note}</p>
+            <p className="font-medium text-ink">{r.person_name}</p>
+            <p className="text-muted">Written permission on paper: {r.paper_note}</p>
             <Release r={r} />
           </li>
         ))}
@@ -46,7 +46,7 @@ export const PickupRecord: React.FC<{ childId: string }> = ({ childId }) => {
 };
 
 const Release: React.FC<{ r: PickupRelease }> = ({ r }) => (
-  <p className="text-gray-600">
+  <p className="text-muted">
     Left {fmtDateRange(r.date, r.date)} at {r.time}. {r.id_check === 'photo_id' ? 'Photo ID checked' : 'Known to staff'}
     {r.left_by && `. Left by: ${LEFT_BY[r.left_by].toLowerCase()}`}.
   </p>

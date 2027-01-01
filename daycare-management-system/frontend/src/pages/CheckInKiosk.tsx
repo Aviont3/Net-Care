@@ -168,21 +168,21 @@ export const CheckInKiosk: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-secondary-50 flex flex-col">
+    <div className="min-h-screen bg-canvas flex flex-col">
       {/* Header */}
-      <header className="bg-white shadow-sm">
+      <header className="bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-primary-900">
+              <h1 className="ui-page-title">
                 Netta's Bounce Around
               </h1>
-              <p className="text-sm text-gray-600 mt-1">Child Check-In/Out Station</p>
+              <p className="text-sm text-muted mt-1">Child Check-In/Out Station</p>
             </div>
             <button
               onClick={handleExitAttempt}
               aria-label="Exit kiosk"
-              className="p-2 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100"
+              className="p-2 text-faint hover:text-muted rounded-lg hover:bg-canvas"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -194,14 +194,14 @@ export const CheckInKiosk: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowScanner(true)}
-            className="mt-4 w-full py-4 rounded-xl bg-primary-600 text-white text-xl font-semibold shadow hover:bg-primary-700"
+            className="mt-4 w-full py-4 rounded-xl bg-action text-white text-xl font-semibold shadow hover:bg-action-hover"
           >
             Scan QR code
           </button>
           <button
             type="button"
             onClick={() => setPickup({})}
-            className="mt-3 w-full py-3 rounded-xl border border-primary-600 bg-white text-primary-700 text-lg font-semibold hover:bg-primary-50"
+            className="mt-3 w-full py-3 rounded-xl border border-action bg-white text-action text-lg font-semibold hover:bg-info-wash"
           >
             I have a pickup code
           </button>
@@ -210,7 +210,7 @@ export const CheckInKiosk: React.FC = () => {
           <div className="mt-4">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg className="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-5 w-5 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
               </div>
@@ -220,7 +220,7 @@ export const CheckInKiosk: React.FC = () => {
                 placeholder="Search for a child"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-lg"
+                className="block w-full pl-10 pr-3 py-3 border border-line rounded-lg leading-5 bg-white placeholder:text-faint focus:outline-none focus:placeholder:text-faint focus:ring-2 focus:ring-action focus:border-action text-lg"
               />
             </div>
           </div>
@@ -232,7 +232,7 @@ export const CheckInKiosk: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {loading ? (
             <div className="flex items-center justify-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-action"></div>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -242,12 +242,12 @@ export const CheckInKiosk: React.FC = () => {
                 onClick={() => handleChildClick(child)}
                 disabled={child.picked_up}
                 className={`
-                  relative p-6 rounded-xl shadow-lg transition-all duration-200 transform hover:scale-105
+                  relative p-6 rounded-card border-2 border-line transition-colors
                   ${child.is_checked_in
-                    ? 'bg-green-500 text-white'
+                    ? 'bg-success text-white'
                     : child.picked_up
-                      ? 'bg-gray-100 text-gray-600'
-                      : 'bg-white text-gray-900 hover:shadow-xl'
+                      ? 'bg-canvas text-muted'
+                      : 'bg-white text-ink hover:border-peach'
                   }
                 `}
               >
@@ -255,14 +255,14 @@ export const CheckInKiosk: React.FC = () => {
                 <div className="absolute top-2 right-2">
                   <div className={`
                     w-3 h-3 rounded-full
-                    ${child.is_checked_in ? 'bg-white' : 'bg-gray-300'}
+                    ${child.is_checked_in ? 'bg-white' : 'bg-line'}
                   `} />
                 </div>
 
                 {/* Avatar */}
                 <div className={`
                   w-20 h-20 mx-auto rounded-full flex items-center justify-center text-2xl font-bold mb-3
-                  ${child.is_checked_in ? 'bg-green-600' : 'bg-primary-500 text-white'}
+                  ${child.is_checked_in ? 'bg-success-wash text-success' : 'bg-sky text-white'}
                 `}>
                   {getInitials(child.first_name, child.last_name)}
                 </div>
@@ -271,7 +271,7 @@ export const CheckInKiosk: React.FC = () => {
                 <div className="text-center">
                   <p className="font-semibold text-lg">{child.first_name}</p>
                   <p className="font-semibold text-lg">{child.last_name}</p>
-                  <p className={`text-sm mt-2 ${child.is_checked_in ? 'text-green-100' : 'text-gray-500'}`}>
+                  <p className={`text-sm mt-2 ${child.is_checked_in ? 'text-white' : 'text-muted'}`}>
                     {child.is_checked_in ? 'Checked In' : child.picked_up ? 'Picked up' : 'Tap to Check In'}
                   </p>
                 </div>
@@ -283,17 +283,17 @@ export const CheckInKiosk: React.FC = () => {
           {loadError && (
             <div role="alert" className="py-12 text-center">
               <p className="text-lg text-red-700">{loadError}</p>
-              <button type="button" onClick={() => { setLoading(true); fetchData(); }} className="mt-4 rounded-lg bg-primary-600 px-6 py-3 text-lg font-semibold text-white">Try again</button>
+              <button type="button" onClick={() => { setLoading(true); fetchData(); }} className="mt-4 rounded-lg bg-action px-6 py-3 text-lg font-semibold text-white">Try again</button>
             </div>
           )}
 
           {!loading && !loadError && filteredChildren.length === 0 && (
             <div className="text-center py-12">
-              <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="mx-auto h-12 w-12 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
               </svg>
-              <h3 className="mt-2 text-sm font-medium text-gray-900">No children found</h3>
-              <p className="mt-1 text-sm text-gray-500">Try a different search term.</p>
+              <h3 className="mt-2 text-sm font-medium text-ink">No children found</h3>
+              <p className="mt-1 text-sm text-muted">Try a different search term.</p>
             </div>
           )}
         </div>
@@ -304,10 +304,10 @@ export const CheckInKiosk: React.FC = () => {
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Confirm">
           <div className="modal-panel max-w-md">
             <div className="p-6">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">
+              <h3 className="text-lg font-medium text-ink mb-4">
                 Confirm Check-In
               </h3>
-              <p className="text-sm text-gray-500 mb-6">
+              <p className="text-sm text-muted mb-6">
                 Check in{' '}
                 <span className="font-semibold">{selectedChild.first_name} {selectedChild.last_name}</span>?
               </p>
@@ -318,14 +318,14 @@ export const CheckInKiosk: React.FC = () => {
                     setShowConfirmModal(false);
                     setSelectedChild(null);
                   }}
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                  className="flex-1 px-4 py-2 border border-line rounded-md text-sm font-medium text-ink bg-white hover:bg-canvas"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleCheckIn}
                   disabled={saving}
-                  className="disabled:opacity-50 flex-1 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700"
+                  className="disabled:opacity-50 flex-1 px-4 py-2 rounded-md text-sm font-medium text-white bg-green-600 hover:bg-green-700"
                 >
                   Check In
                 </button>
@@ -338,15 +338,15 @@ export const CheckInKiosk: React.FC = () => {
       {/* Exit password modal */}
       {showExitModal && (
         <div className="fixed inset-0 bg-gray-600 bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+          <div className="bg-white rounded-lg max-w-md w-full mx-4">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-medium text-gray-900">
+                <h3 className="text-lg font-medium text-ink">
                   Enter your password to exit
                 </h3>
                 <button
                   onClick={() => setShowExitModal(false)}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-faint hover:text-muted"
                 >
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -356,7 +356,7 @@ export const CheckInKiosk: React.FC = () => {
 
               <form onSubmit={handlePasscodeSubmit}>
                 <div className="mb-4">
-                  <label htmlFor="passcode" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="passcode" className="block text-sm font-medium text-ink mb-2">
                     {user ? `Password for ${user.email}` : 'Password'}
                   </label>
                   <input
@@ -367,7 +367,7 @@ export const CheckInKiosk: React.FC = () => {
                       setPasscode(e.target.value);
                       setPasscodeError('');
                     }}
-                    className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-lg"
+                    className="block w-full px-3 py-2 border border-line rounded-md focus:outline-none focus:ring-action focus:border-action text-lg"
                     autoComplete="off"
                     required
                     autoFocus
@@ -381,21 +381,21 @@ export const CheckInKiosk: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowExitModal(false)}
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                    className="flex-1 px-4 py-2 border border-line rounded-md text-sm font-medium text-ink bg-white hover:bg-canvas"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={unlocking}
-                    className="flex-1 px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-60"
+                    className="flex-1 px-4 py-2 border border-transparent rounded-md text-sm font-medium text-white bg-action hover:bg-action-hover disabled:opacity-60"
                   >
                     Exit Kiosk
                   </button>
                 </div>
               </form>
 
-              <p className="mt-4 text-xs text-gray-500 text-center">
+              <p className="mt-4 text-xs text-muted text-center">
                 Use the password of the person signed in on this tablet.
               </p>
             </div>
