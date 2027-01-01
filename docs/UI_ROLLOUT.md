@@ -108,6 +108,8 @@ Unused leftovers (`DashboardPage`, `DashboardLayout`, `PlaceholderPage`) are not
 
 ## Phase 4 — Health and safety
 
+**Status:** delivered in the phase 4 PR.
+
 **Scope:** `/medications`, `/incidents`, `/compliance`, `/licensing-report`.
 
 **Acceptance**

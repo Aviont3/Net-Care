@@ -166,25 +166,25 @@ export const MedicationsPage: React.FC = () => {
   return (
     <AdminLayout>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Medications</h1>
-        <p className="mt-1 text-gray-600">Manage authorizations and track every dose administered.</p>
+        <h1 className="ui-page-title">Medications</h1>
+        <p className="mt-1 text-muted">Manage authorizations and track every dose administered.</p>
       </div>
 
       {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">{error}</div>}
       {success && <div className="mb-4 p-3 bg-green-50 border border-green-200 text-green-700 rounded-lg text-sm">{success}</div>}
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 mb-6 gap-1">
+      <div className="flex border-b border-line mb-6 gap-1">
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${tab === t.id ? 'bg-white border border-b-white border-gray-200 text-primary-600 -mb-px' : 'text-gray-500 hover:text-gray-700'}`}>
+            className={`px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${tab === t.id ? 'bg-white border border-b-white border-line text-action -mb-px' : 'text-muted hover:text-ink'}`}>
             {t.label}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <div className="p-12 text-center text-gray-500">Loading...</div>
+        <div className="p-12 text-center text-muted">Loading...</div>
       ) : (
         <>
           {/* ── AUTHORIZATIONS TAB ── */}
@@ -192,67 +192,67 @@ export const MedicationsPage: React.FC = () => {
             <div>
               <div className="flex justify-end mb-4">
                 <button onClick={() => setShowAuthForm(v => !v)}
-                  className="px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors">
+                  className="px-4 py-2 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover transition-colors">
                   {showAuthForm ? 'Cancel' : '+ Add Authorization'}
                 </button>
               </div>
 
               {showAuthForm && (
-                <form onSubmit={submitAuthorization} className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-                  <h3 className="text-base font-semibold text-gray-900 mb-4">New Medication Authorization</h3>
+                <form onSubmit={submitAuthorization} className="bg-white rounded-xl border border-line p-6 mb-6">
+                  <h3 className="text-base font-semibold text-ink mb-4">New Medication Authorization</h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div>
-                      <label htmlFor="f-child-id" className="block text-sm font-medium text-gray-700 mb-1">Child *</label>
+                      <label htmlFor="f-child-id" className="block text-sm font-medium text-ink mb-1">Child *</label>
                       <select id="f-child-id" name="child_id" value={authForm.child_id} onChange={handleAuthChange}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                         <option value="">Select child...</option>
                         {children.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="f-medication-name" className="block text-sm font-medium text-gray-700 mb-1">Medication Name *</label>
+                      <label htmlFor="f-medication-name" className="block text-sm font-medium text-ink mb-1">Medication Name *</label>
                       <input id="f-medication-name" type="text" name="medication_name" value={authForm.medication_name} onChange={handleAuthChange}
                         placeholder="e.g. Amoxicillin"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                     </div>
                     <div>
-                      <label htmlFor="f-dosage" className="block text-sm font-medium text-gray-700 mb-1">Dosage *</label>
+                      <label htmlFor="f-dosage" className="block text-sm font-medium text-ink mb-1">Dosage *</label>
                       <input id="f-dosage" type="text" name="dosage" value={authForm.dosage} onChange={handleAuthChange}
                         placeholder="e.g. 250mg"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                     </div>
                     <div>
-                      <label htmlFor="f-frequency" className="block text-sm font-medium text-gray-700 mb-1">Frequency *</label>
+                      <label htmlFor="f-frequency" className="block text-sm font-medium text-ink mb-1">Frequency *</label>
                       <input id="f-frequency" type="text" name="frequency" value={authForm.frequency} onChange={handleAuthChange}
                         placeholder="e.g. Twice daily"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                     </div>
                     <div>
-                      <label htmlFor="f-start-date" className="block text-sm font-medium text-gray-700 mb-1">Start Date *</label>
+                      <label htmlFor="f-start-date" className="block text-sm font-medium text-ink mb-1">Start Date *</label>
                       <input id="f-start-date" type="date" name="start_date" value={authForm.start_date} onChange={handleAuthChange}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                     </div>
                     <div>
-                      <label htmlFor="f-end-date" className="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                      <label htmlFor="f-end-date" className="block text-sm font-medium text-ink mb-1">End Date</label>
                       <input id="f-end-date" type="date" name="end_date" value={authForm.end_date} onChange={handleAuthChange}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                     </div>
                     <div>
-                      <label htmlFor="f-prescribing-doctor" className="block text-sm font-medium text-gray-700 mb-1">Prescribing Doctor</label>
+                      <label htmlFor="f-prescribing-doctor" className="block text-sm font-medium text-ink mb-1">Prescribing Doctor</label>
                       <input id="f-prescribing-doctor" type="text" name="prescribing_doctor" value={authForm.prescribing_doctor} onChange={handleAuthChange}
                         placeholder="Dr. Smith"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                     </div>
                     <div className="sm:col-span-2">
-                      <label htmlFor="f-administration-instructions" className="block text-sm font-medium text-gray-700 mb-1">Administration Instructions *</label>
+                      <label htmlFor="f-administration-instructions" className="block text-sm font-medium text-ink mb-1">Administration Instructions *</label>
                       <input id="f-administration-instructions" type="text" name="administration_instructions" value={authForm.administration_instructions} onChange={handleAuthChange}
                         placeholder="e.g. Give with food at 12pm"
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                     </div>
                   </div>
                   <div className="flex justify-end mt-4">
                     <button type="submit" disabled={submitting}
-                      className="px-5 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
+                      className="px-5 py-2 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 transition-colors">
                       {submitting ? 'Saving...' : 'Save Authorization'}
                     </button>
                   </div>
@@ -260,7 +260,7 @@ export const MedicationsPage: React.FC = () => {
               )}
 
               {authorizations.length === 0 ? (
-                <div className="p-12 text-center text-gray-500">No medication authorizations on file.</div>
+                <div className="p-12 text-center text-muted">No medication authorizations on file.</div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {authorizations.map(auth => {
@@ -269,14 +269,14 @@ export const MedicationsPage: React.FC = () => {
                       <div key={auth.id} className={`rounded-xl border p-4 ${STATUS_STYLES[status]}`}>
                         <div className="flex items-start justify-between mb-2">
                           <div>
-                            <p className="font-semibold text-gray-900">{auth.medication_name}</p>
-                            <p className="text-sm text-gray-600">{childName(auth.child_id)}</p>
+                            <p className="font-semibold text-ink">{auth.medication_name}</p>
+                            <p className="text-sm text-muted">{childName(auth.child_id)}</p>
                           </div>
                           <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${STATUS_BADGE[status]}`}>
                             {status === 'expiring' ? 'Expiring soon' : status}
                           </span>
                         </div>
-                        <dl className="text-sm space-y-1 text-gray-700">
+                        <dl className="text-sm space-y-1 text-ink">
                           <div><span className="font-medium">Dosage:</span> {auth.dosage}</div>
                           <div><span className="font-medium">Frequency:</span> {auth.frequency}</div>
                           <div><span className="font-medium">Instructions:</span> {auth.administration_instructions}</div>
@@ -285,7 +285,7 @@ export const MedicationsPage: React.FC = () => {
                         </dl>
                         {status !== 'expired' && (
                           <button onClick={() => startLogDose(auth)}
-                            className="mt-3 w-full py-1.5 text-sm font-medium text-primary-600 border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors">
+                            className="mt-3 w-full py-1.5 text-sm font-medium text-action border border-primary-300 rounded-lg hover:bg-primary-50 transition-colors">
                             Log Dose
                           </button>
                         )}
@@ -300,12 +300,12 @@ export const MedicationsPage: React.FC = () => {
           {/* ── LOG DOSE TAB ── */}
           {tab === 'log' && (
             <div className="max-w-lg">
-              <form onSubmit={submitLog} className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4">
-                <h2 className="text-lg font-semibold text-gray-900">Log Dose</h2>
+              <form onSubmit={submitLog} className="bg-white rounded-xl border border-line p-6 space-y-4">
+                <h2 className="text-lg font-semibold text-ink">Log Dose</h2>
                 <div>
-                  <label htmlFor="f-authorization-id" className="block text-sm font-medium text-gray-700 mb-1">Medication *</label>
+                  <label htmlFor="f-authorization-id" className="block text-sm font-medium text-ink mb-1">Medication *</label>
                   <select id="f-authorization-id" name="authorization_id" value={logForm.authorization_id} onChange={handleLogChange}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                     <option value="">Select medication...</option>
                     {authorizations.filter(a => authStatus(a) !== 'expired').map(a => (
                       <option key={a.id} value={a.id}>{childName(a.child_id)} — {a.medication_name} ({a.dosage})</option>
@@ -313,31 +313,31 @@ export const MedicationsPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="f-dosage-given" className="block text-sm font-medium text-gray-700 mb-1">Dosage Given *</label>
+                  <label htmlFor="f-dosage-given" className="block text-sm font-medium text-ink mb-1">Dosage Given *</label>
                   <input id="f-dosage-given" type="text" name="dosage_given" value={logForm.dosage_given} onChange={handleLogChange}
                     placeholder="e.g. 250mg"
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                    className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="f-administration-date" className="block text-sm font-medium text-gray-700 mb-1">Date *</label>
+                    <label htmlFor="f-administration-date" className="block text-sm font-medium text-ink mb-1">Date *</label>
                     <input id="f-administration-date" type="date" name="administration_date" value={logForm.administration_date} onChange={handleLogChange}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                      className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                   </div>
                   <div>
-                    <label htmlFor="f-administration-time" className="block text-sm font-medium text-gray-700 mb-1">Time *</label>
+                    <label htmlFor="f-administration-time" className="block text-sm font-medium text-ink mb-1">Time *</label>
                     <input id="f-administration-time" type="time" name="administration_time" value={logForm.administration_time} onChange={handleLogChange}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                      className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                   </div>
                 </div>
                 <div>
-                  <label htmlFor="f-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                  <label htmlFor="f-notes" className="block text-sm font-medium text-ink mb-1">Notes</label>
                   <textarea id="f-notes" name="notes" value={logForm.notes} onChange={handleLogChange} rows={2}
                     placeholder="Any observations..."
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+                    className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-action resize-none" />
                 </div>
                 <button type="submit" disabled={submitting}
-                  className="w-full py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
+                  className="w-full py-2 bg-action text-white text-sm font-medium rounded-lg hover:bg-action-hover disabled:opacity-50 transition-colors">
                   {submitting ? 'Logging...' : 'Log Dose'}
                 </button>
               </form>
@@ -346,47 +346,47 @@ export const MedicationsPage: React.FC = () => {
 
           {/* ── HISTORY TAB ── */}
           {tab === 'history' && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-              <div className="px-6 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-                <h2 className="text-lg font-semibold text-gray-900">
+            <div className="ui-card">
+              <div className="px-6 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+                <h2 className="text-lg font-semibold text-ink">
                   Administration History
-                  <span className="ml-2 text-sm font-normal text-gray-500">({filteredLogs.length})</span>
+                  <span className="ml-2 text-sm font-normal text-muted">({filteredLogs.length})</span>
                 </h2>
                 <div className="flex gap-2 flex-wrap">
                   <select value={filterChild} onChange={e => setFilterChild(e.target.value)}
-                    className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    className="border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action">
                     <option value="">All children</option>
                     {children.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
                   </select>
                   <input type="date" value={filterDate} onChange={e => setFilterDate(e.target.value)}
-                    className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                    className="border border-line rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-action" />
                   {(filterChild || filterDate) && (
                     <button onClick={() => { setFilterChild(''); setFilterDate(''); }}
-                      className="text-sm text-gray-500 hover:text-gray-700 px-2">Clear</button>
+                      className="text-sm text-muted hover:text-ink px-2">Clear</button>
                   )}
                 </div>
               </div>
               {filteredLogs.length === 0 ? (
-                <div className="p-12 text-center text-gray-500">No administration records found.</div>
+                <div className="p-12 text-center text-muted">No administration records found.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 border-b border-gray-100">
+                    <thead className="bg-canvas border-b border-line">
                       <tr>
                         {['Date', 'Time', 'Child', 'Medication', 'Dosage Given', 'Notes'].map(h => (
-                          <th key={h} className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{h}</th>
+                          <th key={h} className="px-4 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {filteredLogs.map(log => (
-                        <tr key={log.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-gray-900">{fmtDay(log.administration_date)}</td>
-                          <td className="px-4 py-3 text-gray-700">{formatTime(log.administration_time)}</td>
-                          <td className="px-4 py-3 font-medium text-gray-900">{childName(log.child_id)}</td>
-                          <td className="px-4 py-3 text-gray-700">{authName(log.authorization_id)}</td>
-                          <td className="px-4 py-3 text-gray-700">{log.dosage_given}</td>
-                          <td className="px-4 py-3 text-gray-500">{log.notes ?? '—'}</td>
+                        <tr key={log.id} className="hover:bg-canvas">
+                          <td className="px-4 py-3 text-ink">{fmtDay(log.administration_date)}</td>
+                          <td className="px-4 py-3 text-ink">{formatTime(log.administration_time)}</td>
+                          <td className="px-4 py-3 font-medium text-ink">{childName(log.child_id)}</td>
+                          <td className="px-4 py-3 text-ink">{authName(log.authorization_id)}</td>
+                          <td className="px-4 py-3 text-ink">{log.dosage_given}</td>
+                          <td className="px-4 py-3 text-muted">{log.notes ?? '—'}</td>
                         </tr>
                       ))}
                     </tbody>
