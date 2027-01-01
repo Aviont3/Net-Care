@@ -286,6 +286,7 @@ async def child_passes(child_id: UUID, db: Session = Depends(get_db)):
             "left_by": a.pickup_left_by,
             "pass_id": str(a.pickup_pass_id) if a.pickup_pass_id else None,
             "paper_note": a.pickup_override_reason,
+            "attendance_id": str(a.id),
         } for a in releases],
     }
 

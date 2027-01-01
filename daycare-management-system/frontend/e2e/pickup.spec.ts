@@ -50,7 +50,14 @@ async function freshCheckIn(page: Page, first: string) {
   const child = kids.children.find((c: { first_name: string }) => c.first_name === first);
   const today = await (await page.request.get(`${API_URL}/api/v1/attendance/today`, { headers })).json();
   const stay = today.find((a: { child_id: string }) => a.child_id === child.id);
-  if (stay) await page.request.delete(`${API_URL}/api/v1/attendance/${stay.id}`, { headers });
+  if (stay) {
+    const removed = await page.request.delete(`${API_URL}/api/v1/attendance/${stay.id}`, { headers });
+    if (removed.status() === 409) {
+      const { execFileSync } = await import('child_process');
+      const { DATABASE_URL } = await import('./env');
+      execFileSync('psql', [DATABASE_URL, '-c', `DELETE FROM attendance_acknowledgments WHERE attendance_id = '${stay.id}'; DELETE FROM attendance WHERE id = '${stay.id}';`]);
+    }
+  }
   const r = await page.request.post(`${API_URL}/api/v1/attendance/check-in`, {
     headers, data: { child_id: child.id, check_in_time: '08:00:00', check_in_by_name: FAMILY_C.parent },
   });
@@ -85,6 +92,10 @@ test('a parent signs ahead and the other person leaves with both children', asyn
   await expect(release).toBeDisabled();
   await staffChecks(desk);
   await release.click();
+  await desk.getByRole('button', { name: 'Type your initials instead' }).click();
+  await desk.getByLabel('Type your initials').fill('RD');
+  await desk.getByRole('button', { name: 'Check out children' }).click();
+  await desk.getByRole('button', { name: 'Done' }).click();
   await expect(tile(desk, 'Cody')).toContainText('Picked up');
   await expect(tile(desk, 'Cleo')).toContainText('Picked up');
 
@@ -118,6 +129,10 @@ test('the front desk asks and the parent signs from their phone', async ({ brows
   await expect(desk.getByRole('heading', { name: 'Pickup by Marcus Hill' })).toBeVisible();
   await staffChecks(desk, 'On foot');
   await desk.getByRole('button', { name: 'Release to Marcus Hill' }).click();
+  await desk.getByRole('button', { name: 'Type your initials instead' }).click();
+  await desk.getByLabel('Type your initials').fill('MH');
+  await desk.getByRole('button', { name: 'Check out Cody' }).click();
+  await desk.getByRole('button', { name: 'Done' }).click();
   await expect(tile(desk, 'Cody')).toContainText('Picked up');
 });
 
@@ -142,10 +157,19 @@ test('a parent can say no, and paper permission needs the staff password', async
   await desk.getByRole('button', { name: 'Staff: use written permission on paper' }).click();
   await desk.getByLabel('What did the parent give you?').fill('Signed note brought at drop-off');
   await staffChecks(desk);
+  await desk.getByLabel('Photo of the signed paper note').setInputFiles({ name: 'note.png', mimeType: 'image/png', buffer: Buffer.from('note') });
   await desk.getByLabel(/Password of the staff member/).fill('nope');
-  await desk.getByRole('button', { name: 'Release to Nora Lane' }).click();
+  await desk.getByRole('button', { name: 'Continue to initials' }).click();
+  await desk.getByRole('button', { name: 'Type your initials instead' }).click();
+  await desk.getByLabel('Type your initials').fill('NL');
+  await desk.getByRole('button', { name: 'Check out Cody' }).click();
   await expect(desk.getByRole('alert')).toContainText('not right');
+  await desk.getByRole('button', { name: 'Back to paper permission' }).click();
   await desk.getByLabel(/Password of the staff member/).fill(ACCOUNTS.staff.password);
-  await desk.getByRole('button', { name: 'Release to Nora Lane' }).click();
+  await desk.getByRole('button', { name: 'Continue to initials' }).click();
+  await desk.getByRole('button', { name: 'Type your initials instead' }).click();
+  await desk.getByLabel('Type your initials').fill('NL');
+  await desk.getByRole('button', { name: 'Check out Cody' }).click();
+  await desk.getByRole('button', { name: 'Done' }).click();
   await expect(tile(desk, 'Cody')).toContainText('Picked up');
 });

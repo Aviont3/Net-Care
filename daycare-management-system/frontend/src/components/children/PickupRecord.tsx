@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { SignatureView } from '@/components/pickup/Signature';
 import { fmtDateRange } from '@/services/familyCommsService';
 import { LEFT_BY, pickupService, type DeskPass, type PickupRelease } from '@/services/pickupService';
+import { apiRequest } from '@/services/api';
 
 const STATUS: Record<DeskPass['status'], string> = {
   requested: 'Waiting for a parent', approved: 'Signed', declined: 'Parent said no', cancelled: 'Cancelled', expired: 'Never signed',
@@ -45,9 +46,19 @@ export const PickupRecord: React.FC<{ childId: string }> = ({ childId }) => {
   );
 };
 
-const Release: React.FC<{ r: PickupRelease }> = ({ r }) => (
-  <p className="text-muted">
-    Left {fmtDateRange(r.date, r.date)} at {r.time}. {r.id_check === 'photo_id' ? 'Photo ID checked' : 'Known to staff'}
-    {r.left_by && `. Left by: ${LEFT_BY[r.left_by].toLowerCase()}`}.
-  </p>
-);
+const Release: React.FC<{ r: PickupRelease }> = ({ r }) => {
+  const [initials, setInitials] = useState<string>('');
+  useEffect(() => {
+    if (!r.attendance_id) return;
+    apiRequest<{ method: string; typed_initials: string | null }>({ method: 'GET', url: `/api/v1/attendance/${r.attendance_id}/acknowledgment` })
+      .then(row => setInitials(row.method === 'typed' ? `Initials: ${row.typed_initials}` : row.method === 'drawn' ? 'Initials: drawn' : 'Staff recorded — pickup person did not initial'))
+      .catch(() => setInitials(''));
+  }, [r.attendance_id]);
+  return (
+    <p className="text-muted">
+      Left {fmtDateRange(r.date, r.date)} at {r.time}. {r.id_check === 'photo_id' ? 'Photo ID checked' : 'Known to staff'}
+      {r.left_by && `. Left by: ${LEFT_BY[r.left_by].toLowerCase()}`}.
+      {initials && ` ${initials}.`}
+    </p>
+  );
+};

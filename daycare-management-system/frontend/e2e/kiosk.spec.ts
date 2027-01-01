@@ -27,6 +27,10 @@ test('manual check-in and check-out from the kiosk', async ({ page }) => {
   await childTile(page, FAMILY_A.child.first).click();
   await page.getByRole('dialog', { name: `Who is picking up ${FAMILY_A.child.first}?` })
     .getByRole('button', { name: FAMILY_A.parent }).click();
+  await page.getByRole('button', { name: 'Type your initials instead' }).click();
+  await page.getByLabel('Type your initials').fill('AP');
+  await page.getByRole('button', { name: `Check out ${FAMILY_A.child.first}` }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   // The server allows one visit a day, so the tile can't be tapped again.
   await expect(childTile(page, FAMILY_A.child.first)).toContainText('Picked up');
   await expect(childTile(page, FAMILY_A.child.first)).toBeDisabled();
@@ -70,6 +74,9 @@ test('QR check-in: scanning a family code checks the child in and out', async ({
   await expect(dialog.getByRole('button', { name: 'Check out' })).toBeVisible();
 
   await dialog.getByRole('button', { name: 'Check out' }).click();
+  await dialog.getByRole('button', { name: 'Type your initials instead' }).click();
+  await dialog.getByLabel('Type your initials').fill('QR');
+  await dialog.getByRole('button', { name: /Check out / }).click();
   await expect(dialog.getByRole('button', { name: 'Picked up' })).toBeDisabled();
 
   await dialog.getByRole('button', { name: 'Done' }).click();
