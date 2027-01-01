@@ -15,27 +15,27 @@ const dollars = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 const PlanCard: React.FC<{ plan: Plan }> = ({ plan }) => {
   const founding = FOUNDING_OFFER.enabled && FOUNDING_OFFER.plan === plan.id;
   return (
-    <div className={`relative flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.highlight ? 'border-primary-600 ring-1 ring-primary-600' : 'border-gray-200'}`}>
+    <div className={`relative flex flex-col rounded-2xl border bg-white p-6  ${plan.highlight ? 'border-primary-600 ring-1 ring-primary-600' : 'border-line'}`}>
       {plan.highlight && (
-        <span className="absolute -top-3 left-6 rounded-full bg-primary-600 px-3 py-0.5 text-xs font-semibold text-white">Most popular</span>
+        <span className="absolute -top-3 left-6 rounded-full bg-action px-3 py-0.5 text-xs font-semibold text-white">Most popular</span>
       )}
-      <h2 className="text-xl font-bold text-gray-900">{plan.name}</h2>
-      <p className="mt-1 text-sm text-gray-600">{plan.audience}</p>
+      <h2 className="text-xl font-bold text-ink">{plan.name}</h2>
+      <p className="mt-1 text-sm text-muted">{plan.audience}</p>
 
       <div className="mt-5">
         {plan.monthly === null ? (
-          <p className="text-3xl font-bold text-gray-900">Let's talk</p>
+          <p className="text-3xl font-bold text-ink">Let's talk</p>
         ) : (
           <>
             <p>
-              <span className="text-4xl font-bold text-gray-900">{dollars(plan.monthly)}</span>
-              <span className="text-gray-600"> / month</span>
+              <span className="text-4xl font-bold text-ink">{dollars(plan.monthly)}</span>
+              <span className="text-muted"> / month</span>
             </p>
-            <p className="mt-1 text-sm text-gray-600">
+            <p className="mt-1 text-sm text-muted">
               {plan.includedChildren !== null && `Up to ${plan.includedChildren} children`}
               {plan.perExtraChild !== null && `, then ${dollars(plan.perExtraChild)} per child`}
             </p>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-muted">
               or {dollars(plan.monthly * YEARLY_MONTHS_CHARGED)} / year ({12 - YEARLY_MONTHS_CHARGED} months free)
             </p>
           </>
@@ -49,17 +49,17 @@ const PlanCard: React.FC<{ plan: Plan }> = ({ plan }) => {
         </p>
       )}
 
-      <ul className="mt-5 flex-1 space-y-2 text-sm text-gray-700">
+      <ul className="mt-5 flex-1 space-y-2 text-sm text-ink">
         {plan.features.map(f => (
           <li key={f} className="flex gap-2">
-            <span className="text-primary-600" aria-hidden>✓</span>
+            <span className="text-action" aria-hidden>✓</span>
             <span>{f}</span>
           </li>
         ))}
       </ul>
 
       <Link to={plan.monthly === null ? '/start-trial?plan=multisite' : `/start-trial?plan=${plan.id}`}
-        className={`mt-6 block rounded-lg px-4 py-2.5 text-center text-sm font-semibold ${plan.highlight ? 'bg-primary-600 text-white hover:bg-primary-700' : 'border border-primary-600 text-primary-700 hover:bg-primary-50'}`}>
+        className={`mt-6 block rounded-lg px-4 py-2.5 text-center text-sm font-semibold ${plan.highlight ? 'bg-action text-white hover:bg-action-hover' : 'border border-primary-600 text-primary-700 hover:bg-primary-50'}`}>
         {plan.monthly === null ? 'Contact us' : `Start ${TRIAL_DAYS}-day free trial`}
       </Link>
     </div>
@@ -76,16 +76,16 @@ const FAQ = [
 ];
 
 export const PricingPage: React.FC = () => (
-  <div className="min-h-screen bg-gray-50">
+  <div className="min-h-screen bg-canvas">
     <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-      <span className="text-lg font-bold text-gray-900">Net Care</span>
-      <Link to="/login" className="text-sm font-medium text-primary-600 hover:text-primary-700">Sign in</Link>
+      <span className="text-lg font-bold text-ink">Net Care</span>
+      <Link to="/login" className="text-sm font-medium text-action hover:text-primary-700">Sign in</Link>
     </header>
 
     <main className="mx-auto max-w-6xl px-6 pb-16">
       <div className="mx-auto max-w-2xl text-center">
-        <h1 className="text-4xl font-bold tracking-tight text-gray-900">Simple prices, on the website</h1>
-        <p className="mt-4 text-lg text-gray-600">
+        <h1 className="text-4xl font-bold tracking-tight text-ink">Simple prices, on the website</h1>
+        <p className="mt-4 text-lg text-muted">
           The childcare app that files your food claim. Every feature is in every plan, with no demo call needed to see a price.
         </p>
       </div>
@@ -95,18 +95,18 @@ export const PricingPage: React.FC = () => (
       </div>
 
       <section className="mx-auto mt-16 max-w-3xl">
-        <h2 className="text-2xl font-bold text-gray-900">Questions</h2>
+        <h2 className="text-2xl font-bold text-ink">Questions</h2>
         <dl className="mt-6 divide-y divide-gray-200">
           {FAQ.map(item => (
             <div key={item.q} className="py-4">
-              <dt className="font-medium text-gray-900">{item.q}</dt>
-              <dd className="mt-1 text-sm text-gray-600">{item.a}</dd>
+              <dt className="font-medium text-ink">{item.q}</dt>
+              <dd className="mt-1 text-sm text-muted">{item.a}</dd>
             </div>
           ))}
         </dl>
       </section>
     </main>
-    <footer className="border-t border-gray-200 bg-white py-6">
+    <footer className="border-t border-line bg-white py-6">
       <LegalLinks />
     </footer>
   </div>

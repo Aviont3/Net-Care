@@ -44,23 +44,23 @@ export const LoginPage: React.FC = () => {
         )}
         {error && <p role="alert" className="rounded-md bg-red-50 p-4 text-sm font-medium text-red-800">{error}</p>}
         <div>
-          <label htmlFor="username" className="mb-2 block text-sm font-medium text-gray-700">Email Address</label>
-          <input id="username" name="username" type="email" autoComplete="username" required className="input"
+          <label htmlFor="username" className="mb-2 block text-sm font-medium text-ink">Email Address</label>
+          <input id="username" name="username" type="email" autoComplete="username" required className="ui-input"
             value={email} onChange={e => { setEmail(e.target.value); setError(''); }} />
         </div>
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label htmlFor="password" className="text-sm font-medium text-gray-700">Password</label>
-            <Link to="/forgot-password" className="text-sm font-medium text-primary-600 hover:underline">Forgot password?</Link>
+            <label htmlFor="password" className="text-sm font-medium text-ink">Password</label>
+            <Link to="/forgot-password" className="ui-link text-sm">Forgot password?</Link>
           </div>
-          <input id="password" name="password" type="password" autoComplete="current-password" required className="input"
+          <input id="password" name="password" type="password" autoComplete="current-password" required className="ui-input"
             value={password} onChange={e => { setPassword(e.target.value); setError(''); }} />
         </div>
-        <button type="submit" disabled={loading} className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="submit" disabled={loading} className="ui-btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50">
           {loading ? 'Signing in…' : 'Sign in'}
         </button>
-        <p className="text-center text-sm text-gray-600">
-          No account yet? <Link to="/register" className="font-medium text-primary-600 hover:underline">How to get one</Link>
+        <p className="text-center text-sm text-muted">
+          No account yet? <Link to="/register" className="ui-link">How to get one</Link>
         </p>
       </form>
     </AuthCard>

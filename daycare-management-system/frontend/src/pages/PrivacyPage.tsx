@@ -107,9 +107,9 @@ export const PrivacyPage: React.FC = () => (
           valid court order. Child care providers are also mandated reporters under Illinois law.
         </li>
       </ul>
-      <div className="overflow-hidden rounded-lg border border-gray-200">
+      <div className="overflow-hidden rounded-lg border border-line">
         <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 text-gray-900">
+          <thead className="bg-canvas text-ink">
             <tr><th className="px-4 py-2 font-medium">Service provider</th><th className="px-4 py-2 font-medium">What it does</th></tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
@@ -166,7 +166,7 @@ export const PrivacyPage: React.FC = () => (
     <Section id="changes" title="9. Changes">
       <p>
         We will post any update here and email providers at least 30 days before a material change. See also our{' '}
-        <Link to="/terms" className="text-primary-600 underline">Terms of Service</Link>.
+        <Link to="/terms" className="text-action underline">Terms of Service</Link>.
       </p>
     </Section>
 
