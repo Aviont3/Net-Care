@@ -29,15 +29,15 @@ const Row: React.FC<{ check: ReadinessCheck }> = ({ check }) => {
           {icon.mark}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-gray-900">{check.label}</p>
-          <p className="text-sm text-gray-600">{check.detail}</p>
+          <p className="text-sm font-medium text-ink">{check.label}</p>
+          <p className="text-sm text-muted">{check.detail}</p>
           {hasItems && (
-            <button type="button" onClick={() => setOpen(o => !o)} className="mt-1 text-xs font-medium text-primary-600 hover:underline print:hidden">
+            <button type="button" onClick={() => setOpen(o => !o)} className="mt-1 text-xs font-medium text-action hover:underline print:hidden">
               {open ? 'Hide' : `Show ${check.count > check.items.length ? `first ${check.items.length} of ${check.count}` : check.count}`}
             </button>
           )}
           {hasItems && (
-            <ul className={`mt-2 space-y-1 text-xs text-gray-700 ${open ? '' : 'hidden print:block'}`}>
+            <ul className={`mt-2 space-y-1 text-xs text-ink ${open ? '' : 'hidden print:block'}`}>
               {check.items.map((item, i) => <li key={i}>{describeItem(item)}</li>)}
             </ul>
           )}
@@ -55,10 +55,10 @@ export const ClaimReadinessChecklist: React.FC<{ readiness: ClaimReadiness }> = 
   const tone = ready ? 'text-green-700' : failing ? 'text-red-700' : 'text-yellow-800';
 
   return (
-    <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+    <section className="bg-white rounded-xl border border-line p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Claim-ready checklist</h2>
+          <h2 className="text-lg font-semibold text-ink">Claim-ready checklist</h2>
           <p className={`text-sm font-medium ${tone}`}>{headline}</p>
         </div>
         {warnings > 0 && (

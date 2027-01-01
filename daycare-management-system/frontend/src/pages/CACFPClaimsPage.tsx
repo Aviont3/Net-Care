@@ -15,7 +15,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const MEAL_LABELS: Record<string, string> = { breakfast: 'Breakfast', lunch: 'Lunch', supper: 'Supper', snack: 'Snack' };
 
 const STATUS_BADGE: Record<string, string> = {
-  draft: 'bg-gray-100 text-gray-700',
+  draft: 'bg-canvas text-ink',
   submitted: 'bg-blue-100 text-blue-700',
   approved: 'bg-green-100 text-green-700',
 };
@@ -115,16 +115,16 @@ export const CACFPClaimsPage: React.FC = () => {
     <AdminLayout>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between print:hidden">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">CACFP Claims</h1>
-          <p className="mt-1 text-gray-600">Monthly meal reimbursement claims for the Child and Adult Care Food Program.</p>
+          <h1 className="ui-page-title">CACFP Claims</h1>
+          <p className="mt-1 text-muted">Monthly meal reimbursement claims for the Child and Adult Care Food Program.</p>
         </div>
         <div className="flex gap-2">
           <select aria-label="Claim month" value={month} onChange={e => setPeriod({ year, month: Number(e.target.value) })}
-            className="rounded-lg border-gray-300 text-sm">
+            className="rounded-lg border-line text-sm">
             {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
           </select>
           <select aria-label="Claim year" value={year} onChange={e => setPeriod({ year: Number(e.target.value), month })}
-            className="rounded-lg border-gray-300 text-sm">
+            className="rounded-lg border-line text-sm">
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
@@ -140,9 +140,9 @@ export const CACFPClaimsPage: React.FC = () => {
           { label: 'Months filed', value: `${ytd.months} / 12` },
           { label: 'Meals claimed', value: ytd.meals.toLocaleString() },
         ].map(s => (
-          <div key={s.label} className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-            <p className="text-sm text-gray-500">{s.label}</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900">{s.value}</p>
+          <div key={s.label} className="bg-white rounded-xl border border-line p-5">
+            <p className="text-sm text-muted">{s.label}</p>
+            <p className="mt-1 ui-page-title">{s.value}</p>
           </div>
         ))}
       </div>
@@ -154,15 +154,15 @@ export const CACFPClaimsPage: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="p-12 text-center text-gray-500">Calculating claim…</div>
+        <div className="p-12 text-center text-muted">Calculating claim…</div>
       ) : preview && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Claim */}
-          <section className="lg:col-span-2 bg-white rounded-xl border border-gray-100 shadow-sm p-6">
+          <section className="lg:col-span-2 bg-white rounded-xl border border-line p-6">
             <div className="flex items-start justify-between mb-4">
               <div>
-                <h2 className="text-xl font-semibold text-gray-900">{MONTHS[month - 1]} {year}</h2>
-                <p className="text-sm text-gray-500">
+                <h2 className="text-xl font-semibold text-ink">{MONTHS[month - 1]} {year}</h2>
+                <p className="text-sm text-muted">
                   {preview.operating_days} operating days · {preview.total_attendance} attendance records
                 </p>
               </div>
@@ -173,7 +173,7 @@ export const CACFPClaimsPage: React.FC = () => {
 
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-gray-500 border-b">
+                <tr className="text-left text-muted border-b">
                   <th className="py-2 font-medium">Meal</th>
                   <th className="py-2 font-medium text-right">Served</th>
                   <th className="py-2 font-medium text-right">Free</th>
@@ -184,7 +184,7 @@ export const CACFPClaimsPage: React.FC = () => {
               </thead>
               <tbody>
                 {preview.breakdown.length === 0 && (
-                  <tr><td colSpan={6} className="py-6 text-center text-gray-500">
+                  <tr><td colSpan={6} className="py-6 text-center text-muted">
                     No CACFP-compliant meals logged this month, or no children have an eligibility record.
                   </td></tr>
                 )}
@@ -207,7 +207,7 @@ export const CACFPClaimsPage: React.FC = () => {
               </tfoot>
             </table>
 
-            <p className="mt-3 text-xs text-gray-500">
+            <p className="mt-3 text-xs text-muted">
               Enrollment by tier: {preview.free_enrolled} free · {preview.reduced_enrolled} reduced · {preview.paid_enrolled} paid.
               Lunch and supper include cash-in-lieu of USDA Foods.
             </p>
@@ -219,26 +219,26 @@ export const CACFPClaimsPage: React.FC = () => {
             )}
 
             <div className="mt-6 print:hidden">
-              <label htmlFor="claim-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+              <label htmlFor="claim-notes" className="block text-sm font-medium text-ink mb-1">Notes</label>
               <textarea id="claim-notes" rows={2} value={notes} onChange={e => setNotes(e.target.value)} disabled={!!locked}
-                className="w-full rounded-lg border-gray-300 text-sm" placeholder="Optional notes for this claim" />
+                className="w-full rounded-lg border-line text-sm" placeholder="Optional notes for this claim" />
               <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" onClick={handleSaveDraft} disabled={busy || !!locked}
-                  className="px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 disabled:opacity-50">
+                  className="px-4 py-2 rounded-lg bg-action text-white text-sm font-medium hover:bg-action-hover disabled:opacity-50">
                   {savedClaim?.status === 'draft' ? 'Update draft' : 'Save draft'}
                 </button>
                 {isAdmin && (
                   <button type="button" onClick={handleSubmit} disabled={busy || savedClaim?.status !== 'draft'}
-                    className="px-4 py-2 rounded-lg border border-primary-600 text-primary-700 text-sm font-medium hover:bg-primary-50 disabled:opacity-50">
+                    className="px-4 py-2 rounded-lg border border-primary-600 text-action text-sm font-medium hover:bg-primary-50 disabled:opacity-50">
                     Mark as submitted
                   </button>
                 )}
                 <button type="button" onClick={() => run(() => cacfpService.downloadCsv(year, month), 'CSV downloaded.')} disabled={busy}
-                  className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 disabled:opacity-50">
+                  className="px-4 py-2 rounded-lg border border-line text-ink text-sm font-medium hover:bg-canvas disabled:opacity-50">
                   Download WINS CSV
                 </button>
                 <button type="button" onClick={() => window.print()}
-                  className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
+                  className="px-4 py-2 rounded-lg border border-line text-ink text-sm font-medium hover:bg-canvas">
                   Print / save PDF
                 </button>
               </div>
@@ -246,11 +246,11 @@ export const CACFPClaimsPage: React.FC = () => {
           </section>
 
           {/* Reconciliation */}
-          <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900">Reconciliation check</h2>
-            <p className="text-sm text-gray-500 mb-4">Up to 5 sampled days: each meal service must not exceed children present.</p>
+          <section className="bg-white rounded-xl border border-line p-6">
+            <h2 className="text-lg font-semibold text-ink">Reconciliation check</h2>
+            <p className="text-sm text-muted mb-4">Up to 5 sampled days: each meal service must not exceed children present.</p>
             {recon && recon.days_checked === 0 ? (
-              <p className="text-sm text-gray-500">No meal days to check.</p>
+              <p className="text-sm text-muted">No meal days to check.</p>
             ) : recon && (
               <>
                 <p className={`mb-3 text-sm font-medium ${recon.all_valid ? 'text-green-700' : 'text-red-700'}`}>
@@ -260,7 +260,7 @@ export const CACFPClaimsPage: React.FC = () => {
                   {recon.results.map(r => (
                     <li key={r.date} className="flex justify-between">
                       <span>{new Date(r.date + 'T00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
-                      <span className={r.valid ? 'text-gray-700' : 'text-red-700 font-medium'}>
+                      <span className={r.valid ? 'text-ink' : 'text-red-700 font-medium'}>
                         {r.meal_count} meals / {r.attendance_count} present
                       </span>
                     </li>
@@ -269,20 +269,20 @@ export const CACFPClaimsPage: React.FC = () => {
               </>
             )}
             <button type="button" onClick={load} disabled={busy}
-              className="mt-4 text-sm text-primary-600 hover:underline print:hidden">Re-sample days</button>
+              className="mt-4 text-sm text-action hover:underline print:hidden">Re-sample days</button>
           </section>
         </div>
       )}
 
       {/* History */}
-      <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm p-6 print:hidden">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">{year} claims</h2>
+      <section className="mt-6 bg-white rounded-xl border border-line p-6 print:hidden">
+        <h2 className="text-lg font-semibold text-ink mb-4">{year} claims</h2>
         {claims.length === 0 ? (
-          <p className="text-sm text-gray-500">No saved claims for {year} yet.</p>
+          <p className="text-sm text-muted">No saved claims for {year} yet.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-gray-500 border-b">
+              <tr className="text-left text-muted border-b">
                 <th className="py-2 font-medium">Month</th>
                 <th className="py-2 font-medium">Status</th>
                 <th className="py-2 font-medium text-right">Meals</th>
@@ -291,7 +291,7 @@ export const CACFPClaimsPage: React.FC = () => {
             </thead>
             <tbody>
               {claims.map(c => (
-                <tr key={c.id} className="border-b last:border-0 cursor-pointer hover:bg-gray-50"
+                <tr key={c.id} className="border-b last:border-0 cursor-pointer hover:bg-canvas"
                   onClick={() => setPeriod({ year: c.claim_year, month: c.claim_month })}>
                   <td className="py-2">{MONTHS[c.claim_month - 1]}</td>
                   <td className="py-2">

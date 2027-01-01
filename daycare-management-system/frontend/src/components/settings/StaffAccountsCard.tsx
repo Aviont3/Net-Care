@@ -5,7 +5,7 @@ import { accountService, type AccountLink, type StaffAccount } from '@/services/
 import { errorText } from '@/utils/errors';
 
 const BLANK = { first_name: '', last_name: '', email: '', role: 'staff' as StaffAccount['role'] };
-const field = 'mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal';
+const field = 'mt-1 w-full rounded-lg border border-line px-3 py-2 font-normal';
 
 /** Who can sign in as staff: add people, send password links, turn accounts off. */
 export const StaffAccountsCard: React.FC = () => {
@@ -54,33 +54,33 @@ export const StaffAccountsCard: React.FC = () => {
   };
 
   const text = (key: 'first_name' | 'last_name' | 'email', label: string, type = 'text') => (
-    <label className="block text-sm font-medium text-gray-700">
+    <label className="block text-sm font-medium text-ink">
       {label}
       <input required type={type} value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} className={field} />
     </label>
   );
 
   return (
-    <section aria-label="Staff accounts" className="max-w-2xl rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+    <section aria-label="Staff accounts" className="max-w-2xl rounded-xl border border-line bg-white p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Staff accounts</h2>
-          <p className="mt-1 text-sm text-gray-600">Give each person their own account. Admins also manage billing, settings and accounts.</p>
+          <h2 className="text-lg font-semibold text-ink">Staff accounts</h2>
+          <p className="mt-1 text-sm text-muted">Give each person their own account. Admins also manage billing, settings and accounts.</p>
         </div>
         {!adding && (
-          <button type="button" onClick={() => setAdding(true)} className="shrink-0 rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700">Add staff</button>
+          <button type="button" onClick={() => setAdding(true)} className="shrink-0 rounded-lg bg-action px-4 py-2 text-sm font-medium text-white hover:bg-action-hover">Add staff</button>
         )}
       </div>
 
       {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
 
       {adding && (
-        <form onSubmit={add} aria-label="Add staff" className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+        <form onSubmit={add} aria-label="Add staff" className="mt-4 rounded-lg border border-line bg-canvas p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             {text('first_name', 'First name')}
             {text('last_name', 'Last name')}
             {text('email', 'Email', 'email')}
-            <label className="block text-sm font-medium text-gray-700">
+            <label className="block text-sm font-medium text-ink">
               Role
               <select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value as StaffAccount['role'] }))} className={field}>
                 <option value="staff">Staff</option>
@@ -89,8 +89,8 @@ export const StaffAccountsCard: React.FC = () => {
             </label>
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" onClick={() => setAdding(false)} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700">Cancel</button>
-            <button type="submit" disabled={busy} className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50">Add and get link</button>
+            <button type="button" onClick={() => setAdding(false)} className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-medium text-ink">Cancel</button>
+            <button type="submit" disabled={busy} className="rounded-lg bg-action px-4 py-2 text-sm font-medium text-white hover:bg-action-hover disabled:opacity-50">Add and get link</button>
           </div>
         </form>
       )}
@@ -100,18 +100,18 @@ export const StaffAccountsCard: React.FC = () => {
           {staff.map(s => (
             <li key={s.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
-                <p className={`font-medium ${s.is_active ? 'text-gray-900' : 'text-gray-500'}`}>
+                <p className={`font-medium ${s.is_active ? 'text-ink' : 'text-muted'}`}>
                   {s.first_name} {s.last_name}
-                  <span className="ml-2 text-sm font-normal text-gray-500">{s.role === 'admin' ? 'Admin' : 'Staff'}{s.is_active ? '' : ', turned off'}</span>
+                  <span className="ml-2 text-sm font-normal text-muted">{s.role === 'admin' ? 'Admin' : 'Staff'}{s.is_active ? '' : ', turned off'}</span>
                 </p>
-                <p className="break-all text-sm text-gray-500">{s.email}</p>
+                <p className="break-all text-sm text-muted">{s.email}</p>
               </div>
               <div className="flex gap-2 text-sm font-medium">
                 {s.is_active && (
-                  <button type="button" disabled={busy} onClick={() => sendLink(s)} className="rounded-lg border border-gray-300 px-3 py-2 text-gray-700 hover:bg-gray-50 disabled:opacity-50">Password link</button>
+                  <button type="button" disabled={busy} onClick={() => sendLink(s)} className="rounded-lg border border-line px-3 py-2 text-ink hover:bg-canvas disabled:opacity-50">Password link</button>
                 )}
                 {s.id !== user?.id && (
-                  <button type="button" disabled={busy} onClick={() => toggle(s)} className="rounded-lg border border-gray-300 px-3 py-2 text-gray-700 hover:bg-gray-50 disabled:opacity-50">{s.is_active ? 'Turn off' : 'Turn on'}</button>
+                  <button type="button" disabled={busy} onClick={() => toggle(s)} className="rounded-lg border border-line px-3 py-2 text-ink hover:bg-canvas disabled:opacity-50">{s.is_active ? 'Turn off' : 'Turn on'}</button>
                 )}
               </div>
             </li>
