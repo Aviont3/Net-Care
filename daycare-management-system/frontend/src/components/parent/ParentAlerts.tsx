@@ -17,7 +17,11 @@ export const ParentAlerts: React.FC<{ onChange?: () => void }> = ({ onChange }) 
   const [showRead, setShowRead] = useState(false);
 
   useEffect(() => {
-    parentCommsService.alerts().then(setAlerts).catch(() => setAlerts([]));
+    let current = true; // Strict Mode remounts; ignore the first request if it finishes late
+    parentCommsService.alerts()
+      .then(list => { if (current) setAlerts(list); })
+      .catch(() => { if (current) setAlerts([]); });
+    return () => { current = false; };
   }, []);
 
   const dismiss = async (a: ParentAlert) => {
@@ -35,14 +39,14 @@ export const ParentAlerts: React.FC<{ onChange?: () => void }> = ({ onChange }) 
         <span className="text-xl leading-none" aria-hidden>{ICON[a.category] ?? ICON.general}</span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="font-semibold text-gray-900">{a.title}</h3>
+            <h3 className="font-semibold text-ink">{a.title}</h3>
             {a.priority === 'urgent' && <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-red-600 text-white">Urgent</span>}
           </div>
-          <p className="text-sm text-gray-700 mt-1 whitespace-pre-line">{a.content}</p>
-          <p className="text-xs text-gray-500 mt-1">{new Date(a.announcement_date + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' })}</p>
+          <p className="text-sm text-ink mt-1 whitespace-pre-line">{a.content}</p>
+          <p className="text-xs text-muted mt-1">{new Date(a.announcement_date + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' })}</p>
         </div>
         {!a.read && (
-          <button onClick={() => dismiss(a)} className="text-xs px-2 py-1 rounded-lg bg-white/70 border border-gray-200 text-gray-700 hover:bg-white shrink-0">Got it</button>
+          <button onClick={() => dismiss(a)} className="text-xs px-2 py-1 rounded-lg bg-white/70 border border-line text-ink hover:bg-white shrink-0">Got it</button>
         )}
       </div>
     </div>
@@ -53,7 +57,7 @@ export const ParentAlerts: React.FC<{ onChange?: () => void }> = ({ onChange }) 
       {unread.map(card)}
       {read.length > 0 && (
         <div>
-          <button onClick={() => setShowRead(v => !v)} className="text-xs text-gray-500 hover:text-gray-700">
+          <button onClick={() => setShowRead(v => !v)} className="text-xs text-muted hover:text-ink">
             {showRead ? 'Hide earlier alerts' : `Earlier alerts (${read.length})`}
           </button>
           {showRead && <div className="mt-2 space-y-2">{read.map(card)}</div>}

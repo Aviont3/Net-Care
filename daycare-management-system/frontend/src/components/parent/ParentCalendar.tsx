@@ -58,14 +58,14 @@ export const ParentCalendar: React.FC<{ reloadKey?: number; onReportAbsence: (da
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="ui-card overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b">
-          <button onClick={prev} aria-label="Previous month" className="p-2 rounded-lg hover:bg-gray-100">‹</button>
-          <h2 className="font-semibold text-gray-900">{MONTHS[month - 1]} {year}</h2>
-          <button onClick={next} aria-label="Next month" className="p-2 rounded-lg hover:bg-gray-100">›</button>
+          <button onClick={prev} aria-label="Previous month" className="p-2 rounded-lg hover:bg-canvas">‹</button>
+          <h2 className="font-semibold text-ink">{MONTHS[month - 1]} {year}</h2>
+          <button onClick={next} aria-label="Next month" className="p-2 rounded-lg hover:bg-canvas">›</button>
         </div>
         {error && <p className="p-4 text-sm text-red-600">{error}</p>}
-        <div className="grid grid-cols-7 text-center text-[11px] text-gray-500 py-1 border-b">
+        <div className="grid grid-cols-7 text-center text-[11px] text-muted py-1 border-b">
           {DOW.map((d, i) => <div key={i}>{d}</div>)}
         </div>
         <div className="grid grid-cols-7" data-testid="parent-calendar">
@@ -82,14 +82,14 @@ export const ParentCalendar: React.FC<{ reloadKey?: number; onReportAbsence: (da
                 data-testid={`parent-day-${d}`}
                 className={`h-16 border-b border-r border-gray-50 p-1 text-left relative ${closed ? 'bg-rose-50' : ''} ${sel === d ? 'ring-2 ring-inset ring-primary-500' : ''}`}
               >
-                <span className={`text-xs ${d === todayStr ? 'bg-primary-600 text-white rounded-full w-5 h-5 inline-flex items-center justify-center' : 'text-gray-700'}`}>
+                <span className={`text-xs ${d === todayStr ? 'bg-action text-white rounded-full w-5 h-5 inline-flex items-center justify-center' : 'text-ink'}`}>
                   {Number(d.slice(8))}
                 </span>
                 <div className="mt-0.5 space-y-0.5">
                   {evs.slice(0, 1).map(e => (
                     <div key={e.id} className={`text-[9px] leading-tight px-0.5 rounded border truncate ${EVENT_COLORS[e.event_type]}`}>{e.title}</div>
                   ))}
-                  {evs.length > 1 && <div className="text-[9px] text-gray-500">+{evs.length - 1}</div>}
+                  {evs.length > 1 && <div className="text-[9px] text-muted">+{evs.length - 1}</div>}
                 </div>
                 <div className="absolute bottom-1 right-1 flex gap-0.5">
                   {out && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" title="Reported absent" />}
@@ -99,7 +99,7 @@ export const ParentCalendar: React.FC<{ reloadKey?: number; onReportAbsence: (da
             );
           })}
         </div>
-        <div className="flex flex-wrap gap-3 px-4 py-2 text-[11px] text-gray-500">
+        <div className="flex flex-wrap gap-3 px-4 py-2 text-[11px] text-muted">
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-rose-200" /> Closed</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-sky-200" /> Field trip</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-violet-200" /> Event</span>
@@ -109,11 +109,11 @@ export const ParentCalendar: React.FC<{ reloadKey?: number; onReportAbsence: (da
       </div>
 
       {sel && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4" data-testid="parent-day-detail">
+        <div className="ui-card p-4" data-testid="parent-day-detail">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-gray-900">{new Date(sel + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
+            <h3 className="font-semibold text-ink">{new Date(sel + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
             {sel >= todayStr && !eventsOn(sel).some(e => e.closed) && (
-              <button onClick={() => onReportAbsence(sel)} className="text-xs px-2 py-1 rounded-lg border border-gray-200 hover:bg-gray-50">Report absence</button>
+              <button onClick={() => onReportAbsence(sel)} className="text-xs px-2 py-1 rounded-lg border border-line hover:bg-canvas">Report absence</button>
             )}
           </div>
           <ul className="mt-2 space-y-2 text-sm">
@@ -131,16 +131,16 @@ export const ParentCalendar: React.FC<{ reloadKey?: number; onReportAbsence: (da
               <li key={a.child_id} className="text-emerald-700">{multipleKids ? `${a.child_name} attended` : 'Attended'}</li>
             ))}
             {eventsOn(sel).length + absencesOn(sel).length + attendedOn(sel).length === 0 && (
-              <li className="text-gray-400">Nothing on the calendar.</li>
+              <li className="text-faint">Nothing on the calendar.</li>
             )}
           </ul>
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-        <h3 className="font-semibold text-gray-900 mb-2">Coming up in {MONTHS[month - 1]}</h3>
+      <div className="ui-card p-4">
+        <h3 className="font-semibold text-ink mb-2">Coming up in {MONTHS[month - 1]}</h3>
         {(data?.events ?? []).filter(e => e.end_date >= (year === now.getFullYear() && month === now.getMonth() + 1 ? todayStr : '0000')).length === 0 ? (
-          <p className="text-sm text-gray-400">No holidays, closures or events.</p>
+          <p className="text-sm text-faint">No holidays, closures or events.</p>
         ) : (
           <ul className="space-y-2">
             {(data?.events ?? [])
@@ -149,8 +149,8 @@ export const ParentCalendar: React.FC<{ reloadKey?: number; onReportAbsence: (da
                 <li key={e.id} className="flex items-start gap-2 text-sm">
                   <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${e.closed ? 'bg-rose-400' : e.event_type === 'field_trip' ? 'bg-sky-400' : e.event_type === 'early_closure' ? 'bg-orange-400' : 'bg-violet-400'}`} />
                   <div>
-                    <p className="font-medium text-gray-900">{e.title}</p>
-                    <p className="text-xs text-gray-500">{EVENT_TYPE_LABELS[e.event_type]} · {eventWhen(e)}</p>
+                    <p className="font-medium text-ink">{e.title}</p>
+                    <p className="text-xs text-muted">{EVENT_TYPE_LABELS[e.event_type]} · {eventWhen(e)}</p>
                   </div>
                 </li>
               ))}
