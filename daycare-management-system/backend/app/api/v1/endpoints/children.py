@@ -169,6 +169,13 @@ async def delete_child(
             detail=f"Child with ID {child_id} not found"
         )
 
+    from app.models.pickup_record import AttendanceAcknowledgment
+    if db.query(AttendanceAcknowledgment.id).filter(AttendanceAcknowledgment.child_id == child.id).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This child has pickup records that must be kept. Deactivate the child instead.",
+        )
+
     db.delete(child)
     db.commit()
 
