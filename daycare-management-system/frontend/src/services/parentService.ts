@@ -28,6 +28,7 @@ export interface ChildAttendanceRecord {
   attendance_date: string;
   check_in_time?: string;
   check_out_time?: string;
+  picked_up_by?: string | null;
 }
 
 export const parentService = {

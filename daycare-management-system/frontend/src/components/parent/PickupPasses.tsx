@@ -127,6 +127,7 @@ const PassForm: React.FC<{ kids: ParentChild[]; myName: string; today: string; o
   const [relationship, setRelationship] = useState('');
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
+  const [frequency, setFrequency] = useState<'regular' | 'occasional'>('occasional');
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState('');
   const [signature, setSignature] = useState<SignatureInput | null>(null);
@@ -140,7 +141,7 @@ const PassForm: React.FC<{ kids: ParentChild[]; myName: string; today: string; o
     setError('');
     try {
       await pickupService.create({
-        child_ids: childIds, person_name: person, person_relationship: relationship, person_phone: phone, note,
+        child_ids: childIds, person_name: person, person_relationship: relationship, person_phone: phone, note, pickup_frequency: frequency,
         start_date: start, end_date: end || start, signature,
       });
       onSaved();
@@ -183,6 +184,11 @@ const PassForm: React.FC<{ kids: ParentChild[]; myName: string; today: string; o
             <input type="date" min={start} value={end} onChange={e => setEnd(e.target.value)} className={field} />
           </label>
         </div>
+        <fieldset>
+          <legend className="text-sm font-medium text-ink">How often will they pick up?</legend>
+          <label className="mr-4 text-sm text-ink"><input type="radio" name="frequency" checked={frequency === 'regular'} onChange={() => setFrequency('regular')} /> Regularly (at least once a week)</label>
+          <label className="text-sm text-ink"><input type="radio" name="frequency" checked={frequency === 'occasional'} onChange={() => setFrequency('occasional')} /> Occasionally</label>
+        </fieldset>
         <label className="block text-sm font-medium text-ink">Note for the center (optional)
           <input value={note} onChange={e => setNote(e.target.value)} maxLength={500} className={field} />
         </label>

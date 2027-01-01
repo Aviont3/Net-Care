@@ -57,6 +57,7 @@ export interface PassInput {
   person_relationship?: string;
   person_phone?: string;
   note?: string;
+  pickup_frequency?: 'regular' | 'occasional';
   start_date: string;
   end_date: string;
   signature: SignatureInput;
@@ -77,8 +78,8 @@ export const pickupService = {
   // Front desk
   guardians: (childId: string) => apiRequest<{ id: string; name: string }[]>({ method: 'GET', url: `${DESK}/guardians/${childId}` }),
   lookup: (code: string) => apiRequest<DeskPass[]>({ method: 'POST', url: `${DESK}/lookup`, data: { code } }),
-  request: (childId: string, personName: string) =>
-    apiRequest<DeskPass & { parents_asked: string[] }>({ method: 'POST', url: `${DESK}/requests`, data: { child_id: childId, person_name: personName } }),
+  request: (childId: string, personName: string, relationship?: string) =>
+    apiRequest<DeskPass & { parents_asked: string[] }>({ method: 'POST', url: `${DESK}/requests`, data: { child_id: childId, person_name: personName, person_relationship: relationship } }),
   get: (id: string) => apiRequest<DeskPass>({ method: 'GET', url: `${DESK}/${id}` }),
   record: (childId: string) =>
     apiRequest<{ passes: DeskPass[]; releases: PickupRelease[] }>({ method: 'GET', url: `${DESK}/child/${childId}` }),

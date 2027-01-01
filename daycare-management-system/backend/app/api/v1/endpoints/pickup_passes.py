@@ -69,6 +69,7 @@ def _parent_view(rows: List[PickupPass], user: User, children: dict) -> List[dic
             "children": [{"id": str(x.child_id), "first_name": children[x.child_id].first_name} for x in group],
             "person_name": p.person_name,
             "person_relationship": p.person_relationship,
+            "pickup_frequency": p.pickup_frequency or "occasional",
             "start_date": p.start_date.isoformat(),
             "end_date": p.end_date.isoformat(),
             "signed_by": p.signed_name,
@@ -119,6 +120,7 @@ async def create_pass(body: PassCreate, db: Session = Depends(get_db), current_u
             batch_id=batch_id, child_id=cid, status="approved", person_name=body.person_name,
             person_relationship=(body.person_relationship or "").strip() or None,
             person_phone=(body.person_phone or "").strip() or None, note=(body.note or "").strip() or None,
+            pickup_frequency=body.pickup_frequency,
             start_date=body.start_date, end_date=body.end_date,
         )
         db.add(p)
@@ -194,6 +196,7 @@ def _desk_view(db: Session, p: PickupPass) -> dict:
         "checked_out": bool(a and a.check_out_time),
         "person_name": p.person_name,
         "person_relationship": p.person_relationship,
+        "pickup_frequency": p.pickup_frequency or "occasional",
         "note": p.note,
         "start_date": p.start_date.isoformat(),
         "end_date": p.end_date.isoformat(),
@@ -206,7 +209,15 @@ def _desk_view(db: Session, p: PickupPass) -> dict:
 @staff_router.get("/guardians/{child_id}")
 async def pickup_guardians(child_id: UUID, db: Session = Depends(get_db)):
     """Names of the guardians who may take this child, for the kiosk's pickup question."""
-    return [{"id": str(g.id), "name": f"{g.first_name} {g.last_name}"} for g in pickup.pickup_guardians(db, child_id)]
+    from app.models.child import ChildParent
+    links = {
+        link.parent_id: link.relationship_type
+        for link in db.query(ChildParent).filter(ChildParent.child_id == child_id)
+    }
+    return [
+        {"id": str(g.id), "name": f"{g.first_name} {g.last_name}", "relationship": links.get(g.id)}
+        for g in pickup.pickup_guardians(db, child_id)
+    ]
 
 
 @staff_router.post("/lookup")
@@ -244,6 +255,8 @@ async def request_signature(
     if existing is None:
         existing = PickupPass(
             batch_id=pickup.new_batch_id(), child_id=child.id, status="requested", person_name=body.person_name,
+            person_relationship=(body.person_relationship or "").strip() or None,
+            pickup_frequency="occasional",
             start_date=today, end_date=today, requested_by=current_user.id,
         )
         db.add(existing)
