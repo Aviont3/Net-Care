@@ -37,6 +37,7 @@ export const LicensingReportPage: React.FC = () => {
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="ui-page-title">Licensing visit report</h1>
+          <a href="/attendance/sheet" className="ui-link mt-2">Daily sign-in/sign-out sheet</a>
           <p className="mt-1 text-muted">
             Children, staff, sign-in, incident and medication records a DCFS visit commonly reviews, checked against what is in Net Care.
           </p>

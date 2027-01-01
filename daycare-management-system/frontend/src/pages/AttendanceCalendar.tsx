@@ -21,6 +21,7 @@ export const AttendanceCalendar: React.FC = () => {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="ui-page-title">Attendance</h1>
+          <a href="/attendance/sheet" className="ui-link">Daily sign-in/sign-out sheet</a>
           {!week && <p className="mt-1 text-muted">{fmtDay(localToday(), { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
         </div>
         <div role="group" aria-label="View" className="flex rounded-lg bg-line p-1">
