@@ -21,6 +21,9 @@ export const attendanceService = {
     check_in_by_name: string;
     check_in_signature_url?: string;
     notes?: string;
+    initials_method?: 'drawn' | 'typed';
+    initials_strokes?: [number, number][][];
+    initials_text?: string;
   }): Promise<Attendance> {
     const response = await api.post<Attendance>('/api/v1/attendance/check-in', data);
     return response.data;

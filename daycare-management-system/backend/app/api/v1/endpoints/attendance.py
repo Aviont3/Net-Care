@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from app.database import get_db
 from app.models.daily_operations import Attendance
 from app.models.child import Child, ChildParent, Parent
-from app.models.pickup_record import AttendanceAcknowledgment
+from app.models.pickup_record import AttendanceAcknowledgment, PickupSettings
 from app.models.user import User
 from app.models.audit import AuditLog
 from app.schemas.daily_operations import (
@@ -189,6 +189,8 @@ async def check_in_child(
     )
 
     db.add(new_attendance)
+    db.flush()
+    _record_checkin_initials(db, new_attendance, attendance_data, current_user)
     try:
         db.commit()
     except IntegrityError:
@@ -438,6 +440,51 @@ async def get_pickup_acknowledgment(
         "override_note": row.override_note,
         "statement_version": row.statement_version,
     }
+
+
+def _checkin_required(db: Session) -> bool:
+    row = db.query(PickupSettings).first()
+    return bool(row and row.require_checkin_initials)
+
+
+def _record_checkin_initials(db, attendance, data, user: User) -> None:
+    if not data.initials_method:
+        if _checkin_required(db):
+            raise HTTPException(status_code=422, detail="Check-in initials are required.")
+        return
+    method = data.initials_method
+    typed = initials_service.typed_initials(data.initials_text) if method == "typed" else None
+    strokes = initials_service.drawn_initials(data.initials_strokes) if method == "drawn" else None
+    if method not in ("typed", "drawn"):
+        raise HTTPException(status_code=422, detail="Initials must be drawn or typed.")
+    db.add(AttendanceAcknowledgment(
+        attendance_id=attendance.id, child_id=attendance.child_id, event="check_in", method=method,
+        strokes=strokes, typed_initials=typed, person_name=data.check_in_by_name, authorization="guardian",
+        staff_id=user.id, staff_name=f"{user.first_name} {user.last_name}", recorded_at=datetime.utcnow(),
+        statement_version=initials_service.STATEMENT_VERSION,
+    ))
+
+
+@router.get("/initials-settings")
+async def get_initials_settings(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    return {"require_checkin_initials": _checkin_required(db)}
+
+
+@router.patch("/initials-settings")
+async def set_initials_settings(
+    body: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role != "admin":
+        raise HTTPException(status_code=403, detail="Only the director can change check-in initials.")
+    row = db.query(PickupSettings).first()
+    if row is None:
+        row = PickupSettings(require_checkin_initials=False)
+        db.add(row)
+    row.require_checkin_initials = bool(body.get("require_checkin_initials"))
+    db.commit()
+    return {"require_checkin_initials": row.require_checkin_initials}
 
 
 @router.get("/{attendance_id}", response_model=AttendanceResponse)

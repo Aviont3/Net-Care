@@ -38,6 +38,9 @@ class AttendanceCreate(BaseModel):
     check_in_by_name: str
     check_in_signature_url: Optional[str] = None
     notes: Optional[str] = None
+    initials_method: Optional[str] = None
+    initials_strokes: Optional[list] = None
+    initials_text: Optional[str] = Field(None, max_length=12)
 
 
 class AttendanceCheckOut(BaseModel):

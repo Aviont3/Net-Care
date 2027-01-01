@@ -1,6 +1,6 @@
 """Pickup initials recorded at check-out, and later at check-in if enabled."""
 
-from sqlalchemy import Column, DateTime, ForeignKey, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, JSON, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.models.base import BaseModel
@@ -47,3 +47,10 @@ class AttendanceAcknowledgment(BaseModel):
     override_staff_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))
     statement_version = Column(String(20), nullable=False, default="v1")
     group_id = Column(UUID(as_uuid=True), index=True)
+
+
+class PickupSettings(BaseModel):
+    """Director switches for pickup initials. Check-in initials start off."""
+    __tablename__ = "pickup_settings"
+
+    require_checkin_initials = Column(Boolean, nullable=False, default=False)

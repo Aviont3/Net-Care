@@ -3,6 +3,7 @@ import { errorText } from '@/utils/errors';
 import jsQR from 'jsqr';
 import { attendanceService } from '@/services/attendanceService';
 import { InitialsPad, type InitialsValue } from '@/components/pickup/InitialsPad';
+import { CheckInInitials, initialsPayload, useCheckinInitialsRequired } from '@/components/checkin/CheckInInitials';
 import { checkinCodeService, type FamilyChild, type ScannedFamily } from '@/services/checkinCodeService';
 
 interface Props {
@@ -27,6 +28,8 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [leaving, setLeaving] = useState<FamilyChild | null>(null);
   const [initials, setInitials] = useState<InitialsValue | null>(null);
+  const needCheckinInitials = useCheckinInitialsRequired();
+  const [arriving, setArriving] = useState<FamilyChild | null>(null);
   const scannedCode = useRef<string>(''); // kept to refresh the family after each action
 
   // Camera + decode loop, only while no family is shown.
@@ -93,6 +96,7 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
         setInitials(null);
         return;
       } else if (child.status === 'not_checked_in') {
+        if (needCheckinInitials) { setArriving(child); return; }
         await attendanceService.checkIn({ child_id: child.id, check_in_time: nowTime(), check_in_by_name: family.parent_name });
       }
       // Re-read the family so statuses and attendance ids are current.
@@ -164,6 +168,17 @@ export const QRCheckIn: React.FC<Props> = ({ onClose, onChanged }) => {
               </li>
             ))}
           </ul>
+        )}
+
+        {arriving && family && (
+          <CheckInInitials childName={arriving.first_name} onCancel={() => setArriving(null)} onConfirm={async initials => {
+            await attendanceService.checkIn({
+              child_id: arriving.id, check_in_time: nowTime(), check_in_by_name: family.parent_name, ...initialsPayload(initials),
+            });
+            setArriving(null);
+            setFamily(await checkinCodeService.scan(scannedCode.current));
+            onChanged();
+          }} />
         )}
 
         {leaving && family && (
