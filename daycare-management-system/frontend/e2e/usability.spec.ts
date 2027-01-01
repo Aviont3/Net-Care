@@ -70,6 +70,10 @@ test.describe('staff', () => {
     const dialog = page.getByRole('dialog', { name: 'Who is picking up Attie?' });
     await expect(dialog.getByRole('button', { name: 'Someone else' })).toBeVisible();
     await dialog.getByRole('button', { name: 'Dan Dance' }).click();
+    await page.getByRole('button', { name: 'Type your initials instead' }).click();
+    await page.getByLabel('Type your initials').fill('DD');
+    await page.getByRole('button', { name: 'Check out Attie', exact: true }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByRole('listitem').filter({ hasText: 'Attie Dance' })).toContainText('Left at');
     await page.getByRole('button', { name: 'Week' }).click();
     await expect(page.getByRole('row').filter({ hasText: 'Attie Dance' })).toBeVisible();

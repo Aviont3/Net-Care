@@ -40,6 +40,14 @@ export const attendanceService = {
       override_reason?: string;
       override_password?: string;
       notes?: string;
+      guardian_id?: string;
+      initials_method?: 'drawn' | 'typed';
+      initials_strokes?: [number, number][][];
+      initials_text?: string;
+      initials_override_reason?: string;
+      initials_override_note?: string;
+      initials_override_password?: string;
+      source?: 'kiosk' | 'kiosk_qr' | 'staff_attendance';
     }
   ): Promise<Attendance> {
     const response = await api.patch<Attendance>(

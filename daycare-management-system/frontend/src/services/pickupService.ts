@@ -49,6 +49,7 @@ export interface PickupRelease {
   left_by: LeftBy | null;
   pass_id: string | null;
   paper_note: string | null;
+  attendance_id?: string | null;
 }
 
 export interface PassInput {
@@ -75,7 +76,7 @@ export const pickupService = {
   cancel: (id: string) => apiRequest<ParentPass>({ method: 'POST', url: `${MINE}/${id}/cancel` }),
 
   // Front desk
-  guardians: (childId: string) => apiRequest<{ id: string; name: string }[]>({ method: 'GET', url: `${DESK}/guardians/${childId}` }),
+  guardians: (childId: string) => apiRequest<{ id: string; name: string; relationship?: string | null }[]>({ method: 'GET', url: `${DESK}/guardians/${childId}` }),
   lookup: (code: string) => apiRequest<DeskPass[]>({ method: 'POST', url: `${DESK}/lookup`, data: { code } }),
   request: (childId: string, personName: string) =>
     apiRequest<DeskPass & { parents_asked: string[] }>({ method: 'POST', url: `${DESK}/requests`, data: { child_id: childId, person_name: personName } }),

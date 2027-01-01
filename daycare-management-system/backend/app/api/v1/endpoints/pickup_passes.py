@@ -206,7 +206,15 @@ def _desk_view(db: Session, p: PickupPass) -> dict:
 @staff_router.get("/guardians/{child_id}")
 async def pickup_guardians(child_id: UUID, db: Session = Depends(get_db)):
     """Names of the guardians who may take this child, for the kiosk's pickup question."""
-    return [{"id": str(g.id), "name": f"{g.first_name} {g.last_name}"} for g in pickup.pickup_guardians(db, child_id)]
+    from app.models.child import ChildParent
+    links = {
+        link.parent_id: link.relationship_type
+        for link in db.query(ChildParent).filter(ChildParent.child_id == child_id)
+    }
+    return [
+        {"id": str(g.id), "name": f"{g.first_name} {g.last_name}", "relationship": links.get(g.id)}
+        for g in pickup.pickup_guardians(db, child_id)
+    ]
 
 
 @staff_router.post("/lookup")
@@ -278,6 +286,7 @@ async def child_passes(child_id: UUID, db: Session = Depends(get_db)):
             "left_by": a.pickup_left_by,
             "pass_id": str(a.pickup_pass_id) if a.pickup_pass_id else None,
             "paper_note": a.pickup_override_reason,
+            "attendance_id": str(a.id),
         } for a in releases],
     }
 
